@@ -4,14 +4,14 @@
 import * as THREE from 'three';
 import {
   createKit, ribbonGeometry, shell, round, limb, plate, fin, box, tube, cone, ball, gem, ring, rod,
-} from './modelKit.js?v=e6a436d';
+} from './modelKit.js?v=e2234b1';
 
 export const CHARACTERS = Object.freeze({
   astronaut: { name: 'Astro', desc: 'Armoured space ranger: gold visor, winged jetpack, pulse rifle.' },
   rabbit: { name: 'Pip', desc: 'A rabbit scout with a flight jacket and a bolt crossbow.' },
   robot: { name: 'Bolt', desc: 'A heavy salvage mech with one bright eye and an arm cannon.' },
   alien: { name: 'Zib', desc: 'A green drifter in a ragged cloak, armed with a crystal caster.' },
-  shadok: { name: 'Shadok', desc: 'A hulking black symbiote: white jagged eyes, a grin full of fangs, writhing tendrils.' },
+  shadok: { name: 'Shadok', desc: 'A hulking black symbiote: glowing purple eyes, a grin full of fangs, writhing tendrils.' },
 });
 const KEY = 'orbit.character.v1';
 
@@ -546,7 +546,7 @@ const alien = {
   },
 };
 
-// Shadok: a hulking living ooze, glossy black with white jagged eyes, a grin of fangs, a long tongue and
+// Shadok: a hulking living ooze, glossy black with glowing purple jagged eyes, a grin of fangs and
 // tendrils that writhe off its back. Sickly green veins pulse under the skin.
 const shadok = {
   body: {
@@ -555,7 +555,7 @@ const shadok = {
   },
   palette: {
     ink: [0x12121c, 0.16], sheen: [0x3b4062, 0.24], white: [0xf2f4ff, 0.95], fang: [0xe8e2cf, 0.55],
-    maw: [0x07030a, 0.04], tongue: [0xd61e4e, 0.5], vein: [0x8cff3a, 0.9], bone: [0xc9c2ad, 0.4],
+    maw: [0x07030a, 0.04], eye: [0xb45cff, 0.95], vein: [0x8cff3a, 0.9], bone: [0xc9c2ad, 0.4],
   },
   cape: {
     anchor: [0, 0.82, -0.3], link: 0.24, count: 6, rest: -0.55, droop: 0.32, lift: 0.12,
@@ -610,10 +610,10 @@ const shadok = {
     add(head, round([[-0.3, 0.13, 0.13, 0.06], [-0.18, 0.27, 0.26, 0.07], [0.02, 0.32, 0.31, 0.04], [0.2, 0.29, 0.28, 0], [0.32, 0.17, 0.18, -0.04], [0.37, 0.05, 0.06, -0.06]], 16), 'ink');
     for (const s of SIDES) {
       // Big jagged eyes sweeping up and out.
-      add(head, plate([[0, 0], [s * 0.11, -0.07], [s * 0.23, 0.02], [s * 0.27, 0.19], [s * 0.14, 0.11], [s * 0.04, 0.09]], 0.05), 'white',
+      add(head, plate([[0, 0], [s * 0.11, -0.07], [s * 0.23, 0.02], [s * 0.27, 0.19], [s * 0.14, 0.11], [s * 0.04, 0.09]], 0.05), 'eye',
         { at: [s * 0.03, 0.03, 0.35], turn: [-0.15, s * 0.35, 0] });
     }
-    // The grin: a dark gash lined with fangs, and the tongue lolling out.
+    // The grin: a dark gash lined with fangs.
     add(head, ball(1, 14, 6), 'maw', { at: [0, -0.15, 0.27], size: [0.23, 0.075, 0.09] });
     for (let i = -5; i <= 5; i++) {
       const a = i * 0.15;
@@ -623,9 +623,6 @@ const shadok = {
       add(head, cone(0.022, 0.08 * long, 4), 'fang', { at: [x, -0.1 - 0.03 * long, z], turn: [PI, 0, 0] });
       add(head, cone(0.02, 0.06 * long, 4), 'fang', { at: [x * 0.95, -0.2 + 0.02 * long, z - 0.01] });
     }
-    add(head, rod([0, -0.17, 0.32], [0.04, -0.33, 0.44], 0.035, 5), 'tongue');
-    add(head, rod([0.04, -0.33, 0.44], [0.02, -0.45, 0.42], 0.028, 5), 'tongue');
-    add(head, ball(0.035, 6, 4), 'tongue', { at: [0.02, -0.46, 0.42] });
 
     for (const { shoulder, elbow, side } of arms) {
       add(shoulder, ball(0.17, 8, 6), 'ink');
@@ -836,8 +833,13 @@ export function poseCharacter(rig, s) {
   });
   rig.pack.rotation.x = Math.sin(stride * 2) * 0.05 * run;
 
+  // The wave's phase is built up frame by frame: multiplying the clock by a speed that changes with `run`
+  // would sweep the phase wildly as the character settles, and the cape would thrash.
+  const step = rig.capeClock === undefined ? 0 : Math.min(0.1, Math.max(0, time - rig.capeClock));
+  rig.capeClock = time;
+  rig.capePhase = (rig.capePhase ?? 0) + step * mix(3, 17, run);
   rig.links.forEach((link, i) => {
-    const wave = Math.sin(time * mix(3, 17, run) - i * 0.95);
+    const wave = Math.sin(rig.capePhase - i * 0.95);
     // Hangs down the back at rest and streams out when running.
     link.rotation.x = i ? wave * mix(0.05, 0.2, run) - (i < 3 ? cape.droop * idle : 0)
       : mix(cape.rest, cape.lift, run) + wave * 0.07;

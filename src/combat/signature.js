@@ -1,11 +1,11 @@
 // The planets' own weapons (their numbers are in weapons.js): how each one aims and hurts, the things
 // they leave in the world, and damage over time. Pure: no three, no DOM.
-import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=e6a436d';
-import { lineOfSight, blocksShots } from '../core/map.js?v=e6a436d';
-import { CAPS } from './balance.js?v=e6a436d';
-import { WEAPONS } from './weapons.js?v=e6a436d';
-import { createPool, sweptHit } from './math.js?v=e6a436d';
-import { SHOT, RING, BEAM } from './kinds.js?v=e6a436d';
+import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=e2234b1';
+import { lineOfSight, blocksShots } from '../core/map.js?v=e2234b1';
+import { CAPS } from './balance.js?v=e2234b1';
+import { WEAPONS } from './weapons.js?v=e2234b1';
+import { createPool, sweptHit } from './math.js?v=e2234b1';
+import { SHOT, RING, BEAM } from './kinds.js?v=e2234b1';
 
 export const GADGET = Object.freeze({ MINE: 0, CHAKRAM: 1, SAW: 2, GLOB: 3, SWEEP: 4 });
 export const ZONE = Object.freeze({ VENOM: 0 });
@@ -90,6 +90,7 @@ export function createSignature(ctx, kit) {
     b.z2 = z2;
     b.width = width;
     b.life = b.max = life;
+    b.gun = x === game.player.x && z === game.player.z;
   }
 
   function gadget(kind, x, z) {
@@ -487,7 +488,9 @@ export function createSignature(ctx, kit) {
       const mx = g.vx * dt;
       const mz = g.vz * dt;
       // A separate cooldown on the way back, so each pass cuts once.
-      slice(g, (x, z, radius) => sweptHit(g.x, g.z, mx, mz, x, z, radius + g.radius) >= 0, g.back ? 0.22 : 0.3, 4);
+      if (slice(g, (x, z, radius) => sweptHit(g.x, g.z, mx, mz, x, z, radius + g.radius) >= 0, g.back ? 0.22 : 0.3, 4) > 0) {
+        ctx.fx('slice', g.x, g.z, { dirX: g.vx / (speed || 1), dirZ: g.vz / (speed || 1) });
+      }
       g.x += mx;
       g.z += mz;
       return g.age >= g.life && speed > 0;

@@ -1,9 +1,9 @@
 // Leaving a planet: stand on the landing pad for HOLD seconds while the portal powers up, then rays of light
 // stretch space and the player upward and they flash out of existence, arriving at the station.
 import * as THREE from 'three';
-import { PAD_RADIUS } from '../core/config.js?v=e6a436d';
+import { PAD_RADIUS } from '../core/config.js?v=e2234b1';
 
-export const HOLD = 5;          // seconds on the pad before the portal takes you
+export const HOLD = 3;          // seconds on the pad before the portal takes you
 const LAUNCH = 1.25;            // the stretch upward
 const FLASH = 0.4;              // the flash out
 const REARM = PAD_RADIUS + 0.5; // after a visit, step this far off the pad before it works again
@@ -189,7 +189,7 @@ export function createExtraction(game, { avatar, onArrive }) {
       if (distance > REARM) armed = true;
       if (!player.alive) charge = 0;
       else if (!game.isPaused()) {
-        if (armed && distance <= PAD_RADIUS) charge += dt;
+        if (armed && !game.demo && distance <= PAD_RADIUS) charge += dt; // the weapon demo never leaves
         else charge = Math.max(0, charge - dt * 3); // stepping off drains it quickly
       }
       const p = chargeShare(charge);

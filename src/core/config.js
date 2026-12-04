@@ -1,4 +1,4 @@
-import { NEW_IDS } from '../combat/catalog.js?v=e6a436d';
+import { NEW_IDS } from '../combat/catalog.js?v=e2234b1';
 
 export const CELL_SIZE = 4;              // world units per terrain cell
 export const MAP_CELLS = 240;            // maps are MAP_CELLS x MAP_CELLS cells (960 x 960 units)
@@ -6,7 +6,7 @@ export const MAP_LAYOUT = 4;             // raise when maps change shape: saved 
 export const VIEW_RADIUS = 110;          // nothing is drawn further than this from the player
 export const PAD_RADIUS = 5;             // walk onto the landing pad to end the run at the station
 export const PLAYER_RADIUS = 0.8;
-export const STRUCTURE_RADIUS = Object.freeze({ lair: 3.5, tower: 2.5, boss: 3.2 });
+export const STRUCTURE_RADIUS = Object.freeze({ lair: 3.5, tower: 2.5, boss: 3.2, prison: 2.4 });
 export const REVEAL_RADIUS = 45;         // minimap fog cleared around the player
 export const TOWER_REVEAL_RADIUS = 130;  // sight given by a rebuilt tower
 export const TOWER_AURA_RADIUS = 22;     // station tower buffs apply this close to a rebuilt tower

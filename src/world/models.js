@@ -2,9 +2,9 @@
 // every child and material exists up front so game.addBent can patch them all.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAD_RADIUS, STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=e6a436d';
-import { createRng } from '../core/rng.js?v=e6a436d';
-import { buildShip, between } from './ship.js?v=e6a436d';
+import { PAD_RADIUS, STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=e2234b1';
+import { createRng } from '../core/rng.js?v=e2234b1';
+import { buildShip, between } from './ship.js?v=e2234b1';
 
 const FRIENDLY = 0x4fe3ff;
 
@@ -131,10 +131,11 @@ export function createPad(planet) {
   kit.add(deck, groundRing(0, PAD_RADIUS), 0, 0.05, 0);
   // Thin bright lines with a soft glow either side, instead of hard painted bands.
   kit.add(light, groundRing(PAD_RADIUS - 0.24, PAD_RADIUS - 0.1), 0, 0.09, 0);
-  kit.add(soft, softRing(PAD_RADIUS - 1.3, PAD_RADIUS + 0.7, accent, 0.62, 0.75), 0, 0.1, 0);
-  kit.add(soft, softRing(PAD_RADIUS - 2.4, PAD_RADIUS - 0.2, accent, 1, 0.16), 0, 0.095, 0); // a faint wash inside the rim
+  // The soft rings float just above the slats and trim (tops at 0.095 to 0.11), never level with them.
+  kit.add(soft, softRing(PAD_RADIUS - 1.3, PAD_RADIUS + 0.7, accent, 0.62, 0.75), 0, 0.125, 0);
+  kit.add(soft, softRing(PAD_RADIUS - 2.4, PAD_RADIUS - 0.2, accent, 1, 0.16), 0, 0.12, 0); // a faint wash inside the rim
   kit.add(light, groundRing(1.68, 1.82), 0, 0.09, 0);
-  kit.add(soft, softRing(1.1, 2.5, accent, 0.45, 0.6), 0, 0.1, 0);
+  kit.add(soft, softRing(1.1, 2.5, accent, 0.45, 0.6), 0, 0.125, 0);
   for (let i = 0; i < 4; i++) {
     const angle = (i / 4) * Math.PI * 2;
     kit.add(trim, new THREE.BoxGeometry(2.2, 0.04, 0.5), Math.cos(angle) * 3.1, 0.08, Math.sin(angle) * 3.1, 0, -angle, 0);

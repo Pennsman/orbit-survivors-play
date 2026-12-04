@@ -1,5 +1,5 @@
 // The walkable station: one room per node, joined by corridors along the station's links. Pure.
-import { DOCK_ID, getStation } from './station.js?v=e6a436d';
+import { DOCK_ID, getStation } from './station.js?v=e2234b1';
 
 export const SPACING = 14;      // world units per step of a node's `at` coordinates
 export const ROOM_HALF = 4.5;   // rooms are squares
@@ -7,6 +7,35 @@ export const DOCK_HALF = 6;
 export const CORRIDOR_HALF = 2.2;
 export const WALKER_RADIUS = 0.8;
 export const SHIP_ID = 'ship';  // the docked ship's bay: stand here to leave
+export const LOUNGE_ID = 'lounge'; // off the docking port: the characters not in use hang out here
+export const LOUNGE_HALF = 6;
+
+/** Spots for the lounge beside the dock, nearest first; the first that fits the station's own rooms is used. */
+const LOUNGE_SPOTS = [
+  [-1, 0], [1, 0], [-1, 0.55], [1, 0.55], [-1, -0.6], [1, -0.6], [-1.6, 0], [1.6, 0], [-1.6, 0.6], [1.6, 0.6],
+];
+
+/** True if a room at (x, z) of `half`, joined to the dock, clashes with nothing already laid out. */
+function loungeFits(rooms, links, x, z, half) {
+  for (const r of rooms.values()) {
+    const gap = r.half + half + 0.8;
+    if (Math.abs(x - r.x) < gap && Math.abs(z - r.z) < gap) return false;
+  }
+  const crosses = (a, b, r) => {
+    for (let i = 0; i <= 60; i++) {
+      const px = a.x + ((b.x - a.x) * i) / 60;
+      const pz = a.z + ((b.z - a.z) * i) / 60;
+      if (Math.abs(px - r.x) < r.half + CORRIDOR_HALF && Math.abs(pz - r.z) < r.half + CORRIDOR_HALF) return true;
+    }
+    return false;
+  };
+  const dock = rooms.get(DOCK_ID);
+  const lounge = { x, z, half };
+  // Its own corridor must not run through another room, and no corridor may run through it.
+  for (const r of rooms.values()) if (r.id !== DOCK_ID && crosses(dock, lounge, r)) return false;
+  for (const [from, to] of links) if (crosses(rooms.get(from), rooms.get(to), lounge)) return false;
+  return true;
+}
 
 /**
  * `{rooms: Map(id -> {id, x, z, half}), links: [[id, id]]}`. Outward runs towards -Z, so the ship's
@@ -28,6 +57,15 @@ export function interiorLayout(planetId) {
   }
   rooms.set(SHIP_ID, { id: SHIP_ID, x: 0, z: DOCK_HALF + 8, half: 5 });
   links.push([DOCK_ID, SHIP_ID]);
+  const reach = DOCK_HALF + LOUNGE_HALF + 6;
+  for (const [sx, sz] of LOUNGE_SPOTS) {
+    const x = sx * reach;
+    const z = sz * reach;
+    if (!loungeFits(rooms, links, x, z, LOUNGE_HALF)) continue;
+    rooms.set(LOUNGE_ID, { id: LOUNGE_ID, x, z, half: LOUNGE_HALF });
+    links.push([DOCK_ID, LOUNGE_ID]);
+    break;
+  }
   return { rooms, links };
 }
 
@@ -36,7 +74,7 @@ export function interiorLayout(planetId) {
  * corridors out of open rooms. `open` is the set from repairedNodes.
  */
 export function walkableArea(layout, open) {
-  const powered = (id) => id === SHIP_ID || open.has(id);
+  const powered = (id) => id === SHIP_ID || id === LOUNGE_ID || open.has(id);
   const corridors = layout.links.filter(([a, b]) => powered(a) || powered(b));
   const ids = new Set([DOCK_ID, SHIP_ID, ...open, ...corridors.flat()]);
   return {

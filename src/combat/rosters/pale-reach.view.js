@@ -1,7 +1,7 @@
 // Pale Reach's creature bodies: a wide digging shield, a long-haunched flea and an armoured wheel.
 // Geometry builders by enemy id; an id left out keeps the ordinary creature of its kind.
 import * as THREE from 'three';
-import { createBuilder } from '../creatures.js?v=e6a436d';
+import { createBuilder } from '../creatures.js?v=e2234b1';
 
 const ball = (r, detail, sx, sy, sz, x, y, z) =>
   new THREE.IcosahedronGeometry(r, detail).scale(sx, sy, sz).translate(x, y, z);

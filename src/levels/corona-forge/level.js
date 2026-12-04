@@ -1,7 +1,7 @@
 // Corona Forge, the finale: the mega-forge of the giants, still burning under a star-lit furnace sky.
 // Colossal swords stand in the ground, anvils and ingot stacks are the walls, channels of molten metal
 // are the rivers. (Ids keep the old names so saves stay valid.) Pure: no three, no DOM.
-import { PLAYER_RADIUS, STRUCTURE_RADIUS } from '../../core/config.js?v=e6a436d';
+import { PLAYER_RADIUS, STRUCTURE_RADIUS } from '../../core/config.js?v=e2234b1';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 

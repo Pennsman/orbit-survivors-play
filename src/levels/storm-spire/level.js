@@ -1,7 +1,7 @@
 // Storm Spire: wind-blasted plateaus above endless cloud. Pure: no three, no DOM.
-import { PLAYER_RADIUS, STRUCTURE_RADIUS } from '../../core/config.js?v=e6a436d';
-import { isClear, reachableCells, cellX, cellZ } from '../../core/map.js?v=e6a436d';
-import { walkLine } from '../../combat/math.js?v=e6a436d';
+import { PLAYER_RADIUS, STRUCTURE_RADIUS } from '../../core/config.js?v=e2234b1';
+import { isClear, reachableCells, cellX, cellZ } from '../../core/map.js?v=e2234b1';
+import { walkLine } from '../../combat/math.js?v=e2234b1';
 
 // ---- Ability: a lightning blink. ----
 export const BLINK = Object.freeze({

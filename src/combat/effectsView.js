@@ -1,11 +1,11 @@
 // Weapon, tower attack and particle visuals.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../core/config.js?v=e6a436d';
-import { CAPS } from './balance.js?v=e6a436d';
-import { SHOT, RING, BEAM } from './kinds.js?v=e6a436d';
-import { createBlasts } from './blasts.js?v=e6a436d';
+import { VIEW_RADIUS } from '../core/config.js?v=e2234b1';
+import { CAPS } from './balance.js?v=e2234b1';
+import { SHOT, RING, BEAM } from './kinds.js?v=e2234b1';
+import { createBlasts } from './blasts.js?v=e2234b1';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MODELS } from './weaponModels.js?v=e6a436d';
+import { MODELS } from './weaponModels.js?v=e2234b1';
 
 const SPARK_CAP = 700;
 
@@ -34,6 +34,7 @@ const BEAM_COLORS = {
 };
 const ORB = rgb(0xffa23d);
 const STRIKE = rgb(0xffa02a);
+const MISSILE_CORE = rgb(0xfff0c8);
 const HOSTILE = rgb(0xff2040);
 const HOSTILE_CORE = rgb(0xffd0d8);
 const FIELD = rgb(0x4a6cff);
@@ -59,7 +60,8 @@ export function createEffects(game, kit) {
     along(new THREE.ConeGeometry(0.09, 0.22, 8)).translate(0, 0, 0.55),
   ]);
   const shotMeshes = [
-    instanced(dart, glow(), CAPS.projectiles),
+    // Slightly see-through, so a stream of bolts reads as light rather than solid pellets.
+    instanced(dart, glow({ transparent: true, opacity: 0.8, depthWrite: false }), CAPS.projectiles),
     instanced(new THREE.SphereGeometry(0.28, 6, 4), glow(), CAPS.projectiles),
     instanced(new THREE.OctahedronGeometry(0.4).scale(0.8, 0.8, 2.4), glow({ transparent: true, opacity: 0.9 }), CAPS.projectiles),
   ];
@@ -68,9 +70,17 @@ export function createEffects(game, kit) {
     instanced(rivet, glow(), CAPS.projectiles), // rivets
   );
   const shotCounts = [0, 0, 0, 0, 0];
-  // A fading streak behind every shot, so volleys read as motion and not dots.
-  const shotTrails = instanced(new THREE.BoxGeometry(0.34, 0.34, 1).translate(0, 0, -0.5), additive(0.55), CAPS.projectiles * 2);
-  const TRAIL_LENGTH = [2.6, 1.6, 3, 1.2, 2.2];
+  // A fading streak behind every shot, so volleys read as motion and not dots: a comet tail, full at the shot
+  // and tapering to nothing behind it.
+  const tail = new THREE.ConeGeometry(0.2, 1, 6, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.5);
+  const shotTrails = instanced(tail, additive(0.55), CAPS.projectiles * 2);
+  const TRAIL_LENGTH = [2.6, 1.6, 3, 0, 2.2]; // dice leave no streak: they tumble, shedding pips instead
+  const BLASTER_SIZE = 0.5; // blaster bolts fly small; their impact does the talking
+  const CRYO_SIZE = 0.5;    // ice shards are small and many
+  const MUZZLE_BLEND = 0.12; // seconds over which a new shot slides from the gun's muzzle onto its true path
+  const MUZZLE_DROP = 0.3;   // and over which it sinks from the gun's height to its flight height
+  let pips = 0;             // time until dice next shed a pip
+  let frost = 0; // time until cryo shots next shed frost
 
   // Long shapes are segmented so they follow the bend.
   const beamGeo = () => new THREE.BoxGeometry(1, 1, 1, 1, 1, 24);
@@ -141,7 +151,22 @@ export function createEffects(game, kit) {
     new THREE.RingGeometry(inner, outer, segments, rings).rotateX(-Math.PI / 2);
   const ringCap = CAPS.rings + CAPS.strikes * 2 + CAPS.mortars * 2 + 16;
   const thinRings = instanced(flat(0.9, 1), additive(1), ringCap);
-  const discs = instanced(flat(0, 1, 36, 6), additive(0.3), ringCap);
+  // Filled discs glow softly: faint in the middle, brightest just inside the rim, feathered at the edge.
+  const softDisc = flat(0, 1, 36, 8);
+  {
+    const position = softDisc.getAttribute('position');
+    const shade = new Float32Array(position.count * 3);
+    for (let i = 0; i < position.count; i++) {
+      const r = Math.hypot(position.getX(i), position.getZ(i));
+      const rim = Math.max(0, 1 - Math.abs(r - 0.86) / 0.22);
+      const v = r >= 0.999 ? 0 : 0.3 + 0.7 * rim * rim;
+      shade.set([v, v, v], i * 3);
+    }
+    softDisc.setAttribute('color', new THREE.BufferAttribute(shade, 3));
+  }
+  const discMaterial = additive(0.45);
+  discMaterial.vertexColors = true;
+  const discs = instanced(softDisc, discMaterial, ringCap);
 
   // Falling shells for both friendly strikes and tower mortars.
   // An artillery shell, nose down, with tail fins.
@@ -173,7 +198,9 @@ export function createEffects(game, kit) {
   const missileSkin = lambert();
   missileSkin.vertexColors = true;
   const missileBody = instanced(missileModel.body.scale(1.5, 1.5, 1.5), missileSkin, CAPS.missiles);
-  const missileFlame = instanced(new THREE.IcosahedronGeometry(0.6, 1), additive(0.8), CAPS.missiles);
+  // The exhaust: a flickering plume streaming back from the nozzle, round a hot white core.
+  const missileFlame = instanced(new THREE.ConeGeometry(0.42, 1, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.5), additive(0.85), CAPS.missiles);
+  const missileCore = instanced(new THREE.IcosahedronGeometry(0.32, 1), additive(1), CAPS.missiles);
 
   // Sparks are streaks stretched along their flight, so bursts read as fast.
   const sparkMesh = instanced(new THREE.BoxGeometry(0.2, 0.2, 0.62), glow(), SPARK_CAP);
@@ -184,7 +211,7 @@ export function createEffects(game, kit) {
 
   const meshes = [
     ...shotMeshes, beamGlow, beamCore, boltGlow, boltCore, orbCore, orbHalo,
-    shotTrails, thinRings, discs, shells, enemyShots, enemyHalos, shotShadows, charges, sparkMesh, missileBody, missileFlame,
+    shotTrails, thinRings, discs, shells, enemyShots, enemyHalos, shotShadows, charges, sparkMesh, missileBody, missileFlame, missileCore,
   ];
 
   /** Sparks flung out from a point; with a direction (dirX, dirZ) they spray in a cone that way. */
@@ -246,6 +273,7 @@ export function createEffects(game, kit) {
     },
 
     draw(sim, dt, time, tower) {
+      const muzzle = game.muzzle ?? { ready: false };
       const px = game.player.x;
       const pz = game.player.z;
       rings = 0;
@@ -258,38 +286,90 @@ export function createEffects(game, kit) {
         const n = shotCounts[p.kind]++;
         const mesh = shotMeshes[p.kind];
         const dice = p.kind === SHOT.DICE;
-        const size = dice ? p.size : p.kind === SHOT.BLASTER && p.pierce > 0 ? 1.25 : 1;
+        const size = dice ? p.size
+          : p.kind === SHOT.BLASTER ? BLASTER_SIZE * (p.pierce > 0 ? 1.25 : 1)
+            : p.kind === SHOT.CRYO ? CRYO_SIZE : 1;
+        // Fresh from the gun: start at the muzzle and slide onto the true path.
+        let x = p.x - px;
+        let y = 1;
+        let z = p.z - pz;
+        let grown = 1;
+        if (p.gun && p.age < MUZZLE_DROP && muzzle.ready) {
+          const k = Math.min(1, p.age / MUZZLE_BLEND);
+          grown = k * k * (3 - 2 * k);
+          x = muzzle.x + (x - muzzle.x) * grown;
+          z = muzzle.z + (z - muzzle.z) * grown;
+          const d = p.age / MUZZLE_DROP;
+          y = muzzle.y + (y - muzzle.y) * d * (2 - d); // eases down onto the flight height
+        }
         // Dice tumble as they fly; the biggest rolls burn red.
-        place(mesh, n, p.x - px, 1, p.z - pz, dice ? time * 14 + i : Math.atan2(p.vx, p.vz), size);
+        place(mesh, n, x, y, z, dice ? time * 14 + i : Math.atan2(p.vx, p.vz), size);
         const hue = dice && p.size > 1.35 ? HIGH_ROLL : SHOT_COLORS[p.kind];
         mesh.setColorAt(n, hue);
-        if (p.vx !== 0 || p.vz !== 0) {
-          const reach = TRAIL_LENGTH[p.kind] * size;
-          place(shotTrails, trails, p.x - px, 1, p.z - pz, Math.atan2(p.vx, p.vz), size * (dice ? 1.4 : 1), size * (dice ? 1.4 : 1), reach);
+        if ((p.vx !== 0 || p.vz !== 0) && TRAIL_LENGTH[p.kind] > 0) {
+          const reach = TRAIL_LENGTH[p.kind] * size * grown;
+          place(shotTrails, trails, x, y, z, Math.atan2(p.vx, p.vz), size * 1.2, size * 1.2, Math.max(0.01, reach));
           shotTrails.setColorAt(trails++, color.copy(hue).multiplyScalar(0.75));
         }
       }
       commit(shotTrails, trails);
       for (let k = 0; k < shotMeshes.length; k++) commit(shotMeshes[k], shotCounts[k]);
 
+      // Dice shed a few glinting pips as they tumble, in place of a streak.
+      pips -= dt;
+      if (pips <= 0 && dt > 0) {
+        pips = 0.045;
+        for (let i = 0; i < sim.projectiles.count; i++) {
+          const p = sim.projectiles.items[i];
+          if (p.kind !== SHOT.DICE || (p.gun && p.age < MUZZLE_BLEND)) continue;
+          burst(p.x, p.z, p.size > 1.35 ? 0xff8a6a : 0xffffff, 1, 2, 0.32 * p.size, 1);
+        }
+      }
+
+      // Cryo shots shed a wake of frost that hangs in the air for a moment, sinking and glittering as it fades.
+      frost -= dt;
+      if (frost <= 0 && dt > 0) {
+        frost = 0.035;
+        for (let i = 0; i < sim.projectiles.count; i++) {
+          const p = sim.projectiles.items[i];
+          if (p.kind !== SHOT.CRYO) continue;
+          if (p.gun && p.age < MUZZLE_BLEND) continue;
+          const x = p.x + (Math.random() - 0.5) * 0.3;
+          const z = p.z + (Math.random() - 0.5) * 0.3;
+          blasts.puff(x, z, 0.12 + Math.random() * 0.1, { y: 1 + (Math.random() - 0.5) * 0.3, life: 0.55, hex: 0xbfefff, spread: 0.6, rise: -0.5 });
+          if (Math.random() < 0.6) burst(x, z, 0xe8fcff, 1, 1.5, 0.35, 1);
+        }
+      }
+
       let n = 0;
       pieces = 0;
       const crackle = Math.floor(time * 24); // the bolt re-forms this often
       for (let i = 0; i < sim.beams.count; i++) {
         const b = sim.beams.items[i];
+        // Beams from the gun start at its muzzle, pinned in the world where the muzzle was on their first frame,
+        // so turning or moving afterwards does not drag a lingering beam around.
+        if (b.gun) {
+          if (muzzle.ready) {
+            b.x = muzzle.x + px;
+            b.z = muzzle.z + pz;
+          }
+          b.gun = false;
+        }
+        const sx = b.x - px;
+        const sz = b.z - pz;
         if (b.kind === BEAM.SPARK) {
           // Bright, then flickering as it dies away.
           const fade = b.life / b.max;
           const flicker = fade > 0.6 ? 1 : 0.55 + 0.45 * ((crackle + i) % 2);
-          lightning(b.x - px, b.z - pz, b.x2 - px, b.z2 - pz, b.width * (0.55 + 0.45 * fade), fade * flicker, crackle * 7.13 + i * 3.7 + b.x * 0.1);
+          lightning(sx, sz, b.x2 - px, b.z2 - pz, b.width * (0.55 + 0.45 * fade), fade * flicker, crackle * 7.13 + i * 3.7 + b.x * 0.1);
           continue;
         }
-        const dx = b.x2 - b.x;
-        const dz = b.z2 - b.z;
+        const dx = b.x2 - px - sx;
+        const dz = b.z2 - pz - sz;
         const length = Math.hypot(dx, dz);
         const fade = b.life / b.max;
-        const x = b.x - px + dx / 2;
-        const z = b.z - pz + dz / 2;
+        const x = sx + dx / 2;
+        const z = sz + dz / 2;
         const yaw = Math.atan2(dx, dz);
         const w = b.width * (0.4 + 0.6 * fade);
         place(beamGlow, n, x, 1.1, z, yaw, w * 2.2, w * 1.2, length);
@@ -322,11 +402,16 @@ export function createEffects(game, kit) {
         const y = missileHeight(m);
         place(missileBody, i, x, y, z, Math.atan2(m.vx, m.vz), 1);
         missileBody.setColorAt(i, WHITE);
-        place(missileFlame, i, x - m.vx * 1.1, y, z - m.vz * 1.1, time * 20, 0.8 + 0.25 * Math.sin(time * 40 + i));
+        const flicker = 0.85 + 0.15 * Math.sin(time * 47 + i * 3) + 0.1 * Math.sin(time * 83 + i);
+        const plume = (1.6 + Math.min(1.6, m.speed * 0.06)) * flicker;
+        place(missileFlame, i, x - m.vx * 1.05, y, z - m.vz * 1.05, Math.atan2(m.vx, m.vz), flicker, flicker, plume);
         missileFlame.setColorAt(i, STRIKE);
+        place(missileCore, i, x - m.vx * 1.0, y, z - m.vz * 1.0, time * 20, 0.9 + 0.2 * flicker);
+        missileCore.setColorAt(i, MISSILE_CORE);
       }
       commit(missileBody, sim.missiles.count);
       commit(missileFlame, sim.missiles.count);
+      commit(missileCore, sim.missiles.count);
 
       field.visible = sim.field.active;
       if (field.visible) {

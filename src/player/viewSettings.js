@@ -3,12 +3,12 @@
 export const STORAGE_KEY = 'orbit.view.v1';
 
 export const CAMERA_DEFAULTS = Object.freeze({
-  distance: 27,   // from the camera to the look-at point
-  pitch: 31.5,      // degrees looking down
+  distance: 41,   // from the camera to the look-at point
+  pitch: 47,      // degrees looking down
   yaw: 0,         // degrees around the player; 0 looks towards -Z
-  fov: 60,        // vertical field of view, degrees
-  lookHeight: 0.5,  // height of the look-at point
-  lookAhead: -2.5,   // look-at point pushed away from the camera; moves the player down the screen
+  fov: 44,        // vertical field of view, degrees
+  lookHeight: 1,  // height of the look-at point
+  lookAhead: -5.5,   // look-at point pushed away from the camera; moves the player down the screen
 });
 
 // [min, max, step, label]. The minimum pitch and look height keep the camera above the ground.

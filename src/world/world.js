@@ -1,15 +1,15 @@
 // Draws the current planet (sky, terrain, pad, sites), loots caches, and keeps the minimap and its fog.
-import { PAD_RADIUS, REVEAL_RADIUS, TOWER_REVEAL_RADIUS, VIEW_RADIUS } from '../core/config.js?v=e6a436d';
-import { createRebuildPrompt } from './rebuildPrompt.js?v=e6a436d';
-import { createTerrain } from './terrain.js?v=e6a436d';
-import { createSky } from './sky.js?v=e6a436d';
-import { createPad, createSiteModel, disposeModel } from './models.js?v=e6a436d';
-import { createPointers } from './pointers.js?v=e6a436d';
-import { createMinimap } from './minimap.js?v=e6a436d';
-import { createFog } from './fog.js?v=e6a436d';
-import { themeFor } from './theme.js?v=e6a436d';
-import { HAZARDS, hazardKind } from '../combat/hazards.js?v=e6a436d';
-import { cacheReward, nearestPerType, LOOT_RADIUS, CACHE_COINS } from './sites.js?v=e6a436d';
+import { PAD_RADIUS, REVEAL_RADIUS, TOWER_REVEAL_RADIUS, VIEW_RADIUS } from '../core/config.js?v=e2234b1';
+import { createRebuildPrompt } from './rebuildPrompt.js?v=e2234b1';
+import { createTerrain } from './terrain.js?v=e2234b1';
+import { createSky } from './sky.js?v=e2234b1';
+import { createPad, createSiteModel, disposeModel } from './models.js?v=e2234b1';
+import { createPointers } from './pointers.js?v=e2234b1';
+import { createMinimap } from './minimap.js?v=e2234b1';
+import { createFog } from './fog.js?v=e2234b1';
+import { themeFor } from './theme.js?v=e2234b1';
+import { HAZARDS, hazardKind } from '../combat/hazards.js?v=e2234b1';
+import { cacheReward, nearestPerType, LOOT_RADIUS, CACHE_COINS } from './sites.js?v=e2234b1';
 
 const LABELS = { lair: 'Lair', tower: 'Tower', treasure: 'Cache' };
 const SIGNAL_RANGE = 180;  // a caged prisoner's distress call carries this far
@@ -177,7 +177,7 @@ export function createWorld(game, combat) {
       .map((s) => target(s.id, s, s.distance, LABELS[s.type], colors[s.type]));
     // Caged prisoners show once seen on the map or once their signal is in range.
     const cages = (game.prisoners?.list() ?? [])
-      .filter((p) => p.state === 'caged')
+      .filter((p) => p.state === 'caged' || p.state === 'free') // freed but not yet picked up still need you
       .map((p) => ({
         id: p.id, type: 'cage', x: p.x, z: p.z, done: false,
         distance: Math.hypot(p.x - player.x, p.z - player.z), seen: fog.isExplored(p.x, p.z),

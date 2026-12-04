@@ -1,6 +1,6 @@
 // Bodies for the planets' extra creatures (specials.js). Each has a silhouette of its own.
 import * as THREE from 'three';
-import { createBuilder } from './creatures.js?v=e6a436d';
+import { createBuilder } from './creatures.js?v=e2234b1';
 
 const ball = (r, detail = 0) => new THREE.IcosahedronGeometry(r, detail);
 const spin = (i, n) => (i / n) * Math.PI * 2;

@@ -1,9 +1,9 @@
 // Ties the sounds and music to the game. Browsers only allow sound after a tap or key press, so
 // everything waits for the first one.
-import { createSynth } from './synth.js?v=e6a436d';
-import { createMusic, MOODS } from './music.js?v=e6a436d';
-import { SOUNDS, WEAPON_SOUNDS, soundForFx } from './sounds.js?v=e6a436d';
-import { saveFx } from '../fx/settings.js?v=e6a436d';
+import { createSynth } from './synth.js?v=e2234b1';
+import { createMusic, MOODS } from './music.js?v=e2234b1';
+import { SOUNDS, WEAPON_SOUNDS, soundForFx } from './sounds.js?v=e2234b1';
+import { saveFx } from '../fx/settings.js?v=e2234b1';
 
 const MAX_VOICES = 64;   // further effects are dropped while this many voices (music's too) are playing
 const HEARING = 55;      // effects fade to a murmur at this distance
@@ -17,6 +17,38 @@ const CSS = `
 .mute.off { color: var(--muted); text-decoration: line-through; }
 `;
 
+/** A soft-clipping curve: louder parts round off and thicken instead of cracking. */
+function saturation(amount) {
+  const curve = new Float32Array(1024);
+  for (let i = 0; i < curve.length; i++) {
+    const x = (i / (curve.length - 1)) * 2 - 1;
+    curve[i] = Math.tanh(x * amount) / Math.tanh(amount);
+  }
+  return curve;
+}
+
+/** A dark, decaying room: noise that dies away over `seconds`, its highs fading faster than its lows. */
+function darkRoom(context, seconds) {
+  const rate = context.sampleRate;
+  const length = Math.floor(rate * seconds);
+  const buffer = context.createBuffer(2, length, rate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = buffer.getChannelData(channel);
+    let low = 0;
+    let seed = 9871 + channel * 31;
+    for (let i = 0; i < length; i++) {
+      seed = (seed * 16807) % 2147483647;
+      const white = (seed / 2147483647) * 2 - 1;
+      const t = i / length;
+      // Darker as it goes: more of the smoothed noise, less of the raw.
+      const smooth = 0.6 + t * 0.38;
+      low = low * smooth + white * (1 - smooth);
+      data[i] = (low * 2.2) * (1 - t) ** 2.6 * (i < rate * 0.012 ? i / (rate * 0.012) : 1);
+    }
+  }
+  return buffer;
+}
+
 export function createAudio(game, { combat, stationMenu }) {
   let context = null;
   let synth = null;
@@ -28,6 +60,7 @@ export function createAudio(game, { combat, stationMenu }) {
   let abilitySerial = 0;
   let streak = 0;
   let lastGem = 0;
+  const orbSides = [];  // which side of the player each orbital was on last frame, for its hum as it passes
   const lastPlayed = new Map();
   const played = new Map(); // how often each sound has played, for the debug console
 
@@ -46,9 +79,35 @@ export function createAudio(game, { combat, stationMenu }) {
     limiter.connect(context.destination);
     effects = context.createGain();
     tunes = context.createGain();
+    // The effects bus gives the little synth voices weight: warmth below, less glassy top, a touch of
+    // saturation, a dark room around everything, and compression that glues hits together.
+    const voices = context.createGain();
+    const body = context.createBiquadFilter();
+    body.type = 'lowshelf';
+    body.frequency.value = 140;
+    body.gain.value = 6;
+    const tame = context.createBiquadFilter();
+    tame.type = 'highshelf';
+    tame.frequency.value = 5200;
+    tame.gain.value = -4;
+    const grit = context.createWaveShaper();
+    grit.curve = saturation(1.8);
+    grit.oversample = '2x';
+    const glue = context.createDynamicsCompressor();
+    glue.threshold.value = -20;
+    glue.knee.value = 8;
+    glue.ratio.value = 4;
+    glue.attack.value = 0.004;
+    glue.release.value = 0.22;
+    const room = context.createConvolver();
+    room.buffer = darkRoom(context, 1.5);
+    const send = context.createGain();
+    send.gain.value = 0.26;
+    voices.connect(body).connect(tame).connect(grit).connect(glue).connect(effects);
+    voices.connect(send).connect(room).connect(effects);
     effects.connect(limiter);
     tunes.connect(limiter);
-    synth = createSynth(context, effects);
+    synth = createSynth(context, voices);
     music = createMusic(synth, tunes);
     levels(true);
     // Notes are queued from a timer, so a slow frame never makes the music stutter.
@@ -178,8 +237,21 @@ export function createAudio(game, { combat, stationMenu }) {
       const name = kind === 'kill' && subject?.radius > 1.1 ? 'bigKill' : soundForFx(kind);
       if (name) play(name, x, z);
     },
-    /** Call every frame: voices each use of the planet ability. */
+    /** Call every frame: voices each use of the planet ability, and the orbitals humming past. */
     update() {
+      // Each orb hums as it sweeps across the front of the player (toward the camera), panned with it.
+      const orbs = combat.sim.orbs;
+      const { player } = game;
+      for (let i = 0; i < orbs.count; i++) {
+        const o = orbs.items[i];
+        const dx = o.x - player.x;
+        const side = Math.sign(dx);
+        if (o.z > player.z && orbSides[i] !== undefined && side !== orbSides[i] && side !== 0 && !game.isPaused()) {
+          play('orbitPass');
+        }
+        orbSides[i] = side;
+      }
+      orbSides.length = orbs.count;
       const ability = combat.ability();
       if (ability.serial !== abilitySerial) {
         abilitySerial = ability.serial;

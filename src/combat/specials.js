@@ -1,7 +1,7 @@
 // One extra creature for every planet, each with a trick of its own. They turn up a little way into a
 // run, a few at a time, among the ordinary kinds. Pure: no three, no DOM.
 // Behaviour hooks are the same as for a level's creatures (see src/levels/GUIDE.md).
-import { registerEnemy, WALKER, RUNNER, BRUTE } from './balance.js?v=e6a436d';
+import { registerEnemy, WALKER, RUNNER, BRUTE } from './balance.js?v=e2234b1';
 
 export const SPECIAL = Object.freeze({
   share: 0.09,     // of spawns, once unlocked

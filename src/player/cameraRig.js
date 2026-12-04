@@ -1,5 +1,5 @@
-import { bendUniforms } from '../horizonBend.js?v=e6a436d';
-import { CAMERA_DEFAULTS, TURRET_VIEW, cameraPose, stickToWorld, turretSettings } from './viewSettings.js?v=e6a436d';
+import { bendUniforms } from '../horizonBend.js?v=e2234b1';
+import { CAMERA_DEFAULTS, TURRET_VIEW, cameraPose, stickToWorld, turretSettings } from './viewSettings.js?v=e2234b1';
 
 /** Third-person camera orbiting the render origin (where the player always is). */
 export function createCameraRig(game) {

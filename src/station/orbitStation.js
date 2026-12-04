@@ -3,9 +3,9 @@
 // Lighting is baked into vertex colours and everything is merged per layer (about ten draw calls),
 // so the sky needs no lights; animation only moves a few whole layers.
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { DOCK_ID, getStation, repairedNodes } from './station.js?v=e6a436d';
-import { MODEL_ASPECT, skyBox } from './layout.js?v=e6a436d';
-import { MODULES, createKit, dockHub, dockedShip, moduleKind, mulberry32, shuttle, truss, wreck } from './stationParts.js?v=e6a436d';
+import { DOCK_ID, getStation, repairedNodes } from './station.js?v=e2234b1';
+import { MODEL_ASPECT, skyBox } from './layout.js?v=e2234b1';
+import { MODULES, createKit, dockHub, dockedShip, moduleKind, mulberry32, shuttle, truss, wreck } from './stationParts.js?v=e2234b1';
 
 const DISTANCE = 90; // from the camera: beyond the gameplay area near the top of the view
 const ROW = 0.85;    // across spacing, relative to the outward spacing

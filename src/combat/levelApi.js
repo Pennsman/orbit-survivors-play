@@ -1,8 +1,8 @@
 // What a planet's own abilities, creatures, hazards and boss moves can do. Pure: no three, no DOM.
 // Everything here works in map coordinates.
-import { PLAYER_RADIUS } from '../core/config.js?v=e6a436d';
-import { moveCircle, isWalkable } from '../core/map.js?v=e6a436d';
-import { RING, SHOT } from './arsenal.js?v=e6a436d';
+import { PLAYER_RADIUS } from '../core/config.js?v=e2234b1';
+import { moveCircle, isWalkable } from '../core/map.js?v=e2234b1';
+import { RING, SHOT } from './arsenal.js?v=e2234b1';
 
 const RINGS = { blast: RING.BLAST, field: RING.FIELD, burst: RING.BURST, hostile: RING.HOSTILE, frost: RING.FROST };
 const BOLTS = { blaster: SHOT.BLASTER, drone: SHOT.DRONE, cryo: SHOT.CRYO };

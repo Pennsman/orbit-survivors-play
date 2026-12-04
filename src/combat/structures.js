@@ -1,11 +1,12 @@
 // Lairs and towers: state, spawning, tower attacks, destruction. Pure: no three, no DOM.
-import { STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=e6a436d';
-import { lineOfSight, blocksShots, isWalkable } from '../core/map.js?v=e6a436d';
-import * as B from './balance.js?v=e6a436d';
-import { RING, SHOT } from './arsenal.js?v=e6a436d';
-import { createPool, sweptHit } from './math.js?v=e6a436d';
-import { createBossAI, resetBoss } from './boss.js?v=e6a436d';
-import { LAIR_CREDITS, LAIR_COINS } from '../world/sites.js?v=e6a436d';
+import { STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=e2234b1';
+import { lineOfSight, blocksShots, isWalkable } from '../core/map.js?v=e2234b1';
+import * as B from './balance.js?v=e2234b1';
+import { RING, SHOT } from './arsenal.js?v=e2234b1';
+import { createPool, sweptHit } from './math.js?v=e2234b1';
+import { createBossAI, resetBoss } from './boss.js?v=e2234b1';
+import { LAIR_CREDITS, LAIR_COINS } from '../world/sites.js?v=e2234b1';
+import { PRISON, GUARDIAN, hasGuardian, hasMortar, hasBlades } from '../rescue/prisons.js?v=e2234b1';
 
 /**
  * Structure records for the current map. The array and its objects keep their identity
@@ -15,6 +16,21 @@ export function createStructureList(game) {
   let list = [];
   let map = null;
   let planetId = null;
+  // Lairs, towers and the boss, then the prisons (owned by rescue/prisoners.js), in one array that keeps
+  // its identity until either part changes.
+  let combined = list;
+  let prisonsSeen = null;
+  let listSeen = null;
+
+  function withPrisons() {
+    const prisons = game.prisoners?.prisons?.() ?? null;
+    if (prisons !== prisonsSeen || list !== listSeen) {
+      prisonsSeen = prisons;
+      listSeen = list;
+      combined = prisons?.length ? [...list, ...prisons] : list;
+    }
+    return combined;
+  }
 
   function reset(s) {
     const done = game.save.isSiteDone(game.planet.id, s.id);
@@ -46,7 +62,10 @@ export function createStructureList(game) {
   }
 
   return {
-    get: sync,
+    get() {
+      sync();
+      return withPrisons();
+    },
     reset() {
       for (const s of sync()) reset(s);
     },
@@ -108,7 +127,30 @@ export function createStructureAI(ctx) {
     game.events.emit('toast', { text: 'The lair erupts!' });
   }
 
+  /** A prison broken open: rubble, a few gems, and the prisoners inside step out (rescue/prisoners.js). */
+  function breakPrison(s) {
+    s.destroyed = true;
+    s.engaged = false;
+    s.hp = 0;
+    ctx.ring(RING.BURST, s.x, s.z, 10 + s.level * 2, 0.8);
+    ctx.fx('destroy', s.x, s.z, null);
+    ctx.fx('prisonBreak', s.x, s.z, s);
+    const gems = PRISON.gems[s.level];
+    for (let i = 0; i < gems; i++) {
+      const angle = (i / gems) * Math.PI * 2;
+      const x = s.x + Math.cos(angle) * 3.5;
+      const z = s.z + Math.sin(angle) * 3.5;
+      const open = isWalkable(ctx.map, x, z);
+      ctx.dropGem(open ? x : s.x, open ? z : s.z, 3);
+    }
+    ctx.queue('prison:broken', { id: s.id, x: s.x, z: s.z, level: s.level });
+  }
+
   function destroy(s) {
+    if (s.type === 'prison') {
+      breakPrison(s);
+      return;
+    }
     s.destroyed = true;
     s.engaged = false;
     s.hp = 0;
@@ -278,6 +320,113 @@ export function createStructureAI(ctx) {
     if (s.timer <= 0) s.charge = B.TOWER.charge;
   }
 
+  // ---- Prisons: blasters on top, a mortar, a shield guardian and swirling blades, by level. ----
+
+  /** One shot from a prison gun at `spot`, aimed at the player. */
+  function prisonShot(s, gun) {
+    const { player } = game;
+    const p = shots.add();
+    if (!p) return;
+    const x = s.x + gun.x;
+    const z = s.z + gun.z;
+    const a = Math.atan2(player.z - z, player.x - x);
+    gun.aim = a;
+    p.x = x + Math.cos(a) * 0.9;
+    p.z = z + Math.sin(a) * 0.9;
+    p.vx = Math.cos(a) * PRISON.shotSpeed;
+    p.vz = Math.sin(a) * PRISON.shotSpeed;
+    p.life = (PRISON.range * 1.4) / PRISON.shotSpeed;
+    p.damage = PRISON.shotDamage * damageFactor();
+    ctx.fx('prisonShot', x, z, gun);
+  }
+
+  /** Whether the prison's guardian is still out there, alive. */
+  function guardianAlive(s) {
+    if (!s.guardian) return false;
+    const pool = enemies.pool;
+    for (let i = 0; i < pool.count; i++) if (pool.items[i].uid === s.guardian) return true;
+    return false;
+  }
+
+  function updatePrison(s, dt, distance) {
+    const { player } = game;
+    s.blades = (s.blades + dt * PRISON.bladeSpin) % (Math.PI * 2);
+    s.bladeHurt = Math.max(0, s.bladeHurt - dt);
+    // The blades sweep whether or not anyone is near.
+    if (hasBlades(s.level) && player.alive && distance < PRISON.bladeRadius + PRISON.bladeLength) {
+      for (let i = 0; i < PRISON.blades && s.bladeHurt <= 0; i++) {
+        const a = s.blades + (i / PRISON.blades) * Math.PI * 2;
+        const inner = PRISON.bladeRadius - PRISON.bladeLength / 2;
+        const ax = s.x + Math.cos(a) * inner;
+        const az = s.z + Math.sin(a) * inner;
+        const bx = s.x + Math.cos(a) * (inner + PRISON.bladeLength);
+        const bz = s.z + Math.sin(a) * (inner + PRISON.bladeLength);
+        if (sweptHit(ax, az, bx - ax, bz - az, player.x, player.z, 0.9) < 0) continue;
+        s.bladeHurt = PRISON.bladeHurtGap;
+        ctx.hurtPlayer(PRISON.bladeDamage * damageFactor());
+        ctx.fx('slice', player.x, player.z, { dirX: -Math.sin(a), dirZ: Math.cos(a) });
+      }
+    }
+    // The guardian steps out as the player comes near, once per run unless beaten.
+    if (hasGuardian(s.level) && !s.guardianDown && distance <= PRISON.guardianRange && !guardianAlive(s)) {
+      // In front: on the side the player comes from.
+      const ux = (player.x - s.x) / (distance || 1);
+      const uz = (player.z - s.z) / (distance || 1);
+      const e = enemies.spawn(s.x + ux * 4.5, s.z + uz * 4.5, GUARDIAN, s.id)
+        ?? enemies.spawn(s.x - uz * 4.5, s.z + ux * 4.5, GUARDIAN, s.id);
+      if (e) {
+        e.faceX = ux;
+        e.faceZ = uz;
+      }
+      if (e) {
+        s.guardian = e.uid;
+        e.aimX = s.x;
+        e.aimZ = s.z;
+      } else s.guardian = 0;
+    }
+    const sees = distance <= PRISON.range && player.alive && !ctx.cloaked?.()
+      && lineOfSight(ctx.map, s.x, s.z, player.x, player.z);
+    if (!sees) return;
+    if (!s.engaged && (s.guns.length || hasMortar(s.level))) {
+      s.engaged = true;
+      game.events.emit('toast', { text: 'The prison guns open fire' });
+    }
+    for (const gun of s.guns) {
+      gun.timer -= dt;
+      if (gun.timer > 0) continue;
+      gun.timer = PRISON.gunInterval * (0.85 + rng() * 0.3);
+      prisonShot(s, gun);
+    }
+    if (hasMortar(s.level)) {
+      s.mortarTimer -= dt;
+      if (s.mortarTimer <= 0) {
+        s.mortarTimer = PRISON.mortarInterval;
+        const lead = player.moving ? game.stats.moveSpeed * 0.6 : 0;
+        const m = mortars.add();
+        if (m) {
+          m.x = player.x + player.dirX * lead;
+          m.z = player.z + player.dirZ * lead;
+          m.ox = s.x;
+          m.oz = s.z;
+          m.time = m.delay = PRISON.mortarDelay;
+          m.radius = PRISON.mortarRadius;
+          m.damage = PRISON.mortarDamage * damageFactor();
+          ctx.fx('prisonMortar', s.x, s.z, s);
+        }
+      }
+    }
+  }
+
+  // A beaten guardian stays down for the rest of the run.
+  game.events.on('enemy:killed', ({ tag }) => {
+    if (typeof tag !== 'string' || !tag.startsWith('prison-')) return;
+    const s = ctx.structureList().find((t) => t.id === tag);
+    if (s) {
+      s.guardianDown = true;
+      s.guardian = 0;
+    }
+  });
+
   function moveShots(dt) {
     const { player } = game;
     for (let i = shots.count - 1; i >= 0; i--) {
@@ -314,6 +463,7 @@ export function createStructureAI(ctx) {
         if (s.destroyed && !s.friendly) continue;
         const distance = Math.hypot(s.x - player.x, s.z - player.z);
         if (s.friendly) updateFriendly(s, dt, distance);
+        else if (s.type === 'prison') updatePrison(s, dt, distance);
         else if (s.type === 'boss') updateBoss(s, dt);
         else if (s.type === 'lair') updateLair(s, dt, distance);
         else updateTower(s, dt, distance);

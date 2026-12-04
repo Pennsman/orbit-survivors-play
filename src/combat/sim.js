@@ -1,18 +1,18 @@
 // The combat simulation: ties enemies, weapons, structures, pickups and the player together.
 // Pure: no three, no DOM.
-import { PLAYER_RADIUS, MAX_WEAPONS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=e6a436d';
-import { isWalkable } from '../core/map.js?v=e6a436d';
-import * as B from './balance.js?v=e6a436d';
-import { createPool, stepPickup } from './math.js?v=e6a436d';
-import { createEnemies } from './enemies.js?v=e6a436d';
-import { createArsenal } from './arsenal.js?v=e6a436d';
-import { createStructureList, createStructureAI } from './structures.js?v=e6a436d';
-import { createHazards } from './hazards.js?v=e6a436d';
-import { createAbilities } from './abilities.js?v=e6a436d';
-import { createLevelApi } from './levelApi.js?v=e6a436d';
-import { equipStartWeapons } from './weapons.js?v=e6a436d';
-import { syncWeaponBarrier, queueEvolutions } from './upgrades.js?v=e6a436d';
-import { xpFactor } from '../player/traits.js?v=e6a436d';
+import { PLAYER_RADIUS, MAX_WEAPONS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=e2234b1';
+import { isWalkable } from '../core/map.js?v=e2234b1';
+import * as B from './balance.js?v=e2234b1';
+import { createPool, stepPickup } from './math.js?v=e2234b1';
+import { createEnemies } from './enemies.js?v=e2234b1';
+import { createArsenal } from './arsenal.js?v=e2234b1';
+import { createStructureList, createStructureAI } from './structures.js?v=e2234b1';
+import { createHazards } from './hazards.js?v=e2234b1';
+import { createAbilities } from './abilities.js?v=e2234b1';
+import { createLevelApi } from './levelApi.js?v=e2234b1';
+import { equipStartWeapons } from './weapons.js?v=e2234b1';
+import { syncWeaponBarrier, queueEvolutions } from './upgrades.js?v=e2234b1';
+import { xpFactor } from '../player/traits.js?v=e2234b1';
 
 export function createSim(game, { rng = Math.random, onFx = () => {}, structures = createStructureList(game) } = {}) {
   // `flight` > 0 while a thrown pickup is in the air: from (fromX, fromZ) to (toX, toZ).
@@ -117,6 +117,44 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
   /** A direction that stays the same for one creature through one cloaking. */
   ctx.wander = (uid) => ((uid * 2.39996 + ability.state.serial * 1.7) % (Math.PI * 2));
 
+  // Weapon demo (ui/weaponDemo.js): nothing spawns or attacks, the player cannot be hurt or run out of air,
+  // and each switched-on dummy stands pinned to its spot with health that never runs out.
+  const DUMMY_HP = 1e12;
+  function holdDemo() {
+    const { player, stats } = game;
+    player.hp = stats.maxHp;
+    game.run.airUsed = 0;
+    const pool = enemies.pool;
+    for (const d of game.demo.dummies) {
+      let index = -1;
+      if (d.uid) for (let i = 0; i < pool.count; i++) if (pool.items[i].uid === d.uid) { index = i; break; }
+      if (!d.on) {
+        if (index >= 0) pool.remove(index);
+        d.uid = 0;
+        continue;
+      }
+      let e = index >= 0 ? pool.items[index] : null;
+      if (!e) {
+        e = enemies.spawn(d.x, d.z, B.WALKER, 'demo');
+        if (!e) continue;
+        d.uid = e.uid;
+      }
+      e.x = d.x;
+      e.z = d.z;
+      e.kx = e.kz = 0;
+      e.speed = 0;
+      e.damage = 0;
+      e.cooldown = 1;
+      e.maxHp = e.hp = DUMMY_HP;
+      // Face the player.
+      const dx = player.x - e.x;
+      const dz = player.z - e.z;
+      const length = Math.hypot(dx, dz) || 1;
+      e.faceX = dx / length;
+      e.faceZ = dz / length;
+    }
+  }
+
   function ensureMap() {
     if (ctx.map === game.map) return;
     ctx.map = game.map;
@@ -126,7 +164,7 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
   /** A hit may be dodged, or blocked by a shield charge; armour blunts it, then barrier before hp. */
   function hurtPlayer(amount, attacker = null) {
     const { player, stats } = game;
-    if (!player.alive) return;
+    if (!player.alive || game.demo) return;
     if (ability.absorb(amount)) return;
     // Equipped weapons may turn a hit aside or soften it (expansion.js).
     amount = ctx.exp ? ctx.exp.beforeHurt(amount, attacker) : amount;
@@ -315,6 +353,8 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
     field: arsenal.field,
     towerShots: ai.shots,
     mortars: ai.mortars,
+    /** Fires one of the player's shots, as the weapons do (for tests and the debug console). */
+    shoot: (...args) => arsenal.shoot(...args),
     gems,
     credits,
     air,
@@ -368,6 +408,19 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
 
     /** Gives any weapon the station provides that the run does not have yet. */
     equip() {
+      if (game.demo) {
+        // The weapon demo carries exactly what was picked, at the picked levels and evolutions.
+        game.run.weapons = {};
+        game.run.evos = {};
+        game.run.evoPending = [];
+        for (const slot of game.demo.slots) {
+          if (!slot.id) continue;
+          game.run.weapons[slot.id] = Math.max(game.run.weapons[slot.id] ?? 0, slot.level);
+          if (slot.evo) game.run.evos[slot.id] = slot.evo;
+        }
+        syncWeaponBarrier(game);
+        return;
+      }
       equipStartWeapons(game.run.weapons, game.stats, MAX_WEAPONS);
       syncWeaponBarrier(game);
       queueEvolutions(game);
@@ -394,9 +447,12 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
 
       ability.step(dt);
       enemies.move(dt); // also refreshes the flow field used by spawning
-      enemies.spawnAmbient(dt);
-      ai.step(dt);
-      hazards.step(dt);
+      if (game.demo) holdDemo();
+      else {
+        enemies.spawnAmbient(dt);
+        ai.step(dt);
+        hazards.step(dt);
+      }
       if (ctx.aura.near) player.hp = Math.min(stats.maxHp, player.hp + stats.towerHeal * dt);
       contactDamage();
       arsenal.step(dt);
@@ -408,6 +464,7 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
         if (rings.items[i].life <= 0) rings.remove(i);
       }
 
+      if (game.demo) holdDemo(); // undo whatever the weapons did to the dummies this step
       flushEvents();
       const suffocated = airLeft() <= 0;
       if ((player.hp <= 0 || suffocated) && player.alive) {

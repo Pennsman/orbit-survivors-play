@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=e6a436d';
-import { ABILITIES } from '../combat/abilities.js?v=e6a436d';
-import { bendScene } from '../horizonBend.js?v=e6a436d';
-import { buildCharacter, poseCharacter, loadCharacter } from './characters.js?v=e6a436d';
+import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=e2234b1';
+import { ABILITIES } from '../combat/abilities.js?v=e2234b1';
+import { bendScene } from '../horizonBend.js?v=e2234b1';
+import { buildCharacter, poseCharacter, loadCharacter } from './characters.js?v=e2234b1';
 
 const GLOW = 0x5ee6ff;
 const HURT = new THREE.Color(0xff1030);
@@ -46,6 +46,25 @@ export function createAvatar(game, combat) {
   arrow.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 1.45, 0, 0, 2.15, 0.5, 0, 1.45], 3));
   part(markers, arrow, flat(GLOW, 0.95), 0, 0.09, 0);
 
+  // A soft blob shadow under the feet, shrinking and fading as the body leaves the ground.
+  const shadowTexture = (() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const g = canvas.getContext('2d');
+    const fade = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    fade.addColorStop(0, 'rgba(0,0,0,1)');
+    fade.addColorStop(0.55, 'rgba(0,0,0,0.75)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = fade;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(canvas);
+  })();
+  const shadow = lie(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+    map: shadowTexture, transparent: true, opacity: 0.55, depthWrite: false,
+  })));
+  shadow.position.y = 0.05;
+  shadow.renderOrder = -1;
+
   const pickupRing = lie(new THREE.Mesh(new THREE.BufferGeometry(), flat(GLOW, 0.4)));
   pickupRing.position.y = 0.06;
 
@@ -76,7 +95,7 @@ export function createAvatar(game, combat) {
 
   const root = new THREE.Group();
   root.add(...wards);
-  root.add(markers, pickupRing, beacon, ...puffs.map((p) => p.mesh));
+  root.add(shadow, markers, pickupRing, beacon, ...puffs.map((p) => p.mesh));
   game.addBent(root);
 
   /** Swaps in the chosen character's model. */
@@ -125,7 +144,11 @@ export function createAvatar(game, combat) {
     }
   }
   game.events.on('run:reset', reset);
-  game.events.on('weapon:fired', () => { recoil = 1; });
+  // Only guns kick: auras, satellites, traps and drones fire without the arm.
+  game.events.on('weapon:fired', ({ recoil: kick }) => { if (kick) recoil = 1; });
+  // Where the gun's muzzle is, relative to the player, so shots can leave from it (effectsView).
+  game.muzzle = { x: 0, y: 1, z: 0, ready: false };
+  const muzzleSpot = new THREE.Vector3();
 
   /** Direction to the closest enemy worth aiming at, or null. */
   function findTarget() {
@@ -229,6 +252,12 @@ export function createAvatar(game, combat) {
       gun.visible = false;
     }
     markers.visible = pickupRing.visible = !seated;
+    // The shadow stays on the ground under the body.
+    const lift = Math.max(0, model.position.y);
+    shadow.position.x = model.position.x;
+    shadow.position.z = model.position.z;
+    shadow.scale.setScalar((seated ? 2.4 : 1.9) / (1 + lift * 0.18));
+    shadow.material.opacity = 0.55 / (1 + lift * 0.35) * (1 - veil * 0.7);
 
     veil += ((using('cloak') ? 1 : 0) - veil) * ease(12, dt);
     const cloaked = veil > 0.02;
@@ -268,6 +297,9 @@ export function createAvatar(game, combat) {
 
       // Frozen while paused, except that a fall always plays out.
       animate(!game.isPaused() || !player.alive ? dt : 0);
+      rig.flash.updateWorldMatrix(true, false);
+      rig.flash.getWorldPosition(muzzleSpot);
+      Object.assign(game.muzzle, { x: muzzleSpot.x, y: muzzleSpot.y, z: muzzleSpot.z, ready: player.alive && rig.gun.visible });
 
       for (const { mesh, x, z, life } of puffs) {
         mesh.visible = life > 0;

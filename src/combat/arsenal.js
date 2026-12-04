@@ -1,13 +1,14 @@
 // The weapons: targeting, firing and hit detection (the planets' own are in signature.js). Pure.
-import { WEAPON_IDS, STRUCTURE_RADIUS } from '../core/config.js?v=e6a436d';
-import { lineOfSight, blocksShots } from '../core/map.js?v=e6a436d';
-import { CAPS, levelPower } from './balance.js?v=e6a436d';
-import { WEAPONS } from './weapons.js?v=e6a436d';
-import { createPool, sweptHit } from './math.js?v=e6a436d';
-import { SHOT, RING, BEAM } from './kinds.js?v=e6a436d';
-import { createSignature } from './signature.js?v=e6a436d';
-import { createExpansion } from './expansion.js?v=e6a436d';
-import { DRONE_IDS } from './catalog.js?v=e6a436d';
+import { WEAPON_IDS, STRUCTURE_RADIUS } from '../core/config.js?v=e2234b1';
+import { lineOfSight, blocksShots } from '../core/map.js?v=e2234b1';
+import { CAPS, levelPower, ENEMY_TYPES } from './balance.js?v=e2234b1';
+import { GUARD } from '../rescue/prisons.js?v=e2234b1';
+import { WEAPONS } from './weapons.js?v=e2234b1';
+import { createPool, sweptHit } from './math.js?v=e2234b1';
+import { SHOT, RING, BEAM } from './kinds.js?v=e2234b1';
+import { createSignature } from './signature.js?v=e2234b1';
+import { createExpansion } from './expansion.js?v=e2234b1';
+import { DRONE_IDS } from './catalog.js?v=e2234b1';
 
 export { SHOT, RING };
 const SHOT_RADIUS = [0.35, 0.3, 0.55, 0.5, 0.25];
@@ -16,16 +17,21 @@ const CANDIDATES = 32;
 const CLOSE = 9;          // enemies this near are dealt with before a structure
 const MAX_PICKS = 16;
 const MIN_COOLDOWN = 0.4; // the cooldown stat cannot go below this
+// Weapons fired from the gun, which kick the arm back; the rest (auras, satellites, traps, drones, strikes from
+// the sky) fire on their own.
+const KICKS = new Set(['blaster', 'laser', 'cryo', 'missile', 'dice', 'chakram', 'rivet', 'leech', 'arc', 'venom', 'rail',
+  'saw', 'nova', 'nullray', 'implosion', 'soultether']);
 
 export function createArsenal(ctx) {
   const { game, rng, enemies } = ctx;
   const projectiles = createPool(CAPS.projectiles, () => ({
     x: 0, z: 0, vx: 0, vz: 0, life: 0, damage: 0, kind: 0, pierce: 0,
     slow: 0, slowTime: 0, freeze: 0, hit0: 0, hit1: 0, hit2: 0, struck: null, size: 1, burst: 0, shrapnel: false,
+    age: 0, gun: false, // gun: it left the player's gun, so the view starts it at the muzzle
   }));
   const bursts = []; // explosions and fragments owed by shots this step, dealt with after the shots move
   let bolts = 0;     // Blaster Overcharge counts its bolts
-  const beams = createPool(CAPS.beams, () => ({ x: 0, z: 0, x2: 0, z2: 0, width: 0, life: 0, max: 0.22, kind: 0 }));
+  const beams = createPool(CAPS.beams, () => ({ x: 0, z: 0, x2: 0, z2: 0, width: 0, life: 0, max: 0.22, kind: 0, gun: false }));
   const strikes = createPool(CAPS.strikes, () => ({ x: 0, z: 0, time: 0, delay: 1, radius: 1, damage: 0 }));
   const orbs = createPool(CAPS.orbs, () => ({ x: 0, z: 0, size: 1 }));
   const missiles = createPool(CAPS.missiles, () => ({
@@ -176,6 +182,8 @@ export function createArsenal(ctx) {
     p.size = 1;
     p.burst = 0;
     p.shrapnel = false;
+    p.age = 0;
+    p.gun = x === game.player.x && z === game.player.z;
     return p;
   }
 
@@ -409,6 +417,7 @@ export function createArsenal(ctx) {
     b.z2 = z + dz * length;
     b.width = s.width;
     b.kind = BEAM.LASER;
+    b.gun = !bounced;
     b.life = b.max = 0.22;
     ctx.fx('beam', b.x2, b.z2, null);
   }
@@ -557,6 +566,7 @@ export function createArsenal(ctx) {
           e.orbTime = clock;
         }
         enemies.damage(i, damage, dx / d, dz / d, 8);
+        ctx.fx('orbHit', orb.x, orb.z, null);
       }
       for (const target of ctx.structureList()) {
         if (target.destroyed || target.orbitCooldown > 0) continue;
@@ -567,6 +577,33 @@ export function createArsenal(ctx) {
         ctx.damageStructure(target, damage);
       }
     }
+  }
+
+  /** True if `p` meets `e`'s shield head on: a shot flying against the way it faces. */
+  function blocked(e, p, speed) {
+    if (!ENEMY_TYPES[e.type]?.shield || e.stun > 0 || e.frozen > 0) return false;
+    return (p.vx * e.faceX + p.vz * e.faceZ) / (speed || 1) < -GUARD.shieldArc;
+  }
+
+  /** The shield throws a shot back off its face, as a hostile shot. */
+  function reflect(e, p, speed) {
+    const shots = ctx.hostile?.shots;
+    const back = shots?.add();
+    ctx.fx('reflect', e.x + e.faceX * (e.radius + 0.4), e.z + e.faceZ * (e.radius + 0.4), e);
+    if (!back) return;
+    // Mirrored about the shield's facing.
+    const dot = p.vx * e.faceX + p.vz * e.faceZ;
+    let vx = p.vx - 2 * dot * e.faceX;
+    let vz = p.vz - 2 * dot * e.faceZ;
+    const pace = Math.min(speed, 24) / (Math.hypot(vx, vz) || 1);
+    vx *= pace;
+    vz *= pace;
+    back.x = e.x + e.faceX * (e.radius + 0.7);
+    back.z = e.z + e.faceZ * (e.radius + 0.7);
+    back.vx = vx;
+    back.vz = vz;
+    back.life = 1.6;
+    back.damage = Math.min(GUARD.reflectCap, p.damage * GUARD.reflectDamage);
   }
 
   function moveProjectiles(dt) {
@@ -582,6 +619,11 @@ export function createArsenal(ctx) {
         const e = pool.items[j];
         if (e.uid === p.hit0 || e.uid === p.hit1 || e.uid === p.hit2) continue;
         if (sweptHit(p.x, p.z, mx, mz, e.x, e.z, e.radius + radius) < 0) continue;
+        if (blocked(e, p, speed)) {
+          reflect(e, p, speed);
+          gone = true;
+          break;
+        }
         p.hit2 = p.hit1;
         p.hit1 = p.hit0;
         p.hit0 = e.uid;
@@ -592,6 +634,7 @@ export function createArsenal(ctx) {
           e.slowTime = Math.max(e.slowTime, p.slowTime);
           if (p.freeze && e.type !== 2) e.frozen = Math.max(e.frozen, p.freeze);
         }
+        if (p.kind === SHOT.CRYO) ctx.fx('cryoHit', e.x, e.z, null);
         if (p.burst) bursts.push({ x: e.x, z: e.z, radius: p.burst, damage: p.damage * 0.5 });
         const fx = e.x;
         const fz = e.z;
@@ -611,6 +654,7 @@ export function createArsenal(ctx) {
       }
       p.x += mx;
       p.z += mz;
+      p.age += dt;
       p.life -= dt;
       if (gone || p.life <= 0 || blocksShots(ctx.map, p.x, p.z)) projectiles.remove(i);
     }
@@ -657,8 +701,9 @@ export function createArsenal(ctx) {
         const s = weaponStats(id, level);
         // With nothing to shoot, stay ready and look again shortly.
         const shot = fire[id](s);
-        // Weapons that tick many times a second do not count as firing (no sound, no recoil).
-        if (shot && s.interval >= 0.45) ctx.queue('weapon:fired', { id });
+        // Weapons that tick many times a second fire quietly (their sounds keep their own pace), and only
+        // guns kick the arm back.
+        if (shot) ctx.queue('weapon:fired', { id, tick: s.interval < 0.45, recoil: s.interval >= 0.45 && KICKS.has(id) });
         // A weapon may answer with a number to hurry or delay its next shot.
         timers[id] = shot ? s.interval * cooldown(id) * (shot === true ? 1 : shot) : 0.1;
       }

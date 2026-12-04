@@ -2,11 +2,11 @@
 // Colossus; molten channels and slag-crust ground; the heat sink; and (forge.js) the colossal swords,
 // anvils, ingots, crucibles and braziers that make it a giant's workshop.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../../core/config.js?v=e6a436d';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=e6a436d';
-import { createBuilder } from '../../combat/creatures.js?v=e6a436d';
-import { MOTH, GOLEM, novaRadius } from './level.js?v=e6a436d';
-import { createForge } from './forge.js?v=e6a436d';
+import { VIEW_RADIUS } from '../../core/config.js?v=e2234b1';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=e2234b1';
+import { createBuilder } from '../../combat/creatures.js?v=e2234b1';
+import { MOTH, GOLEM, novaRadius } from './level.js?v=e2234b1';
+import { createForge } from './forge.js?v=e2234b1';
 
 const box = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.BoxGeometry(w, h, d).rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
 const still = () => [0, 0, 0];

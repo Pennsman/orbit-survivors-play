@@ -1,5 +1,5 @@
 // Play-testing shortcuts, behind a small button beside the View toolbar.
-import { PLANETS } from '../core/planets.js?v=e6a436d';
+import { PLANETS } from '../core/planets.js?v=e2234b1';
 
 const CREDITS = 250;
 const LEVELS = 5;
@@ -18,7 +18,7 @@ const CSS = `
 .debug .danger { color: var(--danger); }
 `;
 
-export function createDebugMenu(game, { combat, stationMenu }) {
+export function createDebugMenu(game, { combat, stationMenu, weaponDemo }) {
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -49,6 +49,8 @@ export function createDebugMenu(game, { combat, stationMenu }) {
         { disabled: game.save.allUnlocked }),
       button(running ? `Level up ${LEVELS} times` : `Level up ${LEVELS} times (start a run first)`, levelUp,
         { disabled: !running }),
+      button(running ? 'Weapon demo' : 'Weapon demo (start a run first)', demo,
+        { disabled: !running || weaponDemo.isOpen() }),
       button(confirming ? 'Tap again to erase everything' : 'Reset all progress', reset, { className: 'btn danger' }),
       button('Close', close));
     overlay.replaceChildren(panel);
@@ -75,6 +77,11 @@ export function createDebugMenu(game, { combat, stationMenu }) {
   function levelUp() {
     combat.gainLevels(LEVELS);
     close(); // the upgrade cards appear as play resumes
+  }
+
+  function demo() {
+    close();
+    weaponDemo.open();
   }
 
   function reset() {

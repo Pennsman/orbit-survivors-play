@@ -1,6 +1,6 @@
 // Three helpers shared by the Glass Hollow and Iron Works scenery (not the Pale Reach / Cinder Maw ones).
 import * as THREE from 'three';
-import { applyHorizonBend } from '../../horizonBend.js?v=e6a436d';
+import { applyHorizonBend } from '../../horizonBend.js?v=e2234b1';
 
 const tint = new THREE.Color();
 const from = new THREE.Color();

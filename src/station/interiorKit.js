@@ -2,7 +2,7 @@
 // vertex-coloured shapes (with a push/pop transform stack) and merges them into one mesh per material.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createRng } from '../core/rng.js?v=e6a436d';
+import { createRng } from '../core/rng.js?v=e2234b1';
 
 const { PI } = Math;
 
@@ -217,7 +217,8 @@ export function createKit({ cull = true } = {}) {
       add(layer, new THREE.CircleGeometry(r, seg), paint, x, y, z, -PI / 2);
     },
     /** A soft pool of coloured light on the floor: bright in the middle, black (adds nothing) at the rim. */
-    pool(color, strength, r, x, z, y = 0.04) {
+    // Just under the 0.04 decals, so a pool never sits at exactly the height of something it lights.
+    pool(color, strength, r, x, z, y = 0.035) {
       const base = new THREE.Color(color).multiplyScalar(strength);
       add('holo', new THREE.CircleGeometry(r, 16), (vx, vy, vz, c) => {
         const k = 1 - Math.min(1, Math.hypot(vx, vy) / r);

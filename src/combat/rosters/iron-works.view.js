@@ -1,6 +1,6 @@
 // Looks for the Iron Works machines. Geometry builders by enemy id.
 import * as THREE from 'three';
-import { createBuilder } from '../creatures.js?v=e6a436d';
+import { createBuilder } from '../creatures.js?v=e2234b1';
 
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const drum = (top, bottom, h, sides, x, y, z) => new THREE.CylinderGeometry(top, bottom, h, sides).translate(x, y, z);

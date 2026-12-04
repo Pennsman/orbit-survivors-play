@@ -1,6 +1,6 @@
 // Geometry builders for Glass Hollow's crystal creatures, by enemy id.
 import * as THREE from 'three';
-import { createBuilder } from '../creatures.js?v=e6a436d';
+import { createBuilder } from '../creatures.js?v=e2234b1';
 
 const gem = (r) => new THREE.OctahedronGeometry(r);
 const still = () => [0, 0, 0];

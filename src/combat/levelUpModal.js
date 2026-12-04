@@ -1,8 +1,8 @@
 // "Level up" overlay: three rarity-coded cards. Pauses the game while open.
-import { RARITIES, rollChoices, applyChoice, evolutionChoices, applyEvolution } from './upgrades.js?v=e6a436d';
-import { weaponPool, planetWeapon } from './weapons.js?v=e6a436d';
-import { xpForLevel } from './balance.js?v=e6a436d';
-import { cardXp } from '../player/traits.js?v=e6a436d';
+import { RARITIES, rollChoices, applyChoice, evolutionChoices, applyEvolution } from './upgrades.js?v=e2234b1';
+import { weaponPool, planetWeapon } from './weapons.js?v=e2234b1';
+import { xpForLevel } from './balance.js?v=e2234b1';
+import { cardXp } from '../player/traits.js?v=e2234b1';
 
 const TAP_GUARD_MS = 400; // ignore taps while the player's thumb is still steering
 

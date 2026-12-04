@@ -1,6 +1,6 @@
 // Pools, collision, steering and magnet maths on the bounded map. Pure: no three, no DOM.
-import { isWalkable } from '../core/map.js?v=e6a436d';
-import { CELL_SIZE } from '../core/config.js?v=e6a436d';
+import { isWalkable } from '../core/map.js?v=e2234b1';
+import { CELL_SIZE } from '../core/config.js?v=e2234b1';
 
 /** Fixed-capacity dense pool: items[0..count) are alive; removal swaps with the last. */
 export function createPool(capacity, make) {

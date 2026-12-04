@@ -1,6 +1,6 @@
 // Weapon definitions: what each level of each weapon does. Pure.
-import { WEAPON_IDS } from '../core/config.js?v=e6a436d';
-import { NEW_WEAPONS, NEW_DRONES, DRONE_IDS } from './catalog.js?v=e6a436d';
+import { WEAPON_IDS } from '../core/config.js?v=e2234b1';
+import { NEW_WEAPONS, NEW_DRONES, DRONE_IDS } from './catalog.js?v=e2234b1';
 
 export const MAX_LEVEL = 8;
 
@@ -37,7 +37,7 @@ export const WEAPONS = Object.freeze({
     }),
   },
   bombard: {
-    name: 'Bombard', color: '#ff6a2a', desc: 'Marks the ground, then an orbital strike hits the area',
+    name: 'Meteor Magnet', color: '#ff6a2a', desc: 'Pulls a meteor down onto the thickest crowd: the ground is marked, then it hits',
     unit: 'strike',
     at: (l, extra) => ({
       damage: 40 + 4 * (l - 1), interval: 3.6 - 0.1 * (l - 1), count: 1 + steps(l, 3, 5, 8) + extra,

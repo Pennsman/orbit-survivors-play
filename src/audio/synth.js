@@ -23,7 +23,7 @@ export function createSynth(context, output) {
     g.exponentialRampToValueAtTime(0.0001, at + duration);
   }
 
-  function chain(source, { at, duration, volume, attack = 0.004, hold = 0, filter, pan = 0, to = output }) {
+  function chain(source, { at, duration, volume, attack = 0.004, hold = 0, filter, pan = 0, tremolo, to = output }) {
     let node = source;
     const parts = [source];
     if (filter) {
@@ -37,10 +37,25 @@ export function createSynth(context, output) {
       parts.push(f);
     }
     const gain = context.createGain();
-    envelope(gain, at, duration, volume, Math.min(attack, duration * 0.5), hold);
+    envelope(gain, at, duration, volume, Math.min(attack, duration * 0.9), hold);
     node.connect(gain);
     parts.push(gain);
     node = gain;
+    // Tremolo: the loudness throbs `rate` times a second, by `depth` (0..1).
+    if (tremolo) {
+      const throb = context.createGain();
+      throb.gain.value = 1 - tremolo.depth / 2;
+      const lfo = context.createOscillator();
+      const depth = context.createGain();
+      lfo.frequency.value = tremolo.rate;
+      depth.gain.value = tremolo.depth / 2;
+      lfo.connect(depth).connect(throb.gain);
+      lfo.start(at);
+      lfo.stop(at + duration + 0.02);
+      node.connect(throb);
+      parts.push(throb, depth, lfo);
+      node = throb;
+    }
     if (pan && context.createStereoPanner) {
       const p = context.createStereoPanner();
       p.pan.value = Math.max(-1, Math.min(1, pan));

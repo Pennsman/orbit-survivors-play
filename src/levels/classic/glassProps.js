@@ -1,7 +1,7 @@
 // Geometry for Glass Hollow's scenery: crystal spires, geodes and frozen relics. Each is one merged,
 // vertex-coloured geometry (violet roots, teal bodies, pale tips) with its base at y = 0.
 import * as THREE from 'three';
-import { merge, prism, mixHex } from './glassIronKit.js?v=e6a436d';
+import { merge, prism, mixHex } from './glassIronKit.js?v=e2234b1';
 
 const ROOT = 0x2a2070;
 const BODY_V = 0x7a58d8;

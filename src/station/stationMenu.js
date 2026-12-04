@@ -1,17 +1,17 @@
 // The station: walked about in its own scene. Standing in a room offers to assign a prisoner there or to
 // upgrade it; the ship's bay launches the next run, travels and changes character.
-import { isBeaten } from '../rescue/prisoners.js?v=e6a436d';
-import { PLANETS } from '../core/planets.js?v=e6a436d';
+import { isBeaten } from '../rescue/prisoners.js?v=e2234b1';
+import { PLANETS } from '../core/planets.js?v=e2234b1';
 import {
   DOCK_ID, MAX_NODE_LEVEL, getStation, repairedNodes, nodeStatus, nodeLevel, nextCost, effectsAt, improveNode,
-  stationProgress, describeEffects, weaponName, crewTotal, freeCrew,
+  stationProgress, describeEffects, weaponName, freeCrew,
   capstoneOf, capstoneCost, hasCapstone, buyCapstone, ownedCapstones, getCapstoneMods, shipReturnGold,
-} from './station.js?v=e6a436d';
-import { SHIP_ID } from './interior.js?v=e6a436d';
-import { createInteriorView } from './interiorView.js?v=e6a436d';
-import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=e6a436d';
-import { traitOf } from '../player/traits.js?v=e6a436d';
-import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=e6a436d';
+} from './station.js?v=e2234b1';
+import { SHIP_ID, LOUNGE_ID } from './interior.js?v=e2234b1';
+import { createInteriorView } from './interiorView.js?v=e2234b1';
+import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=e2234b1';
+import { traitOf } from '../player/traits.js?v=e2234b1';
+import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=e2234b1';
 
 // The View toolbar sits over the top-right corner, so the header keeps that corner empty.
 const CSS = `
@@ -30,9 +30,8 @@ const CSS = `
 .stn-head { position: absolute; left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top));
   padding: 6px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .stn-head h2 { margin: 0; font-size: 15px; line-height: 1.2; }
-.stn-sub { display: flex; flex-wrap: wrap; gap: 0 10px; max-width: 46vw; font-size: 12px; color: var(--muted); }
+.stn-sub { display: flex; flex-wrap: wrap; gap: 0 14px; max-width: 46vw; font-size: 14px; font-weight: 700; color: var(--text, #fff); }
 .stn-credits { color: var(--credit); font-weight: 700; }
-.stn-gold { color: var(--credit); font-size: 12px; font-weight: 700; }
 .stn-cap { color: #ffd34d; }
 .stn-detail .stn-cap-list { color: #ffd34d; }
 .stn-capsum { margin: 0 0 8px; padding: 8px 10px; border: 1px solid #6b5a1e; border-radius: 10px; font-size: 12px; }
@@ -95,26 +94,18 @@ export function createStationMenu(game, { joystick }) {
 
   let view = null;       // sheet shown: 'travel', 'character' or none
   let shown = null;      // room whose card is shown
+  let shownNearby = null; // lounge character whose card is shown
   let confirming = null; // 'reset' or a planet id awaiting a second tap
-  let returned = null;   // { level, gold } paid when the last run ended at the ship
 
   const planetState = () => game.save.getPlanet(game.planet.id);
 
+  /** Just what matters at a glance: credits to spend and prisoners free to assign. */
   function header() {
-    const station = getStation(game.planet.id);
-    const { repaired, total } = stationProgress(game.planet.id, planetState());
     const free = freeCrew(game.planet.id, planetState());
-    const rescued = game.save.rescuedCount(game.planet.id);
-    const capstones = ownedCapstones(game.save.planetStates()).length;
     head.replaceChildren(
-      el('h2', { textContent: `Run over · ${station.name}` }),
-      ...(returned ? [el('div', { className: 'stn-gold', textContent: `Level ${returned.level} reached: +${returned.gold} cr` })] : []),
       el('div', { className: 'stn-sub' },
         el('span', { className: 'stn-credits', textContent: `${game.save.credits} cr` }),
-        el('span', { textContent: `Free crew ${free}/${crewTotal(planetState())}` }),
-        el('span', { textContent: `Prisoners ${rescued}/${game.planet.prisoners}` }),
-        el('span', { textContent: `${repaired}/${total} rooms open` }),
-        el('span', { className: 'stn-cap', textContent: `Capstones ${capstones} (all planets)` })));
+        el('span', { textContent: `Available prisoners ${free}` })));
   }
 
   /** What every capstone owned gives, on every planet: shown on the travel sheet. */
@@ -186,19 +177,41 @@ export function createStationMenu(game, { joystick }) {
   function shipCard() {
     return [
       el('div', { className: 'stn-detail' }, el('h3', { textContent: 'Your ship' }),
-        el('p', { textContent: 'Walk into a room to assign prisoners and upgrade it. Launch when you are ready.' })),
+        el('p', { textContent: 'Walk into a room to assign prisoners and upgrade it. Visit the crew lounge off the docking port to change character. Launch when you are ready.' })),
       button('Launch new run', newRun, { className: 'btn stn-main' }),
-      el('div', { className: 'stn-row' },
-        button('Travel', () => show('travel')),
-        button('Character', () => show('character'))),
+      el('div', { className: 'stn-row' }, button('Travel', () => show('travel'))),
+    ];
+  }
+
+  /** The lounge: walk up to someone to play as them. */
+  function loungeCard() {
+    const id = interior.nearby;
+    const current = CHARACTERS[loadCharacter()];
+    if (!id) {
+      return [el('div', { className: 'stn-detail' }, el('h3', { textContent: 'Crew lounge' }),
+        el('p', { textContent: `You are playing as ${current.name}. Everyone else hangs out here between runs: walk up to someone to swap in.` }))];
+    }
+    const c = CHARACTERS[id];
+    return [
+      el('div', { className: 'stn-detail' }, el('h3', { textContent: c.name }),
+        el('p', { textContent: c.desc }),
+        el('p', { className: 'stn-trait', textContent: traitOf(id).text })),
+      button(`Play as ${c.name}`, () => {
+        saveCharacter(id);
+        game.events.emit('character:changed', id);
+        game.events.emit('toast', { text: `${c.name} suits up. ${current.name} takes a break in the lounge` });
+        renderCard();
+      }, { className: 'btn stn-main' }),
     ];
   }
 
   function renderCard() {
     shown = interior.room;
-    const n = shown && shown !== SHIP_ID && shown !== DOCK_ID ? getStation(game.planet.id).node(shown) : null;
-    card.hidden = !(shown === SHIP_ID || n);
-    if (!card.hidden) card.replaceChildren(...(n ? nodeCard(n) : shipCard()));
+    shownNearby = interior.nearby;
+    const lounge = shown === LOUNGE_ID;
+    const n = shown && shown !== SHIP_ID && shown !== DOCK_ID && !lounge ? getStation(game.planet.id).node(shown) : null;
+    card.hidden = !(shown === SHIP_ID || lounge || n);
+    if (!card.hidden) card.replaceChildren(...(lounge ? loungeCard() : n ? nodeCard(n) : shipCard()));
   }
 
   function improve(nodeId) {
@@ -334,7 +347,6 @@ export function createStationMenu(game, { joystick }) {
   function close() {
     if (root.hidden) return;
     root.hidden = true;
-    returned = null;
     view = confirming = null;
     renderSheet();
     card.replaceChildren();
@@ -349,7 +361,6 @@ export function createStationMenu(game, { joystick }) {
     const { level } = game.run;
     const gold = shipReturnGold(level);
     game.save.addCredits(gold);
-    returned = { level, gold };
     open();
     game.events.emit('toast', { text: `Level ${level} reached: +${gold} cr` });
   }
@@ -381,7 +392,7 @@ export function createStationMenu(game, { joystick }) {
     /** Walks the astronaut about; call every frame while open. */
     update(dt) {
       interior.update(dt, joystick().read());
-      if (interior.room !== shown) renderCard();
+      if (interior.room !== shown || interior.nearby !== shownNearby) renderCard();
     },
     render: (renderer) => {
       renderer.setRenderTarget(null);

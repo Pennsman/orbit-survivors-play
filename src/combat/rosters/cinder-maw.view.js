@@ -1,7 +1,7 @@
 // Cinder Maw's creatures: a walking vent, a horned fire skate and a ram of basalt columns.
 // Geometry builders by enemy id.
 import * as THREE from 'three';
-import { createBuilder } from '../creatures.js?v=e6a436d';
+import { createBuilder } from '../creatures.js?v=e2234b1';
 
 /** A little volcano on a tripod: an open crater full of glow, tongues of fire standing out of it. */
 function pod() {

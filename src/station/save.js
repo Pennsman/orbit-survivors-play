@@ -1,5 +1,5 @@
 // Persistent progress. Pure apart from the injected storage (localStorage by default).
-import { PLANETS } from '../core/planets.js?v=e6a436d';
+import { PLANETS } from '../core/planets.js?v=e2234b1';
 
 export const SAVE_KEY = 'orbit.save.v3';
 export const SAVE_VERSION = 3;
@@ -28,9 +28,12 @@ const knownPlanet = (id) => PLANETS.some((p) => p.id === id);
 
 const freshData = () => ({ version: SAVE_VERSION, credits: 0, currentPlanetId: PLANETS[0].id, planets: {} });
 
+// Where a recaptured prisoner is held, and how strong that prison is (1..5, when known).
 const positions = (raw) => Object.fromEntries(entries(raw)
   .filter(([, p]) => Number.isFinite(p?.x) && Number.isFinite(p?.z))
-  .map(([key, p]) => [key, { x: p.x, z: p.z }]));
+  .map(([key, p]) => [key, {
+    x: p.x, z: p.z, ...(Number.isInteger(p.level) && p.level >= 1 && { level: Math.min(5, p.level) }),
+  }]));
 
 // Station capstones (node id -> true) are kept only when there are some, so older saves look unchanged.
 const station = (raw) => {
@@ -148,8 +151,8 @@ export function createSaveStore(storage = defaultStorage()) {
     cagePosition(planetId, cageId) {
       return store.getPlanet(planetId).cages[cageId] ?? null;
     },
-    moveCage(planetId, cageId, x, z) {
-      store.getPlanet(planetId).cages[cageId] = { x, z };
+    moveCage(planetId, cageId, x, z, level) {
+      store.getPlanet(planetId).cages[cageId] = { x, z, ...(Number.isInteger(level) && { level }) };
       store.commit();
     },
     /** Drops anything tied to positions on an older map shape. Progress itself is kept. */

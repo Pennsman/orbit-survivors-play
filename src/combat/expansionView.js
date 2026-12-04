@@ -1,6 +1,52 @@
 // Draws the expansion weapons and drones. The sim describes shapes through `paint`; this turns them into instances.
 import * as THREE from 'three';
-import { MODELS } from './weaponModels.js?v=e6a436d';
+import { MODELS } from './weaponModels.js?v=e2234b1';
+
+/** The painted lens flare: a soft round glow, a long thin horizontal streak, four fine spikes and a faint ring. */
+function flareTexture() {
+  const S = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = S;
+  const g = canvas.getContext('2d');
+  const c = S / 2;
+  g.globalCompositeOperation = 'lighter';
+  const glow = g.createRadialGradient(c, c, 0, c, c, c * 0.42);
+  glow.addColorStop(0, 'rgba(255,255,255,1)');
+  glow.addColorStop(0.18, 'rgba(255,255,255,0.75)');
+  glow.addColorStop(0.5, 'rgba(255,255,255,0.18)');
+  glow.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, S, S);
+  /** A spike through the centre at `angle`, `reach` (0..1 of the half-width) long and `thick` px wide. */
+  const spike = (angle, reach, thick, alpha) => {
+    g.save();
+    g.translate(c, c);
+    g.rotate(angle);
+    const fade = g.createLinearGradient(-c * reach, 0, c * reach, 0);
+    fade.addColorStop(0, 'rgba(255,255,255,0)');
+    fade.addColorStop(0.5, `rgba(255,255,255,${alpha})`);
+    fade.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = fade;
+    g.beginPath();
+    g.moveTo(-c * reach, 0);
+    g.quadraticCurveTo(0, -thick, c * reach, 0);
+    g.quadraticCurveTo(0, thick, -c * reach, 0);
+    g.fill();
+    g.restore();
+  };
+  spike(0, 1, 7, 0.95);              // the anamorphic streak
+  spike(Math.PI / 2, 0.62, 5, 0.7);
+  spike(Math.PI / 4, 0.4, 3, 0.45);
+  spike(-Math.PI / 4, 0.4, 3, 0.45);
+  g.strokeStyle = 'rgba(255,255,255,0.12)';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(c, c, c * 0.3, 0, Math.PI * 2);
+  g.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
 
 export function createExpansionView(game, kit) {
   const { instanced, place, commit, lambert, glow, additive } = kit;
@@ -24,7 +70,11 @@ export function createExpansionView(game, kit) {
   // Afterimages trailing spinning blades.
   const ghosts = instanced(new THREE.BoxGeometry(1, 1, 1), additive(0.5), 320);
   const boxes = instanced(new THREE.BoxGeometry(1, 1, 1), lambert(), 240);
-  const meshes = [orbs, halos, streaks, rings, discs, lines, sheaths, cores, pillars, blades, ghosts, boxes];
+  // Lens flares: camera-facing quads with a painted star (soft glow, long horizontal streak, four spikes, a ring).
+  const flareMaterial = additive(1);
+  flareMaterial.map = flareTexture();
+  const flares = instanced(new THREE.PlaneGeometry(1, 1), flareMaterial, 60);
+  const meshes = [orbs, halos, streaks, rings, discs, lines, sheaths, cores, pillars, blades, ghosts, boxes, flares];
   const WHITE = new THREE.Color(0xffffff);
   const counts = new Map();
 
@@ -51,6 +101,8 @@ export function createExpansionView(game, kit) {
   const angles = new THREE.Euler(0, 0, 0, 'YXZ');
   const size = new THREE.Vector3();
   const LAYER_GLOW = [1, 1.35, 1];
+  const roll = new THREE.Quaternion();
+  const forward = new THREE.Vector3(0, 0, 1);
   let ox = 0;
   let oz = 0;
 
@@ -110,6 +162,29 @@ export function createExpansionView(game, kit) {
       draw.orb(x, z, y, size, hex);
       const speed = Math.hypot(vx, vz);
       if (speed > 0.5) putLit(streaks, hex, 0.8, 0.15, x, y, z, Math.atan2(vx, vz), size * 1.3, size * 1.3, Math.min(4, 0.6 + speed * 0.09) * (0.6 + size));
+    },
+    /**
+     * A little star: a white-hot core inside layered halos of `hex`, crowned with a lens flare.
+     * `heat` (0..1+) brightens and widens the flare as it builds to going nova.
+     */
+    star(x, z, y, size, hex, heat = 0.5) {
+      const pulse = 1 + 0.08 * Math.sin(clock * 31 + x * 2);
+      putLit(orbs, 0xffffff, 1, 1, x, y, z, 0, size * 0.55 * pulse);
+      putLit(halos, hex, 1, 0.6, x, y, z, 0, size * 0.95 * pulse);
+      putLit(halos, hex, 0.55 + heat * 0.3, 0, x, y, z, 0, size * (1.7 + heat * 0.6));
+      putLit(halos, 0xff9a3a, 0.25 + heat * 0.2, 0, x, y, z, 0, size * (2.6 + heat * 1.2));
+      draw.flare(x, z, y, size * (5 + heat * 7), hex, 0.75 + heat * 0.5, clock * 0.4 + x * 0.1);
+    },
+    /** A camera-facing lens flare of `width`, brightness `a`, rolled by `spin`. */
+    flare(x, z, y, width, hex, a = 1, spin = 0) {
+      const n = counts.get(flares) ?? 0;
+      if (n >= flares.instanceMatrix.count || !(width > 0)) return;
+      at.set(x - ox, y, z - oz);
+      turn.copy(game.camera.quaternion).multiply(roll.setFromAxisAngle(forward, spin * 0.15));
+      matrix.compose(at, turn, size.set(width, width, 1));
+      flares.setMatrixAt(n, matrix);
+      flares.setColorAt(n, color.setHex(hex).lerp(WHITE, 0.45).multiplyScalar(Math.max(0, a)));
+      counts.set(flares, n + 1);
     },
     ring: (x, z, r, hex, a = 1) => put(rings, hex, a, x, 0.16, z, 0, r, 1, r),
     disc: (x, z, r, hex, a = 1) => put(discs, hex, a, x, 0.12, z, 0, r, 1, r),

@@ -2,11 +2,11 @@
 // hull edges, wrecked rooms, the dock hub and the ship's bay. Everything draws into kits, in the
 // room's own frame (origin at its centre, +z towards the camera).
 import * as THREE from 'three';
-import { CORRIDOR_HALF } from './interior.js?v=e6a436d';
-import { mixHex, scaleHex } from './interiorKit.js?v=e6a436d';
+import { CORRIDOR_HALF } from './interior.js?v=e2234b1';
+import { mixHex, scaleHex } from './interiorKit.js?v=e2234b1';
 import {
   STEEL, STEEL_D, STEEL_L, PLATE, WHITE, DARK, pylon, antenna, dish, solarBoom,
-} from './interiorProps.js?v=e6a436d';
+} from './interiorProps.js?v=e2234b1';
 
 const { PI } = Math;
 const CH = CORRIDOR_HALF;
@@ -132,7 +132,7 @@ export function corridor(k, frame, usable, both, accent, rng) {
   for (const s of [-1, 1]) {
     for (let z = z0 + 0.9; z < z1 - 0.5; z += 2.2) k.quad('glow', line, 0.1, 0.9, s * 1.5, -0.035, z);
   }
-  for (let z = z0 + 1.6; z < z1 - 0.8; z += 4.6) k.pool(line, 0.22, 2.2, 0, z, 0.0);
+  for (let z = z0 + 1.6; z < z1 - 0.8; z += 4.6) k.pool(line, 0.22, 2.2, 0, z, 0.02); // above the room floors it runs into at the doorways
   // Low bulkheads with lit tops, posts, pipes and cable runs.
   const pipeA = mixHex(accent, STEEL, 0.55);
   for (const s of [-1, 1]) {
@@ -235,7 +235,7 @@ export function wreckRoom(k, fx, r, edgeGaps, rng, alive, accent) {
   const dim = alive ? 1 : 0.55;
   for (let i = 0; i < 4; i++) {
     k.add('solid', new THREE.CircleGeometry(0.7 + rng() * 1.2, 6), alive ? 0x0d0c11 : 0x06070b,
-      (rng() - 0.5) * half * 1.6, 0.03 + i * 0.001, (rng() - 0.5) * half * 1.6, -PI / 2, rng() * 6, 0);
+      (rng() - 0.5) * half * 1.6, 0.026 + i * 0.006, (rng() - 0.5) * half * 1.6, -PI / 2, rng() * 6, 0);
   }
   // Glowing cracks.
   for (let i = 0; i < 4; i++) {
@@ -375,12 +375,13 @@ export function shipBay(k, lane, half, edgeGaps, accent, rng) {
     k.box('solid', STEEL, 0.4, 0.3, deckLength + half * 2, s * (half + 0.1), 0.1, (deckLength - 0.4) / 2);
     k.box('glow', accent, 0.07, 0.07, deckLength + half * 2 - 0.4, s * (half - 0.82), 0.04, (deckLength - 0.4) / 2);
   }
-  for (const s of [-1, 1]) k.box('glow', scaleHex(accent, 0.8), 0.12, 0.02, deckLength + half * 1.2, s * 1.2, 0.03, half * 0.7 + deckLength / 2 - 1);
+  for (const s of [-1, 1]) k.box('glow', scaleHex(accent, 0.8), 0.12, 0.02, deckLength + half * 1.2, s * 1.2, 0.02, half * 0.7 + deckLength / 2 - 1);
   k.quad('hazard', 0xb59a50, half * 2 - 1.4, 0.7, 0, 0.015, half + deckLength - 0.55);
   // Chevrons that run towards the nose, three phases.
   for (let i = 0; i < 9; i++) {
     const phase = lane[i % 3];
-    phase.add('glow', new THREE.CircleGeometry(0.62, 3), accent, 0, 0.05, -half + 1.0 + i * 2.0, -PI / 2, 0, -PI / 2);
+    // Above the landing pad's deck (0.05) and rings (to 0.125), so they never fight with it.
+    phase.add('glow', new THREE.CircleGeometry(0.62, 3), accent, 0, 0.14, -half + 1.0 + i * 2.0, -PI / 2, 0, -PI / 2);
   }
   k.pool(accent, 0.6, 7.5, 0, 2);
   // Big viewports onto the planet in the side walls, and wall trim.

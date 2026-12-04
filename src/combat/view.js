@@ -1,18 +1,18 @@
 // Draws the simulation with instanced meshes.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../core/config.js?v=e6a436d';
-import { CAPS, WALKER, RUNNER, BRUTE, CARRIER, TOWER, SCATTER, RANK } from './balance.js?v=e6a436d';
-import { createEffects, missileHeight } from './effectsView.js?v=e6a436d';
-import { createInstancer } from './instancer.js?v=e6a436d';
-import { createHazardView } from './hazardView.js?v=e6a436d';
-import { createBossView } from './bossView.js?v=e6a436d';
-import { createSignatureView } from './signatureView.js?v=e6a436d';
-import { createExpansionView } from './expansionView.js?v=e6a436d';
-import { SPECIAL_MODELS } from './specialModels.js?v=e6a436d';
-import { ROSTER_MODELS } from './rosters/views.js?v=e6a436d';
-import { crawler, skitterer, maw, carrier, creatureMaterial } from './creatures.js?v=e6a436d';
-import { ENEMY_TYPES } from './balance.js?v=e6a436d';
-import { levelView } from '../levels/views.js?v=e6a436d';
+import { VIEW_RADIUS } from '../core/config.js?v=e2234b1';
+import { CAPS, WALKER, RUNNER, BRUTE, CARRIER, TOWER, SCATTER, RANK } from './balance.js?v=e2234b1';
+import { createEffects, missileHeight } from './effectsView.js?v=e2234b1';
+import { createInstancer } from './instancer.js?v=e2234b1';
+import { createHazardView } from './hazardView.js?v=e2234b1';
+import { createBossView } from './bossView.js?v=e2234b1';
+import { createSignatureView } from './signatureView.js?v=e2234b1';
+import { createExpansionView } from './expansionView.js?v=e2234b1';
+import { SPECIAL_MODELS } from './specialModels.js?v=e2234b1';
+import { ROSTER_MODELS } from './rosters/views.js?v=e2234b1';
+import { crawler, skitterer, maw, carrier, creatureMaterial } from './creatures.js?v=e2234b1';
+import { ENEMY_TYPES } from './balance.js?v=e2234b1';
+import { levelView } from '../levels/views.js?v=e2234b1';
 
 const WHITE = new THREE.Color(0xffffff);
 const ICE = new THREE.Color(0x8fe8ff);
@@ -248,6 +248,23 @@ export function createView(game) {
       return;
     }
     if (kind === 'leech') { burst(x, z, 0x7dff6a, 5, 3, 0.6, 1.6); return; }
+    if (kind === 'cryoHit') {
+      // Ice shatters: pale shards and a puff of frost.
+      burst(x, z, 0xdff8ff, 5, 7, 0.45, 1);
+      blasts.puff(x, z, 0.3, { y: 1, life: 0.5, hex: 0xbfefff, spread: 1.2, rise: -0.3 });
+      return;
+    }
+    if (kind === 'orbHit') {
+      burst(x, z, 0xffb050, 4, 9, 0.6, 1.2);
+      blasts.flash(x, z, 1.1, 0xffa23d, 1.2, 0.12);
+      return;
+    }
+    if (kind === 'slice') {
+      // A bright cut: glassy splinters thrown along the blade's path.
+      burst(x, z, 0xcff0ff, 6, 14, 0.5, 1.1, subject.dirX, subject.dirZ);
+      blasts.flash(x, z, 0.8, 0x8ad8ff, 1.1, 0.1);
+      return;
+    }
     if (kind === 'crit') {
       burst(x, z, 0xffffff, 14, 14, 1.2, 1.2);
       blasts.flash(x, z, 2.4, 0xff3ad0, 1.2, 0.2);
@@ -257,6 +274,32 @@ export function createView(game) {
       return;
     }
     if (kind === 'splash') { burst(x, z, 0x9aff3a, 10, 7, 0.9, 0.5); return; }
+    if (kind === 'reflect') {
+      // A shot glancing off the guardian's shield: a blue-white spark and a ripple across the plate.
+      burst(x, z, 0xbfe8ff, 4, 12, 0.45, 1.6, subject?.faceX ?? 0, subject?.faceZ ?? 0);
+      // Shared with hits: a stream of shots must not pile the flashes into a white blob.
+      if (hitFlashes-- > 0) blasts.flash(x, z, 0.6, 0x5fb0ff, 1.6, 0.07);
+      return;
+    }
+    if (kind === 'prisonShot') {
+      blasts.flash(x + Math.cos(subject.aim) * 0.9, z + Math.sin(subject.aim) * 0.9, 0.7, 0xff5a3a, subject.y, 0.09);
+      return;
+    }
+    if (kind === 'prisonMortar') {
+      blasts.flash(x, z, 1.6, 0xffa040, 3.2, 0.2);
+      for (let i = 0; i < 3; i++) blasts.puff(x, z, 0.7, { y: 3.2, life: 0.8, hex: 0x3a3440, spread: 1.5, rise: 3 });
+      return;
+    }
+    if (kind === 'prisonBreak') {
+      // The bars burst outward in a green-white flash: whoever was inside is free.
+      burst(x, z, 0x7dffb0, 30, 13, 1.3, 2.2);
+      burst(x, z, 0xaab0c4, 18, 10, 1.1, 1.4);
+      blasts.flash(x, z, 4.5, 0x7dffb0, 1.6, 0.4);
+      blasts.shock(x, z, 12, 0x7dffb0, 0.5);
+      flare(0.25);
+      shake(0.35, x, z);
+      return;
+    }
     const own = levelView(game.planet.id)?.effects?.[kind];
     if (own) {
       own({ burst, blasts, shake: (amount) => shake(amount, x, z) }, x, z);
@@ -322,8 +365,9 @@ export function createView(game) {
     } else if (kind === 'launch') blasts.puff(x, z, 0.8, { y: 1, spread: 3 });
     else if (kind === 'trail') {
       const y = missileHeight(subject);
-      blasts.flash(x, z, 0.34, 0xff7a20, y, 0.12);
-      if (Math.random() < 0.5) blasts.puff(x, z, 0.3, { y, life: 0.5, hex: 0x6a6270, rise: 0.4 });
+      // A smoke trail that billows and drifts, with the odd ember.
+      if (Math.random() < 0.7) blasts.puff(x, z, 0.28 + Math.random() * 0.14, { y, life: 0.75, hex: 0x8a8290, spread: 0.6, rise: 0.5 });
+      if (Math.random() < 0.25) burst(x, z, 0xffb060, 1, 2, 0.35, y);
     } else if (kind === 'blast') {
       blasts.explode(x, z, 2.6, 0xff7a1e);
       burst(x, z, 0xff9a3d, 20, 15, 1.6);

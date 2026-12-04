@@ -1,12 +1,12 @@
 // The expansion weapons and drones (catalog.js), weapon statuses, evolutions that need their own things in
 // the world, and drone health. Pure: no three, no DOM. Drawn by expansionView.js through `paint`.
-import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=e6a436d';
-import { lineOfSight, blocksShots } from '../core/map.js?v=e6a436d';
-import { ATTACK_COOLDOWN } from './balance.js?v=e6a436d';
-import { WEAPONS } from './weapons.js?v=e6a436d';
-import { createPool, sweptHit } from './math.js?v=e6a436d';
-import { RING } from './kinds.js?v=e6a436d';
-import { DRONE_IDS, DRONE_RESPAWN } from './catalog.js?v=e6a436d';
+import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=e2234b1';
+import { lineOfSight, blocksShots } from '../core/map.js?v=e2234b1';
+import { ATTACK_COOLDOWN } from './balance.js?v=e2234b1';
+import { WEAPONS } from './weapons.js?v=e2234b1';
+import { createPool, sweptHit } from './math.js?v=e2234b1';
+import { RING } from './kinds.js?v=e2234b1';
+import { DRONE_IDS, DRONE_RESPAWN } from './catalog.js?v=e2234b1';
 
 const TAU = Math.PI * 2;
 const TICK = 0.25;           // ground zones hurt this often
@@ -432,12 +432,12 @@ export function createExpansion(ctx, kit) {
             for (let k = 0; k < 3; k++) {
               const a = (k / 3) * TAU + rng();
               const p = open(t.x + Math.cos(a) * 2.6, t.z + Math.sin(a) * 2.6);
-              spawnThing('swell', p.x, p.z, { life: 0.5, damage: t.damage * 0.6, radius: t.radius * 0.6 * big, hex: 0xfff3b0, ref: id });
+              spawnThing('swell', p.x, p.z, { life: 0.5, damage: t.damage * 0.6, radius: t.radius * 0.6 * big, hex: 0xfff3b0, ref: id, look: 'star' });
             }
           } else {
-            spawnThing('swell', t.x, t.z, { life: 0.5, damage: t.damage, radius: t.radius * big, hex: 0xfff3b0, ref: id, n: evo(id) === 1 ? 2 : 0 });
+            spawnThing('swell', t.x, t.z, { life: 0.5, damage: t.damage, radius: t.radius * big, hex: 0xfff3b0, ref: id, n: evo(id) === 1 ? 2 : 0, look: 'star' });
           }
-        }, { damage: dmgOf(id, s), radius: s.radius, hex: 0xfff3b0, size: 0.6 });
+        }, { damage: dmgOf(id, s), radius: s.radius, hex: 0xfff3b0, size: 0.6, look: 'star' });
       }
       return true;
     },
@@ -750,6 +750,8 @@ export function createExpansion(ctx, kit) {
 
   // ---------------------------------------------------------------- weapons that run every frame
   function satellites(id, dt) {
+    // Satellites never "fire", so they report their own sound (audio paces it).
+    const heard = () => ctx.queue('weapon:fired', { id, tick: true, recoil: false });
     const s = statsOf(id);
     const { x, z } = P();
     const S = (st[id] ??= { angle: rng() * TAU, spins: 0, timer: 0, stop: 0, hits: 0, broken: [], fling: 0 });
@@ -770,7 +772,7 @@ export function createExpansion(ctx, kit) {
         const mx = x + Math.cos(a) * s.radius;
         const mz = z + Math.sin(a) * s.radius;
         S2.pos.push({ x: mx, z: mz });
-        area(mx, mz, s.size, damage, { push: 10, key: 'eclipse', wait });
+        if (area(mx, mz, s.size, damage, { push: 10, key: 'eclipse', wait }) > 0) heard();
         if (S2.stop > 0) area(mx, mz, 4, 0, { push: 0, hitStructures: false, each: (e) => slow(e, 0.5, 0.3), key: null });
         if (evo(id) === 2) pull(mx, mz, 4.5, 4, dt);
       }
@@ -798,6 +800,7 @@ export function createExpansion(ctx, kit) {
           if (evo(id) === 2) e.root = Math.max(e.root, 0.5);
           if (evo(id) === 1 && ++S.hits % 10 === 0) zone(e.x, e.z, 2, damage * 1.2, 4, { hex: 0x3a9a2a, id });
           enemies.damage(i, damage, e.x - x, e.z - z, 3);
+          heard();
         }
         for (const t of structures()) if (hits(t.x, t.z, reachOf(t)) && ready(t.id, 'thorn', wait)) ctx.damageStructure(t, damage);
       }
@@ -820,13 +823,14 @@ export function createExpansion(ctx, kit) {
         const sx = x + Math.cos(a) * reach;
         const sz = z + Math.sin(a) * reach;
         S.pos.push({ x: sx, z: sz });
-        area(sx, sz, 0.45, damage, { push: 3, key: 'shard', wait });
+        if (area(sx, sz, 0.45, damage, { push: 3, key: 'shard', wait }) > 0) heard();
       }
       S.whole = whole;
       return;
     }
 
     if (id === 'rotorhalo') {
+      heard(); // the blades whirr all the time
       S.angle += dt * s.spin;
       S.pos = [];
       for (let k = 0; k < s.count; k++) {
@@ -1362,7 +1366,7 @@ export function createExpansion(ctx, kit) {
       case 'swell': {
         if (t.age < t.life) return false;
         blast(t.x, t.z, t.radius, t.damage, { hex: t.hex });
-        if (t.n > 0) spawnThing('swell', t.x, t.z, { life: 0.6, damage: t.damage * (t.n === 2 ? 0.5 : 0.5), radius: t.radius * 0.8, hex: t.hex, n: t.n - 1 });
+        if (t.n > 0) spawnThing('swell', t.x, t.z, { life: 0.6, damage: t.damage * (t.n === 2 ? 0.5 : 0.5), radius: t.radius * 0.8, hex: t.hex, n: t.n - 1, look: t.look });
         return true;
       }
       case 'zone': {
@@ -1951,11 +1955,25 @@ export function createExpansion(ctx, kit) {
           case 'flash': draw.disc(t.x, t.z, t.radius * (0.6 + t.age / t.life), t.hex, 0.6 * (1 - t.age / t.life)); break;
           case 'lob': {
             const k = Math.min(1, t.age / t.life);
-            draw.orb(t.x, t.z, 1 + Math.sin(k * Math.PI) * 4, t.size, t.hex);
+            if (t.look === 'star') draw.star(t.x, t.z, 1 + Math.sin(k * Math.PI) * 4, t.size * 0.8, t.hex, 0.15);
+            else draw.orb(t.x, t.z, 1 + Math.sin(k * Math.PI) * 4, t.size, t.hex);
             draw.ring(t.tx, t.tz, 0.4 + (1 - k) * 1.4, t.hex, 0.25 + k * 0.6); // where it will land
             break;
           }
-          case 'swell': draw.orb(t.x, t.z, 1, 0.3 + (t.age / t.life) * 1.2, t.hex); draw.ring(t.x, t.z, t.radius, t.hex, 0.5); break;
+          case 'swell': {
+            const k = t.age / t.life;
+            if (t.look === 'star') {
+              // Swelling and trembling, ever hotter, until it goes nova.
+              const tremble = 1 + 0.12 * k * Math.sin(time * 70 + i);
+              draw.star(t.x, t.z, 1.2, (0.4 + k * k * 1.6) * tremble, t.hex, 0.3 + k * 1.2);
+              draw.ring(t.x, t.z, t.radius * (1.15 - k * 0.15), t.hex, 0.3 + k * 0.5);
+              draw.disc(t.x, t.z, t.radius * k, 0xffe8a0, 0.12 + k * 0.2);
+            } else {
+              draw.orb(t.x, t.z, 1, 0.3 + k * 1.2, t.hex);
+              draw.ring(t.x, t.z, t.radius, t.hex, 0.5);
+            }
+            break;
+          }
           case 'zone': draw.disc(t.x, t.z, t.radius, t.hex, 0.3 * fade); break;
           case 'shot':
             if (t.look) {
