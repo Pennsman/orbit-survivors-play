@@ -5,7 +5,7 @@
 // Per instance, `aPhase` drives the cycle; it stops when the enemy is frozen.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { applyHorizonBend } from '../horizonBend.js?v=9b25b7f';
+import { applyHorizonBend } from '../horizonBend.js?v=e6a436d';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const vec = (p) => new THREE.Vector3(...p);

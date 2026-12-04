@@ -1,11 +1,11 @@
 // Lairs and towers: state, spawning, tower attacks, destruction. Pure: no three, no DOM.
-import { STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=9b25b7f';
-import { lineOfSight, blocksShots, isWalkable } from '../core/map.js?v=9b25b7f';
-import * as B from './balance.js?v=9b25b7f';
-import { RING, SHOT } from './arsenal.js?v=9b25b7f';
-import { createPool, sweptHit } from './math.js?v=9b25b7f';
-import { createBossAI, resetBoss } from './boss.js?v=9b25b7f';
-import { LAIR_CREDITS, LAIR_COINS } from '../world/sites.js?v=9b25b7f';
+import { STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=e6a436d';
+import { lineOfSight, blocksShots, isWalkable } from '../core/map.js?v=e6a436d';
+import * as B from './balance.js?v=e6a436d';
+import { RING, SHOT } from './arsenal.js?v=e6a436d';
+import { createPool, sweptHit } from './math.js?v=e6a436d';
+import { createBossAI, resetBoss } from './boss.js?v=e6a436d';
+import { LAIR_CREDITS, LAIR_COINS } from '../world/sites.js?v=e6a436d';
 
 /**
  * Structure records for the current map. The array and its objects keep their identity

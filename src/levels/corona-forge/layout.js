@@ -8,9 +8,9 @@
 //
 // Nothing here collides with anything.
 
-import { TILE, tileAtCell, cellCenterX, cellCenterZ } from '../../core/map.js?v=9b25b7f';
-import { hash2 } from '../../world/noise.js?v=9b25b7f';
-import level from './level.js?v=9b25b7f';
+import { TILE, tileAtCell, cellCenterX, cellCenterZ } from '../../core/map.js?v=e6a436d';
+import { hash2 } from '../../world/noise.js?v=e6a436d';
+import level from './level.js?v=e6a436d';
 
 const { GROUND, WALL, RIVER } = TILE;
 const TAU = Math.PI * 2;

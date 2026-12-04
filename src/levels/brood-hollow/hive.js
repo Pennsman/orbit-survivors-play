@@ -4,8 +4,8 @@
 // allocated per frame. Everything stands on walls or small on open ground and never on a site.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TILE, hash2, TAU, smooth, createMapView, createOverlay } from '../dressing.js?v=9b25b7f';
-import { standingProp } from '../../horizonBend.js?v=9b25b7f';
+import { TILE, hash2, TAU, smooth, createMapView, createOverlay } from '../dressing.js?v=e6a436d';
+import { standingProp } from '../../horizonBend.js?v=e6a436d';
 
 const { GROUND, WALL } = TILE;
 const PILLARS = 26;

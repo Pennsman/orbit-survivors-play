@@ -1,8 +1,8 @@
 // Conveyor belts: scrolling chevron tiles over the cells in `map.belts`.
 import * as THREE from 'three';
-import { BELT_SPEED, CELL_SIZE } from '../core/config.js?v=9b25b7f';
-import { cellCenterX, cellCenterZ } from '../core/map.js?v=9b25b7f';
-import { createInstancer } from '../combat/instancer.js?v=9b25b7f';
+import { BELT_SPEED, CELL_SIZE } from '../core/config.js?v=e6a436d';
+import { cellCenterX, cellCenterZ } from '../core/map.js?v=e6a436d';
+import { createInstancer } from '../combat/instancer.js?v=e6a436d';
 
 const RADIUS = 75;
 const CAP = 700;

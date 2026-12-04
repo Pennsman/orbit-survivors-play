@@ -3,10 +3,10 @@
 // on their rims; low-gravity dust; a ringed giant hanging over the horizon and shooting stars.
 // Eight draw calls: sky giant, shooting stars, craters, boulders, crash sites, beacons, ice, glints and dust.
 import * as THREE from 'three';
-import { hash2 } from '../../world/noise.js?v=9b25b7f';
-import { mesher, solid, ramp, createField, createSkyRoot, skyMaterial } from './propKit.js?v=9b25b7f';
-import { placePaleReach, FIELDS } from './placement.js?v=9b25b7f';
-import { rigidBend, standingProp } from '../../horizonBend.js?v=9b25b7f';
+import { hash2 } from '../../world/noise.js?v=e6a436d';
+import { mesher, solid, ramp, createField, createSkyRoot, skyMaterial } from './propKit.js?v=e6a436d';
+import { placePaleReach, FIELDS } from './placement.js?v=e6a436d';
+import { rigidBend, standingProp } from '../../horizonBend.js?v=e6a436d';
 
 const F = FIELDS.pale;
 

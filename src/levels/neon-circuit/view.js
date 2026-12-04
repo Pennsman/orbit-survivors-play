@@ -1,8 +1,8 @@
 // Neon Circuit looks: creatures, boss, laser grid, time stop and the circuit-board ground.
 import * as THREE from 'three';
-import { createBuilder } from '../../combat/creatures.js?v=9b25b7f';
-import { CAPS, ENEMY_TYPES } from '../../combat/balance.js?v=9b25b7f';
-import { createCity } from './city.js?v=9b25b7f';
+import { createBuilder } from '../../combat/creatures.js?v=e6a436d';
+import { CAPS, ENEMY_TYPES } from '../../combat/balance.js?v=e6a436d';
+import { createCity } from './city.js?v=e6a436d';
 
 const CYAN = 0x28f0ff;
 const MAGENTA = 0xff2fd0;

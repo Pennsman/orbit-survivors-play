@@ -1,5 +1,6 @@
 // Draws the expansion weapons and drones. The sim describes shapes through `paint`; this turns them into instances.
 import * as THREE from 'three';
+import { MODELS } from './weaponModels.js?v=e6a436d';
 
 export function createExpansionView(game, kit) {
   const { instanced, place, commit, lambert, glow, additive } = kit;
@@ -26,6 +27,30 @@ export function createExpansionView(game, kit) {
   const meshes = [orbs, halos, streaks, rings, discs, lines, sheaths, cores, pillars, blades, ghosts, boxes];
   const WHITE = new THREE.Color(0xffffff);
   const counts = new Map();
+
+  // Detailed models, built the first time each is drawn: a lit body, bright lights and an additive haze.
+  const models = new Map();
+  function modelFor(name) {
+    let layers = models.get(name);
+    if (layers) return layers;
+    const def = MODELS[name]();
+    const solid = lambert();
+    solid.vertexColors = true;
+    layers = [
+      def.body && instanced(def.body, solid, def.cap),
+      def.lights && instanced(def.lights, glow({ vertexColors: true }), def.cap),
+      def.haze && instanced(def.haze, Object.assign(additive(0.45), { vertexColors: true }), def.cap),
+    ];
+    for (const mesh of layers) if (mesh) meshes.push(mesh);
+    models.set(name, layers);
+    return layers;
+  }
+  const matrix = new THREE.Matrix4();
+  const at = new THREE.Vector3();
+  const turn = new THREE.Quaternion();
+  const angles = new THREE.Euler(0, 0, 0, 'YXZ');
+  const size = new THREE.Vector3();
+  const LAYER_GLOW = [1, 1.35, 1];
   let ox = 0;
   let oz = 0;
 
@@ -51,6 +76,28 @@ export function createExpansionView(game, kit) {
 
   let clock = 0;
   const draw = {
+    /**
+     * A model from weaponModels.js. `glow` brightens its lights and haze (0 hides them); `pitch` and `roll`
+     * tilt it (tumbling junk, banking drones); `stretch` is an optional [x, y, z] scale on top of `s`.
+     */
+    model(name, x, z, y, yaw, s = 1, glow = 1, pitch = 0, roll = 0, stretch = null) {
+      if (!(s > 0)) return;
+      const layers = modelFor(name);
+      at.set(x - ox, y, z - oz);
+      turn.setFromEuler(angles.set(pitch, yaw, roll));
+      size.set(s, s, s);
+      if (stretch) size.set(s * stretch[0], s * stretch[1], s * stretch[2]);
+      matrix.compose(at, turn, size);
+      for (let k = 0; k < 3; k++) {
+        const mesh = layers[k];
+        if (!mesh || (k > 0 && glow <= 0)) continue;
+        const n = counts.get(mesh) ?? 0;
+        if (n >= mesh.instanceMatrix.count) continue;
+        mesh.setMatrixAt(n, matrix);
+        mesh.setColorAt(n, color.setScalar(k === 0 ? 1 : glow * LAYER_GLOW[k]));
+        counts.set(mesh, n + 1);
+      }
+    },
     orb(x, z, y, size, hex) {
       put(orbs, hex, 1, x, y, z, 0, size);
       // Dark orbs (void things) would vanish in an additive halo; they keep their plain look.

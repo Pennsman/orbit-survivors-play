@@ -4,8 +4,8 @@
 // tall pieces shrink when they would stand between the camera and the player.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TILE, hash2, TAU, smooth, createMapView } from '../dressing.js?v=9b25b7f';
-import { rigidBend, standingProp } from '../../horizonBend.js?v=9b25b7f';
+import { TILE, hash2, TAU, smooth, createMapView } from '../dressing.js?v=e6a436d';
+import { rigidBend, standingProp } from '../../horizonBend.js?v=e6a436d';
 
 const { WALL } = TILE;
 const RIBS = 28;

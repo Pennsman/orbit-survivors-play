@@ -4,24 +4,24 @@
 import * as THREE from 'three';
 import {
   DOCK_ID, getStation, repairedNodes, nodeLevel, nextCost, freeCrew, nodeStatus, hasCapstone, capstoneCost,
-} from './station.js?v=9b25b7f';
+} from './station.js?v=e6a436d';
 import {
   SHIP_ID, CORRIDOR_HALF, interiorLayout, walkableArea, walk, roomAt,
-} from './interior.js?v=9b25b7f';
-import { buildCharacter, poseCharacter, loadCharacter, SCALE } from '../player/characters.js?v=9b25b7f';
-import { createPad } from '../world/models.js?v=9b25b7f';
-import { createRng } from '../core/rng.js?v=9b25b7f';
-import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=9b25b7f';
+} from './interior.js?v=e6a436d';
+import { buildCharacter, poseCharacter, loadCharacter, SCALE } from '../player/characters.js?v=e6a436d';
+import { createPad } from '../world/models.js?v=e6a436d';
+import { createRng } from '../core/rng.js?v=e6a436d';
+import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=e6a436d';
 import {
   consoleBank, weaponRack, missileRack, tankTower, medBed, cryoPod, crates, fabricator, reactorColumn, plant,
   pedestal, holoTable, wallScreen, vent, pylon,
-} from './interiorProps.js?v=9b25b7f';
+} from './interiorProps.js?v=e6a436d';
 import {
   EDGES, edgeOf, leaveBox, spansBetween, wallRun, doorFrame, corridor, cornerPylons, floorRim, floorPlates,
   hullEdges, wreckRoom, dockHub, shipBay,
-} from './interiorRooms.js?v=9b25b7f';
-import { crewGeometry } from './interiorCrew.js?v=9b25b7f';
-import { createSpace } from './interiorSpace.js?v=9b25b7f';
+} from './interiorRooms.js?v=e6a436d';
+import { crewGeometry } from './interiorCrew.js?v=e6a436d';
+import { createSpace } from './interiorSpace.js?v=e6a436d';
 
 const SPEED = 11;
 const CAMERA = new THREE.Vector3(0, 25, 17);

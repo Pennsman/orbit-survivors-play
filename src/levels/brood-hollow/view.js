@@ -1,8 +1,8 @@
 // Brood Hollow: looks only. Creatures face +Z and stand on y = 0.
 import * as THREE from 'three';
-import { createBuilder } from '../../combat/creatures.js?v=9b25b7f';
-import level, { TUNING } from './level.js?v=9b25b7f';
-import { createHive } from './hive.js?v=9b25b7f';
+import { createBuilder } from '../../combat/creatures.js?v=e6a436d';
+import level, { TUNING } from './level.js?v=e6a436d';
+import { createHive } from './hive.js?v=e6a436d';
 
 const ball = (radius, detail, sx, sy, sz, x, y, z) =>
   new THREE.IcosahedronGeometry(radius, detail).scale(sx, sy, sz).translate(x, y, z);

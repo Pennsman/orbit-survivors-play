@@ -1,9 +1,11 @@
 // Weapon, tower attack and particle visuals.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../core/config.js?v=9b25b7f';
-import { CAPS } from './balance.js?v=9b25b7f';
-import { SHOT, RING, BEAM } from './kinds.js?v=9b25b7f';
-import { createBlasts } from './blasts.js?v=9b25b7f';
+import { VIEW_RADIUS } from '../core/config.js?v=e6a436d';
+import { CAPS } from './balance.js?v=e6a436d';
+import { SHOT, RING, BEAM } from './kinds.js?v=e6a436d';
+import { createBlasts } from './blasts.js?v=e6a436d';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MODELS } from './weaponModels.js?v=e6a436d';
 
 const SPARK_CAP = 700;
 
@@ -35,6 +37,7 @@ const STRIKE = rgb(0xffa02a);
 const HOSTILE = rgb(0xff2040);
 const HOSTILE_CORE = rgb(0xffd0d8);
 const FIELD = rgb(0x4a6cff);
+const WHITE = rgb(0xffffff);
 
 export function createEffects(game, kit) {
   const { instanced, place, commit, lambert, glow, additive } = kit;
@@ -43,14 +46,26 @@ export function createEffects(game, kit) {
   const limit = VIEW_RADIUS * VIEW_RADIUS;
 
   // Player shots: each weapon has its own shape.
+  const along = (g) => g.rotateX(Math.PI / 2); // cylinders and cones point down +Z
+  // Blaster: a sharp energy dart with a bright collar.
+  const dart = mergeGeometries([
+    new THREE.OctahedronGeometry(0.22, 0).scale(1, 1, 4.2),
+    new THREE.TorusGeometry(0.2, 0.04, 4, 10).toNonIndexed().translate(0, 0, 0.25), // the octahedron is non-indexed
+  ]);
+  // Rivet: a shank with a head and a point.
+  const rivet = mergeGeometries([
+    along(new THREE.CylinderGeometry(0.09, 0.09, 0.9, 8)),
+    along(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 10)).translate(0, 0, -0.45),
+    along(new THREE.ConeGeometry(0.09, 0.22, 8)).translate(0, 0, 0.55),
+  ]);
   const shotMeshes = [
-    instanced(new THREE.BoxGeometry(0.28, 0.28, 1.5), glow(), CAPS.projectiles),
+    instanced(dart, glow(), CAPS.projectiles),
     instanced(new THREE.SphereGeometry(0.28, 6, 4), glow(), CAPS.projectiles),
     instanced(new THREE.OctahedronGeometry(0.4).scale(0.8, 0.8, 2.4), glow({ transparent: true, opacity: 0.9 }), CAPS.projectiles),
   ];
   shotMeshes.push(
     instanced(new THREE.BoxGeometry(0.7, 0.7, 0.7), glow(), CAPS.projectiles), // dice
-    instanced(new THREE.BoxGeometry(0.28, 0.28, 1.2), glow(), CAPS.projectiles), // rivets
+    instanced(rivet, glow(), CAPS.projectiles), // rivets
   );
   const shotCounts = [0, 0, 0, 0, 0];
   // A fading streak behind every shot, so volleys read as motion and not dots.
@@ -129,7 +144,14 @@ export function createEffects(game, kit) {
   const discs = instanced(flat(0, 1, 36, 6), additive(0.3), ringCap);
 
   // Falling shells for both friendly strikes and tower mortars.
-  const shells = instanced(new THREE.ConeGeometry(0.55, 2.4, 6).rotateX(Math.PI), glow(), CAPS.strikes + CAPS.mortars);
+  // An artillery shell, nose down, with tail fins.
+  const shellGeometry = mergeGeometries([
+    new THREE.CylinderGeometry(0.5, 0.5, 1.4, 10),
+    new THREE.ConeGeometry(0.5, 1, 10).rotateX(Math.PI).translate(0, -1.2, 0),
+    new THREE.BoxGeometry(1.3, 0.5, 0.08).translate(0, 0.75, 0),
+    new THREE.BoxGeometry(0.08, 0.5, 1.3).translate(0, 0.75, 0),
+  ]).translate(0, 0.5, 0);
+  const shells = instanced(shellGeometry, glow(), CAPS.strikes + CAPS.mortars);
 
   const enemyShots = instanced(new THREE.IcosahedronGeometry(0.5, 1), glow(), CAPS.towerShots);
   const enemyHalos = instanced(new THREE.IcosahedronGeometry(0.95, 1), additive(0.5), CAPS.towerShots);
@@ -147,7 +169,10 @@ export function createEffects(game, kit) {
   field.visible = false;
   game.addBent(field);
 
-  const missileBody = instanced(new THREE.ConeGeometry(0.42, 1.9, 7).rotateX(Math.PI / 2), glow(), CAPS.missiles);
+  const missileModel = MODELS.missile();
+  const missileSkin = lambert();
+  missileSkin.vertexColors = true;
+  const missileBody = instanced(missileModel.body.scale(1.5, 1.5, 1.5), missileSkin, CAPS.missiles);
   const missileFlame = instanced(new THREE.IcosahedronGeometry(0.6, 1), additive(0.8), CAPS.missiles);
 
   // Sparks are streaks stretched along their flight, so bursts read as fast.
@@ -296,7 +321,7 @@ export function createEffects(game, kit) {
         const z = m.z - pz;
         const y = missileHeight(m);
         place(missileBody, i, x, y, z, Math.atan2(m.vx, m.vz), 1);
-        missileBody.setColorAt(i, SHOT_COLORS[0]);
+        missileBody.setColorAt(i, WHITE);
         place(missileFlame, i, x - m.vx * 1.1, y, z - m.vz * 1.1, time * 20, 0.8 + 0.25 * Math.sin(time * 40 + i));
         missileFlame.setColorAt(i, STRIKE);
       }

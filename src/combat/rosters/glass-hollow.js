@@ -1,5 +1,5 @@
 // Glass Hollow's walker, runner and brute: creatures of ice and crystal. Pure: no three, no DOM.
-import { CELL_SIZE } from '../../core/config.js?v=9b25b7f';
+import { CELL_SIZE } from '../../core/config.js?v=e6a436d';
 
 export const SHATTER = Object.freeze({ radius: 2.8, chill: 0.8, seen: 8 });
 export const GLIDE = Object.freeze({ turn: 2.2, lunge: 8, near: 3.5, slow: 0.85, fast: 1.2, build: 0.7, straight: 0.35 });

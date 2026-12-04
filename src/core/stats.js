@@ -1,4 +1,4 @@
-import { BASE_STATS } from './config.js?v=9b25b7f';
+import { BASE_STATS } from './config.js?v=e6a436d';
 
 /**
  * Modifiers look like { add: { maxHp: 20 }, mul: { damage: 1.1 } }.

@@ -1,12 +1,12 @@
 // The expansion weapons and drones (catalog.js), weapon statuses, evolutions that need their own things in
 // the world, and drone health. Pure: no three, no DOM. Drawn by expansionView.js through `paint`.
-import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=9b25b7f';
-import { lineOfSight, blocksShots } from '../core/map.js?v=9b25b7f';
-import { ATTACK_COOLDOWN } from './balance.js?v=9b25b7f';
-import { WEAPONS } from './weapons.js?v=9b25b7f';
-import { createPool, sweptHit } from './math.js?v=9b25b7f';
-import { RING } from './kinds.js?v=9b25b7f';
-import { DRONE_IDS, DRONE_RESPAWN } from './catalog.js?v=9b25b7f';
+import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=e6a436d';
+import { lineOfSight, blocksShots } from '../core/map.js?v=e6a436d';
+import { ATTACK_COOLDOWN } from './balance.js?v=e6a436d';
+import { WEAPONS } from './weapons.js?v=e6a436d';
+import { createPool, sweptHit } from './math.js?v=e6a436d';
+import { RING } from './kinds.js?v=e6a436d';
+import { DRONE_IDS, DRONE_RESPAWN } from './catalog.js?v=e6a436d';
 
 const TAU = Math.PI * 2;
 const TICK = 0.25;           // ground zones hurt this often
@@ -20,7 +20,7 @@ export function createExpansion(ctx, kit) {
   const things = createPool(700, () => ({
     kind: '', x: 0, z: 0, vx: 0, vz: 0, fx: 0, fz: 0, tx: 0, tz: 0, age: 0, life: 0, damage: 0, radius: 1,
     a: 0, b: 0, c: 0, n: 0, uid: 0, flag: false, hex: 0xffffff, size: 1, h0: 0, h1: 0, h2: 0, tick: 0, ref: null, owner: null,
-    struck: null, ex: 0, ez: 0,
+    struck: null, ex: 0, ez: 0, look: '',
   }));
   const st = {};             // per weapon state (drone bodies, beams, timers)
   const cds = new Map();     // `${victim}|${key}` -> time it may be hit again
@@ -61,6 +61,7 @@ export function createExpansion(ctx, kit) {
     t.flag = false;
     t.hex = 0xffffff;
     t.ref = t.owner = t.struck = null;
+    t.look = '';
     if (fields) Object.assign(t, fields);
     return t;
   }
@@ -246,10 +247,11 @@ export function createExpansion(ctx, kit) {
     return spawnThing('zone', x, z, { radius, damage: dps, life, hex, a: slowBy, b: vulnBy, c: burn || poison, flag: !!poison, n: blind, ref: id });
   }
   /** A travelling shot. `pierce` -1 goes through everything. */
-  function shot(x, z, angle, speed, damage, { radius = 0.4, pierce = 0, push = 5, life = 1.2, hex = 0xffffff, size = 1, homing = 0, back = null, each = null, id = null } = {}) {
+  /** `look` names a model from weaponModels.js to draw it as; without one it is a glowing orb. */
+  function shot(x, z, angle, speed, damage, { radius = 0.4, pierce = 0, push = 5, life = 1.2, hex = 0xffffff, size = 1, homing = 0, back = null, each = null, id = null, look = '' } = {}) {
     return spawnThing('shot', x, z, {
       vx: Math.cos(angle) * speed, vz: Math.sin(angle) * speed, damage, radius, n: pierce, a: push, life, hex, size, uid: homing,
-      owner: back, ref: each, c: speed, tx: id,
+      owner: back, ref: each, c: speed, tx: id, look,
     });
   }
   /** Something thrown in an arc that does `land(thing)` on arrival. */
@@ -899,7 +901,7 @@ export function createExpansion(ctx, kit) {
     const n = 3 + Math.round(9 * b.energy);
     const a = Math.atan2(attacker.z - b.z, attacker.x - b.x);
     for (let i = 0; i < n; i++) {
-      shot(b.x, b.z, a + (rng() - 0.5) * 0.5, 30, dmgOf('hellion', s), { radius: 0.35, push: 7, life: 1, hex: 0x8a5cff, size: 0.8 });
+      shot(b.x, b.z, a + (rng() - 0.5) * 0.5, 30, dmgOf('hellion', s), { radius: 0.35, push: 7, life: 1, hex: 0x8a5cff, size: 0.8, look: 'darkmatter' });
     }
     b.energy = 0;
     if (evo('hellion') === 1) { b.vendetta = attacker.uid; b.vendettaWait = 0.5; }
@@ -977,7 +979,7 @@ export function createExpansion(ctx, kit) {
             const e = nearest(b.x, b.z, s.range);
             if (e) {
               b.t = s.interval * cooldown('hellion');
-              shot(b.x, b.z, Math.atan2(e.z - b.z, e.x - b.x), 30, dmgOf('hellion', s), { radius: 0.35, push: 5, hex: 0x8a5cff, size: 0.8 });
+              shot(b.x, b.z, Math.atan2(e.z - b.z, e.x - b.x), 30, dmgOf('hellion', s), { radius: 0.35, push: 5, hex: 0x8a5cff, size: 0.8, look: 'darkmatter' });
             }
           }
         }
@@ -1101,7 +1103,7 @@ export function createExpansion(ctx, kit) {
           if (evo('miner') === 2 && (b.throwT -= dt) <= 0) {
             b.throwT = 1;
             const e = nearest(b.x, b.z, 12);
-            if (e) shot(b.x, b.z, Math.atan2(e.z - b.z, e.x - b.x), 16, dmgOf('miner', s), { radius: 0.6, push: 10, hex: 0x9a8060, size: 1.4 });
+            if (e) shot(b.x, b.z, Math.atan2(e.z - b.z, e.x - b.x), 16, dmgOf('miner', s), { radius: 0.6, push: 10, hex: 0x9a8060, size: 1.4, look: 'rock' });
           }
           if (b.t <= 0) { b.mode = 2; b.hidden = false; b.loot = s.xp; }
         } else {
@@ -1265,12 +1267,12 @@ export function createExpansion(ctx, kit) {
         const a = Math.atan2(t.z - b.z, t.x - b.x) + (i >= found ? (rng() - 0.5) * 0.6 : 0);
         const back = evo('poltergeist') === 2 ? b : null;
         if (evo('poltergeist') === 1 && rng() < 0.12) {
-          shot(b.x, b.z, a, 14, dmgOf('poltergeist', s) * 4, { radius: 1.8, pierce: -1, push: 14, life: 2, hex: 0xffd040, size: 3.2, back });
+          shot(b.x, b.z, a, 14, dmgOf('poltergeist', s) * 4, { radius: 1.8, pierce: -1, push: 14, life: 2, hex: 0xffd040, size: 3.2, back, look: 'safe' });
           continue;
         }
         const tier = Math.floor(rng() * 3);
         shot(b.x, b.z, a, s.speed * [1.3, 1, 0.7][tier], dmgOf('poltergeist', s) * [0.6, 1, 1.8][tier], {
-          radius: [0.4, 0.7, 1.1][tier], push: [3, 6, 11][tier], life: (s.range * 1.3) / (s.speed * [1.3, 1, 0.7][tier]), hex: [0xc0c8d8, 0xb08860, 0xe04040][tier], size: [0.7, 1.1, 1.7][tier], back,
+          radius: [0.4, 0.7, 1.1][tier], push: [3, 6, 11][tier], life: (s.range * 1.3) / (s.speed * [1.3, 1, 0.7][tier]), hex: [0xc0c8d8, 0xb08860, 0xe04040][tier], size: [0.7, 1.1, 1.7][tier], back, look: ['can', 'crate', 'barrel'][tier],
         });
       }
     },
@@ -1859,16 +1861,26 @@ export function createExpansion(ctx, kit) {
         for (const a0 of S.thornring.pos) {
           for (let k = 0; k <= 4; k++) {
             const a = a0 + (k / 4) * s.length;
-            draw.orb(px + Math.cos(a) * s.radius, pz + Math.sin(a) * s.radius, 0.6, 0.32, k % 2 ? 0xc02a2a : 0x3a9a2a);
+            const x = px + Math.cos(a) * s.radius;
+            const z = pz + Math.sin(a) * s.radius;
+            if (k < 4) {
+              // A vine strung between the knots.
+              const b = a0 + ((k + 1) / 4) * s.length;
+              draw.line(x, z, px + Math.cos(b) * s.radius, pz + Math.sin(b) * s.radius, 0.08, 0x2a6a1a, 0.55);
+            }
+            draw.model('thorn', x, z, 0.55, time * 3 + k, 1.1);
           }
         }
       }
-      if (lv('shardbelt') && S.shardbelt?.pos) for (const p of S.shardbelt.pos) draw.orb(p.x, p.z, 0.9, 0.28, 0x9ad8ff);
+      if (lv('shardbelt') && S.shardbelt?.pos) {
+        let k = 0;
+        for (const p of S.shardbelt.pos) draw.model('shard', p.x, p.z, 0.9 + 0.15 * Math.sin(time * 4 + k), time * 2 + k, 1, 1, 0.3, 0.2 * Math.sin(time * 3 + k++));
+      }
       if (lv('rotorhalo') && S.rotorhalo?.pos) {
         const s = statsOf('rotorhalo');
         for (const a of S.rotorhalo.pos) {
           const mid = s.radius - 1.8 + s.blade / 2;
-          draw.blade(px + Math.cos(a) * mid, pz + Math.sin(a) * mid, 1.1, s.blade, 0.25, Math.atan2(Math.cos(a), Math.sin(a)), 0xd8dde8);
+          draw.model('rotor', px + Math.cos(a) * mid, pz + Math.sin(a) * mid, 1.1, Math.atan2(Math.cos(a), Math.sin(a)), 1, 1, 0, 0, [0.36, 0.2, s.blade]);
           // Afterimages sweep behind each blade.
           for (let k = 1; k <= 3; k++) {
             const g = a - k * 0.11 * Math.sign(s.spin || 1);
@@ -1876,7 +1888,9 @@ export function createExpansion(ctx, kit) {
           }
         }
       }
-      if (lv('spirits') && S.spirits?.pos) for (const g of S.spirits.pos) draw.orb(g.x, g.z, 1.3 + 0.3 * Math.sin(time * 4 + g.x), 0.4, 0xe0e8ff);
+      if (lv('spirits') && S.spirits?.pos) {
+        for (const g of S.spirits.pos) draw.model('ghost', g.x, g.z, 1.3 + 0.3 * Math.sin(time * 4 + g.x), Math.atan2(g.x - px, g.z - pz) + Math.PI / 2, 0.9, 0.9 + 0.2 * Math.sin(time * 7 + g.z));
+      }
       if (lv('nullray') && S.nullray?.beams) {
         for (const b of S.nullray.beams) if (b.on) draw.line(px, pz, b.x, b.z, 0.18 + Math.min(0.5, b.t * 0.12), 0x9a5cff, 1.1);
       }
@@ -1892,29 +1906,38 @@ export function createExpansion(ctx, kit) {
         if (!lv(id) || !st[id]?.bodies) continue;
         for (const b of st[id].bodies) {
           if (b.dead > 0) continue;
-          const hue = color(id);
           const bob = 1.4 + 0.15 * Math.sin(time * 4 + b.k);
+          const yaw = b.yaw ?? 0;
+          // Fliers bank into their turns and pitch forward with speed.
+          const speed = Math.min(1, Math.hypot(b.vx ?? 0, b.vz ?? 0) / 12);
+          const bank = 0.25 * Math.sin(time * 2 + b.k) * speed;
+          const blink = 0.8 + 0.2 * Math.sin(time * 6 + b.k * 1.7);
           if (id === 'poltergeist') {
-            if (!b.hidden) draw.orb(b.x, b.z, bob, 0.45, 0xd0c0ff);
+            // Hidden, it is a faint shimmer; it flares up as it throws.
+            draw.model('ghost', b.x, b.z, bob, yaw, 1.1, b.hidden ? 0.18 : 1, 0, 0.15 * Math.sin(time * 3 + b.k));
             continue;
           }
-          if (id === 'parasite') { draw.orb(b.x, b.z, 2.2, 0.3, hue); continue; }
+          if (id === 'parasite') { draw.model('parasite', b.x, b.z, 2.2 + 0.1 * Math.sin(time * 5 + b.k), time * 0.8, 1, blink); continue; }
           if (id === 'hivemind') {
-            draw.box(b.x, b.z, 1, 1.2, 1.6, 1.2, time, 0x9a9080);
-            for (const w of b.pos ?? []) draw.orb(w.x, w.z, 1.2, 0.18, 0xffc84a);
+            draw.model('hive', b.x, b.z, 0, time * 0.2, 1, blink);
+            for (const w of b.pos ?? []) {
+              draw.model('wasp', w.x, w.z, 1.2 + 0.2 * Math.sin(time * 9 + w.x), Math.atan2(w.x - b.x, w.z - b.z) + Math.PI / 2, 1.1, 1, 0, 0.4);
+            }
           } else if (id === 'lineholder') {
-            draw.box(b.x, b.z, 0.9, 1.6, 1.8, 1.6, 0, 0x8a7a60);
-            draw.box(b.x, b.z, 2, 0.3, 0.3, 1.6, time * 0.3, 0xd0a070);
+            draw.model('holderBase', b.x, b.z, 0, 0, 1, blink);
+            draw.model('holderHead', b.x, b.z, 1.4, time * 0.3, 1, blink);
             if (evo('lineholder') === 1) draw.ring(b.x, b.z, 6.5, 0xd0a070, 0.5);
-          } else if (id === 'grubgrub') draw.box(b.x, b.z, 0.35, 0.6, 0.5, 1.1, b.yaw ?? 0, hue);
-          else if (id === 'wormholer') draw.box(b.x, b.z, 0.35, 0.5, 0.5, 1.4, b.yaw ?? 0, 0x3a1a6a);
-          else if (id === 'miner') { if (!b.hidden) draw.box(b.x, b.z, 0.5, 1, 0.8, 1.3, b.yaw ?? 0, hue); }
-          else {
-            draw.box(b.x, b.z, bob, 0.8, 0.45, 0.8, b.yaw ?? 0, hue);
-            draw.orb(b.x, b.z, bob - 0.35, 0.14 + 0.04 * Math.sin(time * 30 + b.k), hue); // thruster glow
-          }
+          } else if (id === 'grubgrub') draw.model('grub', b.x, b.z, 0.26, yaw, 1, blink, 0, 0.08 * Math.sin(time * 14 + b.k));
+          else if (id === 'wormholer') draw.model('worm', b.x, b.z, 0.3, yaw, 1.1, blink, 0, time * 6);
+          else if (id === 'miner') { if (!b.hidden) draw.model('miner', b.x, b.z, 0, yaw, 1, blink, 0, 0.04 * Math.sin(time * 20)); }
+          else if (id === 'hellion') {
+            draw.model('guard', b.x, b.z, bob, yaw, 1.1, 0.6 + 0.8 * (b.energy ?? 0), speed * 0.2, bank);
+            draw.ring(b.x, b.z, 0.5 + 0.5 * (b.energy ?? 0), 0x8a5cff, 0.4 + 0.6 * (b.energy ?? 0));
+          } else if (id === 'flarelayer') draw.model('layer', b.x, b.z, bob, yaw, 1, 1, speed * 0.15, bank * 2);
+          else if (id === 'supportotron') draw.model('bot', b.x, b.z, bob, yaw, 1, blink);
+          else if (id === 'welder') draw.model('welder', b.x, b.z, bob, yaw, 1, b.on ? 1.3 : 0.8, speed * 0.25, bank);
+          else draw.model('spinner', b.x, b.z, bob, yaw, 1.1, blink, speed * 0.2, bank);
           if (id === 'welder' && b.on) draw.line(b.x, b.z, b.tx, b.tz, 0.22, 0x6ab8ff, 1);
-          if (id === 'hellion') draw.ring(b.x, b.z, 0.5 + 0.5 * (b.energy ?? 0), 0x8a5cff, 0.4 + 0.6 * (b.energy ?? 0));
           if (b.hp < b.maxHp && !b.hidden) draw.line(b.x - 0.6, b.z + 1.2, b.x - 0.6 + 1.2 * Math.max(0, b.hp / b.maxHp), b.z + 1.2, 0.08, 0x60ff80, 2.4);
           if (id === 'supportotron') draw.ring(b.x, b.z, 0.3 + 0.6 * ((b.meter ?? 0) / statsOf(id).meter), 0x9fe8ff, 0.8);
         }
@@ -1934,40 +1957,49 @@ export function createExpansion(ctx, kit) {
           }
           case 'swell': draw.orb(t.x, t.z, 1, 0.3 + (t.age / t.life) * 1.2, t.hex); draw.ring(t.x, t.z, t.radius, t.hex, 0.5); break;
           case 'zone': draw.disc(t.x, t.z, t.radius, t.hex, 0.3 * fade); break;
-          case 'shot': draw.streak(t.x, t.z, 1, t.vx, t.vz, t.size * 0.45, t.hex); break;
+          case 'shot':
+            if (t.look) {
+              // Thrown things tumble end over end and leave a faint wake.
+              draw.model(t.look, t.x, t.z, 1 + t.size * 0.2, Math.atan2(t.vx, t.vz), t.size * (t.look === 'darkmatter' ? 1 : 0.8), 1, t.look === 'darkmatter' ? 0 : t.age * 9, t.look === 'darkmatter' ? time * 6 : 0);
+              draw.streak(t.x, t.z, 1 + t.size * 0.2, t.vx, t.vz, t.size * 0.18, t.hex);
+            } else draw.streak(t.x, t.z, 1, t.vx, t.vz, t.size * 0.45, t.hex);
+            break;
           case 'mark':
             draw.disc(t.x, t.z, t.radius, 0xffd84a, 0.3 * fade);
             draw.pillar(t.x, t.z, t.radius * 0.7, 7, 0xffe890, 0.4 * fade);
             break;
           case 'implode': draw.orb(t.x, t.z, 1.2, 0.5 + 0.4 * Math.sin(time * 20), 0x2a1050); draw.ring(t.x, t.z, t.radius * 1.6 * (1 - (t.age % 0.5)), t.hex, 0.7); break;
           case 'knot': draw.orb(t.x, t.z, 0.4, 0.35, 0xc86aff); draw.ring(t.x, t.z, t.radius, 0x6a2a9a, 0.5); break;
-          case 'egg': draw.orb(t.x, t.z, 0.2, 0.45, 0x8a6a3a); break;
+          case 'egg': draw.model('egg', t.x, t.z, 0, i * 1.3, 1, 1, 0, 0.08 * Math.sin(time * 5 + i)); break;
           case 'worm': draw.orb(t.x, t.z, 0.5 + Math.sin((t.age / t.life) * Math.PI) * 3.5, 0.9, 0xd8b060); break;
           case 'fence':
-            draw.box(t.x, t.z, 0.8, 0.35, 1.6, 0.35, 0, 0x5a5a6a);
-            draw.box(t.tx, t.tz, 0.8, 0.35, 1.6, 0.35, 0, 0x5a5a6a);
-            draw.line(t.x, t.z, t.tx, t.tz, 0.12, 0xff3a3a, 1.1);
+            draw.model('pylon', t.x, t.z, 0, 0, 1, 0.85 + 0.25 * Math.sin(time * 18));
+            draw.model('pylon', t.tx, t.tz, 0, 0, 1, 0.85 + 0.25 * Math.sin(time * 18 + 1));
+            draw.line(t.x, t.z, t.tx, t.tz, 0.12, 0xff3a3a, 1.58);
+            draw.line(t.x, t.z, t.tx, t.tz, 0.08, 0xff3a3a, 0.9);
             break;
-          case 'bell': draw.orb(t.x, t.z, 5, 1.1, 0xc0b0ff); draw.ring(t.x, t.z, t.radius * (1 + 0.3 * Math.max(0, t.n - 1)), 0x8a7aff, 0.5); break;
+          case 'bell': draw.model('bell', t.x, t.z, 5, 0, 2.2, 1, 0, 0.35 * Math.sin(t.age * 9) * (1 - t.age / t.life)); draw.ring(t.x, t.z, t.radius * (1 + 0.3 * Math.max(0, t.n - 1)), 0x8a7aff, 0.5); break;
           case 'sigil':
             draw.ring(t.x, t.z, t.radius, 0xff7ad8, Math.min(1, t.age / t.a));
             draw.disc(t.x, t.z, t.radius * Math.min(1, t.age / t.a), 0x7a2a5a, 0.3);
             if (t.age > t.a - 0.25) draw.box(t.x, t.z, Math.max(0.6, 6 - (t.age - t.a + 0.25) * 22), t.radius * 1.2, 0.6, t.radius * 1.6, 0, 0xffb0e8);
             break;
-          case 'flare': draw.orb(t.x, t.z, 0.25, 0.3 + 0.08 * Math.sin(time * 12 + i), 0xffb84a); break;
+          case 'flare': draw.model('flare', t.x, t.z, 0, 0, 1, 0.8 + 0.3 * Math.sin(time * 12 + i)); break;
           case 'hole': draw.orb(t.x, t.z, 1, 0.9, 0x0a0418); draw.ring(t.x, t.z, t.radius * 1.6 * (1 - ((t.age * 1.5) % 1)), 0x6a3aff, 0.8); break;
           case 'butterfly':
-            draw.orb(t.x, t.z, 2.2, 0.35, 0xffb0ff);
+            {
+              const flap = 0.9 * Math.sin(time * 22 + i);
+              const yaw = Math.atan2(t.ex - t.x, t.ez - t.z) || i;
+              draw.model('wing', t.x, t.z, 2.2, yaw, 1.4, 1, 0, flap);
+              draw.model('wing', t.x, t.z, 2.2, yaw + Math.PI, 1.4, 1, 0, flap);
+              draw.orb(t.x, t.z, 2.2, 0.08, 0x3a1a3a);
+            }
             if (t.uid) draw.line(t.x, t.z, t.ex, t.ez, 0.1, 0xffb0ff, 2);
             break;
           case 'bubble': draw.disc(t.x, t.z, t.radius, 0x9fe8ff, 0.18 * fade); draw.ring(t.x, t.z, t.radius, 0xbfe8ff, 0.8 * fade); break;
-          case 'lockbox': draw.box(t.x, t.z, 0.5, 1, 0.8, 0.8, time, 0xffc040); break;
-          case 'shade': draw.orb(t.x, t.z, 1.2, 0.45, 0x6a50c0); break;
-          case 'buzz':
-            draw.blade(t.x, t.z, 1, 1.6, 0.25, time * 20, 0xd8dde8);
-            draw.ghost(t.x, t.z, 1, 1.6, 0.25, time * 20 - 0.5, 0x9ad8ff, 0.5);
-            draw.ghost(t.x, t.z, 1, 1.6, 0.25, time * 20 - 1, 0x9ad8ff, 0.25);
-            break;
+          case 'lockbox': draw.model('chest', t.x, t.z, 0.1 + 0.1 * Math.abs(Math.sin(time * 3 + i)), i, 1.1, 0.7 + 0.4 * Math.sin(time * 5 + i)); break;
+          case 'shade': draw.model('ghost', t.x, t.z, 1.2 + 0.2 * Math.sin(time * 5 + i), time + i, 1, fade); break;
+          case 'buzz': draw.model('saw', t.x, t.z, 1, time * 25, 1.3, 1, 0.15); break;
           default: break;
         }
       }

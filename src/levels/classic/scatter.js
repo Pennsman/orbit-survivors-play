@@ -4,9 +4,9 @@
 // numbers (a, b, c) from the planet seed, so the same props stand in the same places on every visit. Points
 // next to the pad or a site are blocked once per map. Each frame `each` visits only the points near the player,
 // reusing one `spot` object: nothing is allocated.
-import { CELL_SIZE, HAZARD_RADIUS } from '../../core/config.js?v=9b25b7f';
-import { TILE, tileAt } from '../../core/map.js?v=9b25b7f';
-import { hash2 } from '../../world/noise.js?v=9b25b7f';
+import { CELL_SIZE, HAZARD_RADIUS } from '../../core/config.js?v=e6a436d';
+import { TILE, tileAt } from '../../core/map.js?v=e6a436d';
+import { hash2 } from '../../world/noise.js?v=e6a436d';
 
 /** Radius around each kind of site where no scenery stands, so that it never hides one from the camera. */
 export const SITE_CLEAR = Object.freeze({

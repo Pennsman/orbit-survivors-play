@@ -2,7 +2,7 @@
 // vertex-coloured shapes (with a push/pop transform stack) and merges them into one mesh per material.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createRng } from '../core/rng.js?v=9b25b7f';
+import { createRng } from '../core/rng.js?v=e6a436d';
 
 const { PI } = Math;
 

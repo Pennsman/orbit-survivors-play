@@ -2,7 +2,7 @@
 // terrain, enemies, structures and the sky all sink into the dust), and a layer of streaks blowing across the
 // scene. Two draw calls in all, no lights, no textures, nothing allocated per frame.
 import * as THREE from 'three';
-import { stormAt, hazeRange } from './storm.js?v=9b25b7f';
+import { stormAt, hazeRange } from './storm.js?v=e6a436d';
 
 const STREAKS = 360;     // blowing dust streaks (one instanced draw call)
 const BOX = 46;          // the streaks live in a square of this size round the player

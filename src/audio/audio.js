@@ -1,9 +1,9 @@
 // Ties the sounds and music to the game. Browsers only allow sound after a tap or key press, so
 // everything waits for the first one.
-import { createSynth } from './synth.js?v=9b25b7f';
-import { createMusic, MOODS } from './music.js?v=9b25b7f';
-import { SOUNDS, WEAPON_SOUNDS, soundForFx } from './sounds.js?v=9b25b7f';
-import { saveFx } from '../fx/settings.js?v=9b25b7f';
+import { createSynth } from './synth.js?v=e6a436d';
+import { createMusic, MOODS } from './music.js?v=e6a436d';
+import { SOUNDS, WEAPON_SOUNDS, soundForFx } from './sounds.js?v=e6a436d';
+import { saveFx } from '../fx/settings.js?v=e6a436d';
 
 const MAX_VOICES = 64;   // further effects are dropped while this many voices (music's too) are playing
 const HEARING = 55;      // effects fade to a murmur at this distance

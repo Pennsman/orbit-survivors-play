@@ -2,11 +2,11 @@
 // hull edges, wrecked rooms, the dock hub and the ship's bay. Everything draws into kits, in the
 // room's own frame (origin at its centre, +z towards the camera).
 import * as THREE from 'three';
-import { CORRIDOR_HALF } from './interior.js?v=9b25b7f';
-import { mixHex, scaleHex } from './interiorKit.js?v=9b25b7f';
+import { CORRIDOR_HALF } from './interior.js?v=e6a436d';
+import { mixHex, scaleHex } from './interiorKit.js?v=e6a436d';
 import {
   STEEL, STEEL_D, STEEL_L, PLATE, WHITE, DARK, pylon, antenna, dish, solarBoom,
-} from './interiorProps.js?v=9b25b7f';
+} from './interiorProps.js?v=e6a436d';
 
 const { PI } = Math;
 const CH = CORRIDOR_HALF;

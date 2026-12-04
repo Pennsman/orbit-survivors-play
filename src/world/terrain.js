@@ -1,12 +1,12 @@
 // The planet surface and its barriers: static chunk meshes, built when first needed, that are moved
 // opposite the player and hidden when out of view.
 import * as THREE from 'three';
-import { CELL_SIZE, VIEW_RADIUS } from '../core/config.js?v=9b25b7f';
-import { createRng } from '../core/rng.js?v=9b25b7f';
-import { applyHorizonBend } from '../horizonBend.js?v=9b25b7f';
-import { themeFor } from './theme.js?v=9b25b7f';
-import { levelView } from '../levels/views.js?v=9b25b7f';
-import { createTerrainBuilder, CHUNK_CELLS, MARGIN_CELLS } from './terrainGeometry.js?v=9b25b7f';
+import { CELL_SIZE, VIEW_RADIUS } from '../core/config.js?v=e6a436d';
+import { createRng } from '../core/rng.js?v=e6a436d';
+import { applyHorizonBend } from '../horizonBend.js?v=e6a436d';
+import { themeFor } from './theme.js?v=e6a436d';
+import { levelView } from '../levels/views.js?v=e6a436d';
+import { createTerrainBuilder, CHUNK_CELLS, MARGIN_CELLS } from './terrainGeometry.js?v=e6a436d';
 
 const TEXTURE_SIZE = 512;
 const NEAR_RADIUS = 60;     // chunks this close are always built at once

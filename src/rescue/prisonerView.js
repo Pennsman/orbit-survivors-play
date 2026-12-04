@@ -1,7 +1,7 @@
 // Cages and prisoners. Enough of each are built once and moved around.
 import * as THREE from 'three';
-import { VIEW_RADIUS, MAX_PRISONERS } from '../core/config.js?v=9b25b7f';
-import { OPEN_RADIUS } from './prisoners.js?v=9b25b7f';
+import { VIEW_RADIUS, MAX_PRISONERS } from '../core/config.js?v=e6a436d';
+import { OPEN_RADIUS } from './prisoners.js?v=e6a436d';
 
 const SUIT = 0x7dffb0;
 

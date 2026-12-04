@@ -1,7 +1,7 @@
 // Leaving a planet: stand on the landing pad for HOLD seconds while the portal powers up, then rays of light
 // stretch space and the player upward and they flash out of existence, arriving at the station.
 import * as THREE from 'three';
-import { PAD_RADIUS } from '../core/config.js?v=9b25b7f';
+import { PAD_RADIUS } from '../core/config.js?v=e6a436d';
 
 export const HOLD = 5;          // seconds on the pad before the portal takes you
 const LAUNCH = 1.25;            // the stretch upward

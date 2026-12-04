@@ -1,8 +1,8 @@
 // Orbital station graphs, opening and upgrade rules, and stat modifiers. Pure.
 // A crew member (one per rescued prisoner) opens a node at level 1; credits upgrade it.
-import { planetById } from '../core/planets.js?v=9b25b7f';
-import { ABILITIES, abilityRecharge } from '../combat/abilities.js?v=9b25b7f';
-import { WEAPONS } from '../combat/weapons.js?v=9b25b7f';
+import { planetById } from '../core/planets.js?v=e6a436d';
+import { ABILITIES, abilityRecharge } from '../combat/abilities.js?v=e6a436d';
+import { WEAPONS } from '../combat/weapons.js?v=e6a436d';
 
 export const DOCK_ID = 'dock';
 export const ABILITY_ID = 'ability';   // the room that gives the planet's special ability

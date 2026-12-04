@@ -1,7 +1,7 @@
 // Heads-up display (top-left), toasts, hurt flash and the game over screen.
-import { WEAPON_IDS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=9b25b7f';
-import { xpForLevel } from './balance.js?v=9b25b7f';
-import { WEAPONS, MAX_LEVEL, carried } from './weapons.js?v=9b25b7f';
+import { WEAPON_IDS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=e6a436d';
+import { xpForLevel } from './balance.js?v=e6a436d';
+import { WEAPONS, MAX_LEVEL, carried } from './weapons.js?v=e6a436d';
 
 const TOAST_SECONDS = 2.8;
 const MAX_TOASTS = 3;

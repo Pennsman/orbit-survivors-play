@@ -1,9 +1,9 @@
 // Prisoners: open a cage, lead the prisoner back to the ship, or lose them where you fall.
 // Pure: no three, no DOM.
-import { PAD_RADIUS, MAX_PRISONERS } from '../core/config.js?v=9b25b7f';
-import { PLANETS } from '../core/planets.js?v=9b25b7f';
-import { isClear } from '../core/map.js?v=9b25b7f';
-import { canRescue } from '../player/traits.js?v=9b25b7f';
+import { PAD_RADIUS, MAX_PRISONERS } from '../core/config.js?v=e6a436d';
+import { PLANETS } from '../core/planets.js?v=e6a436d';
+import { isClear } from '../core/map.js?v=e6a436d';
+import { canRescue } from '../player/traits.js?v=e6a436d';
 
 export const OPEN_RADIUS = 5;    // stand this close to a cage to break it open
 export const OPEN_SECONDS = 1.5;

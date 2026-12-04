@@ -2,9 +2,9 @@
 // every child and material exists up front so game.addBent can patch them all.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAD_RADIUS, STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=9b25b7f';
-import { createRng } from '../core/rng.js?v=9b25b7f';
-import { buildShip, between } from './ship.js?v=9b25b7f';
+import { PAD_RADIUS, STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=e6a436d';
+import { createRng } from '../core/rng.js?v=e6a436d';
+import { buildShip, between } from './ship.js?v=e6a436d';
 
 const FRIENDLY = 0x4fe3ff;
 
@@ -51,6 +51,43 @@ function groundRing(inner, outer) {
   return new THREE.RingGeometry(inner, outer, 56, radial).rotateX(-Math.PI / 2);
 }
 
+/** Additive glow whose vertex colours are its brightness: black edges fade to nothing, so nothing looks cut out. */
+const softGlow = (opacity = 1) => new THREE.MeshBasicMaterial({
+  vertexColors: true, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+
+/** Paints every vertex `hex` times `shade(x, y, z)`. */
+function shadeVertices(geometry, hex, shade) {
+  const base = new THREE.Color(hex);
+  const position = geometry.attributes.position;
+  const colors = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i++) {
+    const k = Math.max(0, shade(position.getX(i), position.getY(i), position.getZ(i)));
+    colors.set([base.r * k, base.g * k, base.b * k], i * 3);
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geometry;
+}
+
+/** A flat band that is brightest at `peak` (0 = inner edge, 1 = outer) and feathers to nothing at both edges. */
+function softRing(inner, outer, hex, peak = 0.5, strength = 1) {
+  const geometry = new THREE.RingGeometry(inner, outer, 64, 6).rotateX(-Math.PI / 2);
+  return shadeVertices(geometry, hex, (x, y, z) => {
+    const t = (Math.hypot(x, z) - inner) / (outer - inner);
+    const k = 1 - Math.abs(t - peak) / Math.max(1e-6, t < peak ? peak : 1 - peak);
+    return strength * k * k;
+  });
+}
+
+/** A pool of light on the ground, bright in the middle and fading out to its rim. */
+function softPool(radius, hex, strength = 1) {
+  const geometry = new THREE.RingGeometry(0, radius, 24, 3).rotateX(-Math.PI / 2);
+  return shadeVertices(geometry, hex, (x, y, z) => strength * (1 - Math.hypot(x, z) / radius) ** 2);
+}
+
+/** A ball of light. */
+const softBall = (radius, hex, strength) => shadeVertices(new THREE.IcosahedronGeometry(radius, 1), hex, () => strength);
+
 /** A floating health bar that faces the camera and draws over the scenery. */
 function createHealthBar(width, color) {
   const object = new THREE.Group();
@@ -83,14 +120,21 @@ export function createPad(planet) {
   const trim = solid(0x626f9c);
   const light = glow(planet.colors.accent);
   const beacon = glow(planet.colors.accent);
-  const faint = glow(planet.colors.accent, 0.4);
+  const accent = planet.colors.accent;
+  const soft = softGlow();       // feathered rings and light pools: static
+  const halo = softGlow(0.8);    // lamp halos: pulse with the beacons
+  const rising = softGlow(0.4);  // the ring that rises from the pad
   const hull = solid(0xe4e9f6, { emissive: 0x242833 });
   const stripe = solid(0xff8a1f, { emissive: 0x4a2100 });
   const dark = solid(0x1b2138, { emissive: 0x080b16 });
 
   kit.add(deck, groundRing(0, PAD_RADIUS), 0, 0.05, 0);
-  kit.add(light, groundRing(PAD_RADIUS - 0.35, PAD_RADIUS), 0, 0.09, 0);
-  kit.add(light, groundRing(1.6, 1.9), 0, 0.09, 0);
+  // Thin bright lines with a soft glow either side, instead of hard painted bands.
+  kit.add(light, groundRing(PAD_RADIUS - 0.24, PAD_RADIUS - 0.1), 0, 0.09, 0);
+  kit.add(soft, softRing(PAD_RADIUS - 1.3, PAD_RADIUS + 0.7, accent, 0.62, 0.75), 0, 0.1, 0);
+  kit.add(soft, softRing(PAD_RADIUS - 2.4, PAD_RADIUS - 0.2, accent, 1, 0.16), 0, 0.095, 0); // a faint wash inside the rim
+  kit.add(light, groundRing(1.68, 1.82), 0, 0.09, 0);
+  kit.add(soft, softRing(1.1, 2.5, accent, 0.45, 0.6), 0, 0.1, 0);
   for (let i = 0; i < 4; i++) {
     const angle = (i / 4) * Math.PI * 2;
     kit.add(trim, new THREE.BoxGeometry(2.2, 0.04, 0.5), Math.cos(angle) * 3.1, 0.08, Math.sin(angle) * 3.1, 0, -angle, 0);
@@ -111,6 +155,9 @@ export function createPad(planet) {
     kit.add(trim, new THREE.CylinderGeometry(0.3, 0.3, 0.1, 6), x, 0.6, z);
     kit.add(stripe, new THREE.CylinderGeometry(0.22, 0.22, 0.1, 6), x, 0.95, z);
     kit.add(beacon, new THREE.OctahedronGeometry(0.28), x, 1.28, z);
+    kit.add(halo, softBall(0.5, accent, 0.35), x, 1.28, z);
+    kit.add(halo, softBall(0.85, accent, 0.12), x, 1.28, z);
+    kit.add(soft, softPool(1.5, accent, 0.45), x, 0.11, z); // light spilling onto the ground
   }
 
   // Fuel tower beside the pad, with a hose running to the ship's refuel port.
@@ -121,6 +168,8 @@ export function createPad(planet) {
   for (const y of [0.75, 1.95]) kit.add(stripe, new THREE.CylinderGeometry(0.65, 0.65, 0.22, 10), tower.x, y, tower.z);
   kit.add(trim, new THREE.CylinderGeometry(0.06, 0.06, 0.7, 5), tower.x, 3.0, tower.z);
   kit.add(beacon, new THREE.OctahedronGeometry(0.2), tower.x, 3.45, tower.z);
+  kit.add(halo, softBall(0.42, accent, 0.35), tower.x, 3.45, tower.z);
+  kit.add(halo, softBall(0.75, accent, 0.12), tower.x, 3.45, tower.z);
   for (const side of [-1, 1]) kit.add(trim, new THREE.BoxGeometry(0.08, 2.4, 0.08), tower.x + side * 0.7, 1.5, tower.z + 0.5);
   const hose = [[6.4, 0.5, -4.6], [5.6, 0.2, -5.3], [5.0, 0.2, -6.4], [4.4, 0.35, -7.1], [3.6, 1.0, -7.45], [3.0, 1.35, -7.65]]
     .map(([x, y, z]) => new THREE.Vector3(x, y, z));
@@ -133,7 +182,10 @@ export function createPad(planet) {
   const ship = buildShip(kit, { hull, deck, trim, dark, stripe }, { x: 1, z: -8.6 });
   kit.build(object);
 
-  const beam = mesh(object, new THREE.CylinderGeometry(PAD_RADIUS * 0.8, PAD_RADIUS * 0.8, 0.12, 32, 1, true), faint);
+  // Taller than before, but feathered top and bottom so it reads as a soft band of light.
+  const band = new THREE.CylinderGeometry(PAD_RADIUS * 0.8, PAD_RADIUS * 0.8, 0.7, 48, 4, true);
+  const beam = mesh(object, shadeVertices(band, accent, (x, y) => 1 - Math.abs(y) / 0.35), rising);
+  beam.material.side = THREE.DoubleSide;
   const gemLow = new THREE.Color(planet.colors.accent);
   const gemHigh = new THREE.Color(0xffffff).lerp(gemLow, 0.35);
   return {
@@ -143,8 +195,11 @@ export function createPad(planet) {
       const t = (time * 0.5) % 1;
       beam.position.y = 0.1 + t * 2.5;
       beam.scale.set(1 - t * 0.3, 1, 1 - t * 0.3);
-      faint.opacity = 0.28 + 0.14 * Math.sin(time * 3 + t * 6);
-      beacon.color.copy(gemLow).lerp(gemHigh, 0.5 + 0.5 * Math.sin(time * 3.2));
+      // Fades in as it leaves the pad and out as it reaches the top.
+      rising.opacity = (0.55 + 0.15 * Math.sin(time * 3)) * Math.min(1, t * 6) * (1 - t);
+      const pulse = 0.5 + 0.5 * Math.sin(time * 3.2);
+      beacon.color.copy(gemLow).lerp(gemHigh, pulse);
+      halo.opacity = 0.55 + 0.45 * pulse;
       ship.update(time);
     },
   };

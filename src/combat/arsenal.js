@@ -1,13 +1,13 @@
 // The weapons: targeting, firing and hit detection (the planets' own are in signature.js). Pure.
-import { WEAPON_IDS, STRUCTURE_RADIUS } from '../core/config.js?v=9b25b7f';
-import { lineOfSight, blocksShots } from '../core/map.js?v=9b25b7f';
-import { CAPS, levelPower } from './balance.js?v=9b25b7f';
-import { WEAPONS } from './weapons.js?v=9b25b7f';
-import { createPool, sweptHit } from './math.js?v=9b25b7f';
-import { SHOT, RING, BEAM } from './kinds.js?v=9b25b7f';
-import { createSignature } from './signature.js?v=9b25b7f';
-import { createExpansion } from './expansion.js?v=9b25b7f';
-import { DRONE_IDS } from './catalog.js?v=9b25b7f';
+import { WEAPON_IDS, STRUCTURE_RADIUS } from '../core/config.js?v=e6a436d';
+import { lineOfSight, blocksShots } from '../core/map.js?v=e6a436d';
+import { CAPS, levelPower } from './balance.js?v=e6a436d';
+import { WEAPONS } from './weapons.js?v=e6a436d';
+import { createPool, sweptHit } from './math.js?v=e6a436d';
+import { SHOT, RING, BEAM } from './kinds.js?v=e6a436d';
+import { createSignature } from './signature.js?v=e6a436d';
+import { createExpansion } from './expansion.js?v=e6a436d';
+import { DRONE_IDS } from './catalog.js?v=e6a436d';
 
 export { SHOT, RING };
 const SHOT_RADIUS = [0.35, 0.3, 0.55, 0.5, 0.25];

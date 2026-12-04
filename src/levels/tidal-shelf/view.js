@@ -1,10 +1,10 @@
 // Tidal Shelf looks: reef creatures, the leviathan, geysers, the travelling wave and the whirlpool.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../../core/config.js?v=9b25b7f';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=9b25b7f';
-import { createBuilder } from '../../combat/creatures.js?v=9b25b7f';
-import level, { WAVE, BLOAT } from './level.js?v=9b25b7f';
-import { createWater } from './water.js?v=9b25b7f';
+import { VIEW_RADIUS } from '../../core/config.js?v=e6a436d';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=e6a436d';
+import { createBuilder } from '../../combat/creatures.js?v=e6a436d';
+import level, { WAVE, BLOAT } from './level.js?v=e6a436d';
+import { createWater } from './water.js?v=e6a436d';
 
 const ball = (r, detail = 0) => new THREE.IcosahedronGeometry(r, detail);
 
