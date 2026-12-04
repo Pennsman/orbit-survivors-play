@@ -1,0 +1,589 @@
+// Draws the walkable station in its own scene (no horizon bend, no post effects) and walks the
+// character about it. The rooms are merged into a handful of meshes per rebuild; only a few small groups
+// (hologram cores, crew, the dock ring, sparks, wreckage) move each frame.
+import * as THREE from 'three';
+import {
+  DOCK_ID, getStation, repairedNodes, nodeLevel, nextCost, freeCrew, nodeStatus, hasCapstone, capstoneCost,
+} from './station.js?v=9b25b7f';
+import {
+  SHIP_ID, CORRIDOR_HALF, interiorLayout, walkableArea, walk, roomAt,
+} from './interior.js?v=9b25b7f';
+import { buildCharacter, poseCharacter, loadCharacter, SCALE } from '../player/characters.js?v=9b25b7f';
+import { createPad } from '../world/models.js?v=9b25b7f';
+import { createRng } from '../core/rng.js?v=9b25b7f';
+import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=9b25b7f';
+import {
+  consoleBank, weaponRack, missileRack, tankTower, medBed, cryoPod, crates, fabricator, reactorColumn, plant,
+  pedestal, holoTable, wallScreen, vent, pylon,
+} from './interiorProps.js?v=9b25b7f';
+import {
+  EDGES, edgeOf, leaveBox, spansBetween, wallRun, doorFrame, corridor, cornerPylons, floorRim, floorPlates,
+  hullEdges, wreckRoom, dockHub, shipBay,
+} from './interiorRooms.js?v=9b25b7f';
+import { crewGeometry } from './interiorCrew.js?v=9b25b7f';
+import { createSpace } from './interiorSpace.js?v=9b25b7f';
+
+const SPEED = 11;
+const CAMERA = new THREE.Vector3(0, 25, 17);
+const CREW_COLORS = [0xff7a1f, 0x3fb6a8, 0xffc23d, 0x8a5cff, 0xff2f5e];
+const CH = CORRIDOR_HALF;
+const { PI } = Math;
+
+/** What a node's console looks like, by what it does. */
+function tintOf(node) {
+  const keys = [...Object.keys(node.add), ...Object.keys(node.mul)];
+  if (keys.includes('ability')) return 0xffffff;
+  if (keys.some((k) => k.startsWith('start_') || k.startsWith('power_'))) return 0xff6a3d;
+  if (keys.some((k) => k.startsWith('tower'))) return 0xd77bff;
+  if (keys.some((k) => ['oxygen', 'airDrop', 'towerAir', 'stillAir'].includes(k))) return 0x7fe8f2;
+  if (keys.some((k) => ['maxHp', 'regen', 'maxBarrier', 'barrierRegen', 'armor', 'maxShields', 'dodge'].includes(k))) return 0x6dff8a;
+  return 0xffd45e;
+}
+
+const kindOf = (tint) => ({
+  0xffffff: 'ability', 0xff6a3d: 'weapons', 0xd77bff: 'tower', 0x7fe8f2: 'air', 0x6dff8a: 'health',
+}[tint] ?? 'utility');
+
+const hashOf = (text) => [...text].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7);
+
+/** The hologram that turns over a room's console, by what the room does. Built around the origin. */
+function holoCore(kind, tint) {
+  const k = createKit();
+  const soft = scaleHex(tint, 0.75);
+  if (kind === 'weapons') {
+    k.octa('holo', tint, 0.7, 0, 0, 0, 1.5);
+    k.ring('holo', soft, 0.88, 0.98, 14, 0, 0, 0);
+  } else if (kind === 'air') {
+    k.ball('holo', soft, 0.62, 0, 0, 0, 1, 1.25, 1, 7);
+    k.add('holo', new THREE.RingGeometry(0.85, 0.95, 14), soft, 0, 0, 0, -PI / 2 + 0.5);
+  } else if (kind === 'health') {
+    k.box('holo', soft, 0.3, 1.0, 0.3, 0, 0, 0);
+    k.box('holo', soft, 1.0, 0.3, 0.3, 0, 0, 0);
+    k.ring('holo', soft, 0.8, 0.9, 14, 0, 0, 0);
+  } else if (kind === 'tower') {
+    k.cone('holo', tint, 0.45, 1.2, 5, 0, 0.1, 0);
+    k.cone('holo', soft, 0.7, 0.6, 5, 0, -0.35, 0);
+    k.ring('holo', soft, 0.88, 0.98, 14, 0, -0.1, 0);
+  } else if (kind === 'ability') {
+    k.octa('holo', tint, 0.75, 0, 0, 0, 1.6);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * PI * 2;
+      k.octa('holo', soft, 0.16, Math.cos(a) * 1.1, Math.sin(i) * 0.3, Math.sin(a) * 1.1);
+    }
+  } else {
+    k.box('holo', tint, 0.8, 0.8, 0.8, 0, 0, 0, 0.6, 0.6);
+    k.ring('holo', soft, 0.88, 1.0, 6, 0, 0, 0);
+  }
+  return k;
+}
+
+export function createInteriorView(game, labelLayer) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x03050d);
+  scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x1a1430, 1.4));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+  sun.position.set(6, 14, 8);
+  scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(48, 1, 0.5, 600);
+
+  const materials = createMaterials();
+  let space = null;
+  let spacePlanet = null;
+
+  const station = new THREE.Group();
+  scene.add(station);
+  const at = { x: 0, z: 0 };
+  let heading = Math.PI;
+  let layout = null;
+  let area = null;
+  let pad = null;
+  let rig = null;
+  let room = null;
+  let labels = [];
+  let signature = '';
+  let time = 0;
+  let stride = 0;
+  let run = 0;
+  // Things that move: all small groups.
+  let cores = [];     // hologram cores turning over consoles
+  let crew = [];      // {group, phase, face}
+  let markers = [];   // pulsing "open this room" holograms
+  let flicker = [];   // [meshA, meshB] sparks
+  let drifting = [];  // [groupA, groupB] wreckage
+  let ring = null;
+  let halo = null;
+  let lane = [];
+
+  function dress(id = loadCharacter()) {
+    if (rig?.id === id) return;
+    if (rig) {
+      scene.remove(rig.model);
+      rig.dispose();
+    }
+    rig = buildCharacter(id);
+    scene.add(rig.model);
+  }
+  game.events.on('character:changed', dress);
+
+  function clear() {
+    station.traverse((o) => o.geometry?.dispose());
+    station.clear();
+    labelLayer.replaceChildren();
+    cores = [];
+    crew = [];
+    markers = [];
+    flicker = [];
+    drifting = [];
+    lane = [];
+    ring = null;
+    halo = null;
+    pad = null;
+  }
+
+  /** Holds a built kit's meshes in a group at (x, y, z). */
+  function held(kit, x, y, z) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+    kit.build(group, materials);
+    station.add(group);
+    return group;
+  }
+
+  function build() {
+    clear();
+    const { planet, save } = game;
+    const state = save.getPlanet(planet.id);
+    const open = repairedNodes(planet.id, state);
+    const free = freeCrew(planet.id, state, open);
+    layout = interiorLayout(planet.id);
+    area = walkableArea(layout, open);
+    const data = getStation(planet.id);
+    const accent = planet.colors.accent;
+    const planetSeed = hashOf(planet.id);
+    if (spacePlanet !== planet.id) {
+      space?.dispose();
+      scene.remove(space?.group);
+      space = createSpace(accent, planetSeed % 97);
+      scene.add(space.group);
+      spacePlanet = planet.id;
+    }
+
+    const powered = (id) => id === SHIP_ID || open.has(id);
+    const kit = createKit();
+    const fx = { sparks: [createKit(), createKit()], debris: [createKit(), createKit()] };
+    const everyKit = [kit, ...fx.sparks, ...fx.debris];
+
+    // Corridors, and where each one meets a room's edge.
+    const gapsOf = new Map();
+    for (const r of layout.rooms.values()) gapsOf.set(r.id, { far: [], left: [], right: [], near: [] });
+    const doors = [];
+    const links = layout.links.map(([from, to]) => {
+      const a = layout.rooms.get(from);
+      const b = layout.rooms.get(to);
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const L = Math.hypot(dx, dz);
+      const dir = { x: dx / L, z: dz / L };
+      const usable = powered(from) || powered(to);
+      const both = powered(from) && powered(to);
+      const t0 = Math.max(leaveBox(dir.x, dir.z, CH, a.half), leaveBox(dir.x, dir.z, -CH, a.half));
+      const t1 = Math.max(leaveBox(-dir.x, -dir.z, CH, b.half), leaveBox(-dir.x, -dir.z, -CH, b.half));
+      for (const [room0, d] of [[a, dir], [b, { x: -dir.x, z: -dir.z }]]) {
+        const edge = edgeOf(d.x, d.z);
+        const t = leaveBox(d.x, d.z, 0, room0.half);
+        const px = d.x * t;
+        const pz = d.z * t;
+        const normal = edge === 'left' || edge === 'right' ? Math.abs(d.x) : Math.abs(d.z);
+        const h = usable ? Math.min(room0.half - 0.6, CH / Math.max(0.4, normal) + 0.3) : 0.45;
+        const gap = { u: EDGES[edge].u(px, pz), h, edge };
+        gapsOf.get(room0.id)[edge].push(gap);
+        if (usable && powered(room0.id)) doors.push({ room: room0, px, pz, angle: Math.atan2(d.x, d.z), both });
+      }
+      return { a, b, L, dir, usable, both, t0, t1, angle: Math.atan2(dx, dz) };
+    });
+    const rng = createRng(planetSeed);
+    for (const link of links) {
+      kit.push((link.a.x + link.b.x) / 2, (link.a.z + link.b.z) / 2, link.angle);
+      corridor(kit, link, link.usable, link.both, accent, rng);
+      kit.pop();
+    }
+
+    // Is open space free out there (no room or corridor close by)?
+    const clear2 = (x, z) => {
+      for (const r of layout.rooms.values()) if (Math.abs(x - r.x) < r.half + 2 && Math.abs(z - r.z) < r.half + 2) return false;
+      for (const l of links) {
+        const dx = l.b.x - l.a.x;
+        const dz = l.b.z - l.a.z;
+        const t = Math.max(0, Math.min(1, ((x - l.a.x) * dx + (z - l.a.z) * dz) / (dx * dx + dz * dz)));
+        if (Math.hypot(x - l.a.x - dx * t, z - l.a.z - dz * t) < CH + 2.4) return false;
+      }
+      return true;
+    };
+
+    for (const r of layout.rooms.values()) {
+      const node = data.node(r.id);
+      const isShip = r.id === SHIP_ID;
+      const isDock = r.id === DOCK_ID;
+      const isOpen = powered(r.id);
+      const status = isShip ? 'ship' : nodeStatus(planet.id, state, r.id, open);
+      const gaps = gapsOf.get(r.id);
+      const rr = createRng(hashOf(r.id) + planetSeed);
+      const level = node ? nodeLevel(planet.id, state, r.id, open) : 0;
+      const capped = node ? hasCapstone(state, r.id) : false;
+      const tint = node ? tintOf(node) : accent;
+      const half = r.half;
+      everyKit.forEach((k) => k.push(r.x, r.z));
+
+      // Walls along the far and side edges, with the doorways left open.
+      const walls = (heights) => {
+        for (const name of ['far', 'left', 'right']) {
+          kit.push(0, 0, EDGES[name].ry);
+          wallRun(kit, half, gaps[name], heights[name], accent);
+          kit.pop();
+        }
+      };
+
+      if (isShip) {
+        const phases = [createKit(), createKit(), createKit()];
+        floorPlates(kit, half, 0x4a5680, rr, 0.08);
+        const bayGaps = { ...gaps, near: [{ u: 0, h: half, edge: 'near' }] };
+        shipBay(kit, phases, half, bayGaps, accent, rr);
+        hullEdges(kit, r, bayGaps, accent, rr, clear2, 'bay');
+        const bay = new THREE.Group();
+        bay.position.set(r.x, 0, r.z);
+        station.add(bay);
+        pad = createPad(planet);
+        pad.object.rotation.y = Math.PI; // the shuttle parks on the near side
+        bay.add(pad.object);
+        lane = phases.map((p) => held(p, r.x, 0, r.z));
+      } else if (isDock) {
+        const spin = { ring: createKit(), halo: createKit() };
+        floorPlates(kit, half, 0x56638f, rr, 0.1);
+        floorRim(kit, half, gaps, accent, 0.5);
+        walls({ far: 2.6, left: 2.6, right: 2.6 });
+        dockHub(kit, spin, half, accent);
+        for (const name of ['far', 'left', 'right']) {
+          kit.push(0, 0, EDGES[name].ry);
+          for (const [a, b] of spansBetween(gaps[name], -half + 0.45, half - 0.45)) {
+            if (b - a > 3.2) wallScreen(kit, accent, (a + b) / 2, 1.9, Math.min(2.6, b - a - 1), 0.7, 5);
+          }
+          kit.pop();
+        }
+        cornerPylons(kit, half, accent, 2.3);
+        hullEdges(kit, r, gaps, accent, rr, clear2);
+        ring = held(spin.ring, r.x, 0, r.z);
+        halo = held(spin.halo, r.x, 0, r.z);
+      } else if (isOpen) {
+        const kind = kindOf(tint);
+        furnish(kit, r, tint, kind, level, gaps, rr, accent, capped);
+        cornerPylons(kit, half, accent);
+        hullEdges(kit, r, gaps, accent, rr, clear2);
+      } else {
+        const alive = status === 'available';
+        const readyColor = free ? 0x7dffb0 : 0xc88a3a;
+        floorPlates(kit, half, alive ? 0x6c5d6a : 0x2c3350, rr, 0.3);
+        floorRim(kit, half, gaps, alive ? readyColor : 0x2d3556);
+        wreckRoom(kit, fx, r, gaps, rr, alive, accent);
+        if (alive) {
+          const slot = allocate(gaps, half).take(4.4, ['far', 'left', 'right', 'near']);
+          if (slot) {
+            kit.push(0, 0, EDGES[slot.name].ry);
+            kit.push(slot.u - 0.2, -half + 0.4);
+            consoleBank(kit, 0x2f3652, 0);
+            kit.pop();
+            kit.pop();
+          }
+          const group = held(markerKit(readyColor), r.x, 0, r.z);
+          markers.push(group);
+        }
+        hullEdges(kit, r, gaps, 0x39426a, rr, clear2);
+      }
+      for (const d of doors) {
+        if (d.room !== r) continue;
+        kit.push(d.px, d.pz, d.angle);
+        doorFrame(kit, d.both ? accent : 0xc88a3a, isShip || isDock);
+        kit.pop();
+      }
+      everyKit.forEach((k) => k.pop());
+
+      // A floating name tag.
+      const tag = document.createElement('div');
+      tag.className = `stn-tag ${isOpen ? 'open' : status}${status === 'available' && free ? ' ready' : ''}`;
+      const cost = node ? nextCost(node, level) : null;
+      let note = '';
+      if (isShip) note = 'Launch from here';
+      else if (!isDock) {
+        if (isOpen && cost === null) note = capped ? 'Lv 3 · ★ Capstone' : `Lv 3 · Capstone ${capstoneCost(node)} cr`;
+        else if (isOpen) note = `Lv ${level} · ${cost} cr`;
+        else if (status === 'available') note = free ? 'Assign a prisoner' : 'Needs a prisoner';
+        else note = 'Sealed';
+      }
+      const title = document.createElement('b');
+      title.textContent = isShip ? 'Your ship' : node.name;
+      const small = document.createElement('span');
+      small.textContent = note;
+      tag.append(title, small);
+      labelLayer.appendChild(tag);
+      labels.push({ tag, point: new THREE.Vector3(r.x, 0.2, r.z + (isShip ? 0 : r.half * 0.55)) });
+    }
+
+    kit.build(station, materials);
+    flicker = fx.sparks.map((k) => held(k, 0, 0, 0));
+    drifting = fx.debris.map((k) => held(k, 0, 0, 0));
+
+    /** An open room: floor, walls, console, hologram, worker and the fittings for what it does. */
+    function furnish(k, r0, tint0, kind, level0, gaps0, rr0, accent0, capped0 = false) {
+      const half0 = r0.half;
+      const slots = allocate(gaps0, half0);
+      floorPlates(k, half0, 0x55648f, rr0, 0.1);
+      floorRim(k, half0, gaps0, accent0);
+      for (const name of ['far', 'left', 'right']) {
+        k.push(0, 0, EDGES[name].ry);
+        wallRun(k, half0, gaps0[name], name === 'far' ? 2.1 : 1.25, accent0);
+        k.pop();
+      }
+      const place = (slot, lx0, lz0, fn) => {
+        const edge = EDGES[slot.name];
+        k.push(0, 0, edge.ry);
+        k.push(slot.u, -half0 + 0.4);
+        fn(k);
+        k.pop();
+        k.pop();
+        const x = slot.u + lx0;
+        const z = -half0 + 0.4 + lz0;
+        const c = Math.cos(edge.ry);
+        const s = Math.sin(edge.ry);
+        return { x: r0.x + x * c + z * s, z: r0.z - x * s + z * c, ry: edge.ry };
+      };
+      let main = slots.take(4.4, ['far', 'left', 'right', 'near']);
+      let squeeze = 1;
+      if (!main) {
+        main = slots.take(3.2, ['far', 'left', 'right', 'near']);
+        squeeze = 0.74;
+      }
+      if (!main) {
+        main = slots.take(2.3, ['far', 'left', 'right', 'near']);
+        squeeze = 0.52;
+      }
+      if (main) {
+        main.u -= 0.2 * squeeze;
+        place(main, 0, 0, (kk) => {
+          kk.push(0, 0, 0, 0, squeeze);
+          consoleBank(kk, tint0, level0, capped0);
+          kk.pool(tint0, 0.35 + level0 * 0.12, 2.8, 0, 2);
+          if (level0 >= 3) kk.box('glow', 0xffe27a, 4.0, 0.03, 0.05, -0.2, 0.03, 2.9);
+          kk.pop();
+        });
+        const wide = kind === 'tower' || kind === 'ability';
+        const hot = holoCore(kind, tint0);
+        let hover;
+        if (kind === 'tower') hover = place(main, 0, 3.2, (kk) => holoTable(kk, tint0, 3.2));
+        else if (kind === 'ability') hover = place(main, 0, 3.2, (kk) => pedestal(kk, tint0, 3.2));
+        else hover = place(main, 0, 1.0, () => {});
+        const hy = kind === 'tower' ? 1.7 : kind === 'ability' ? 1.95 : 2.4;
+        const group = held(hot, hover.x, hy, hover.z);
+        group.userData.y = hy;
+        cores.push(group);
+        // A worker at the console.
+        const spot = place(main, wide ? -1.7 : -0.7, 1.95, () => {});
+        const index = crew.length;
+        const mesh = new THREE.Mesh(crewGeometry(CREW_COLORS[index % CREW_COLORS.length], index + hashOf(r0.id)), materials.solid);
+        mesh.scale.setScalar(1.15);
+        const person = new THREE.Group();
+        person.add(mesh);
+        person.position.set(spot.x, 0, spot.z);
+        person.rotation.y = spot.ry + PI;
+        station.add(person);
+        crew.push({ group: person, phase: index * 1.7, face: person.rotation.y });
+      }
+      const items = {
+        weapons: [[2.1, (kk) => weaponRack(kk, tint0)], [2.0, (kk) => missileRack(kk, tint0)], [1.2, (kk) => reactorColumn(kk, tint0)]],
+        air: [[1.5, (kk) => tankTower(kk, tint0, 3.4)], [1.5, (kk) => tankTower(kk, tint0, 2.7)], [1.5, (kk) => tankTower(kk, tint0, 3.0)]],
+        health: [[2.3, (kk) => { medBed(kk, tint0, -0.55); medBed(kk, tint0, 0.55); }], [1.9, (kk) => { cryoPod(kk, tint0, -0.5); cryoPod(kk, tint0, 0.5); }], [1.0, (kk) => plant(kk, rr0)]],
+        tower: [[2.6, (kk) => wallScreen(kk, tint0, 0, 1.6, 2.2, 1.1, 7)], [2.4, (kk) => crates(kk, tint0, rr0)], [1.0, (kk) => vent(kk, 0, 1.4)]],
+        ability: [[1.0, (kk) => pylon(kk, tint0, 2.6)], [1.0, (kk) => pylon(kk, tint0, 2.6)], [1.0, (kk) => plant(kk, rr0)]],
+        utility: [[2.4, (kk) => fabricator(kk, tint0)], [2.6, (kk) => crates(kk, tint0, rr0)], [1.0, (kk) => vent(kk, 0, 1.4)]],
+      }[kind];
+      for (const [width, fn] of items) {
+        const slot = slots.take(width, ['far', 'left', 'right', 'near']);
+        if (slot) place(slot, 0, 0, fn);
+      }
+    }
+  }
+
+  /** Free stretches along each edge between doorways, handed out as furniture is placed. */
+  function allocate(gaps, half) {
+    const free = {};
+    for (const name of Object.keys(EDGES)) free[name] = spansBetween(gaps[name], -half + 0.9, half - 0.9, 0.5).map((s) => [...s]);
+    return {
+      take(width, order) {
+        for (const name of order) {
+          let best = -1;
+          free[name].forEach((s, i) => {
+            if (s[1] - s[0] >= width && (best < 0 || s[1] - s[0] > free[name][best][1] - free[name][best][0])) best = i;
+          });
+          if (best < 0) continue;
+          const [a, b] = free[name][best];
+          const mid = (a + b) / 2;
+          const u = b - a > width + 2.2 ? (name === 'far' ? mid : a + width / 2) : mid;
+          free[name].splice(best, 1, [a, u - width / 2], [u + width / 2, b]);
+          return { name, u };
+        }
+        return null;
+      },
+    };
+  }
+
+  /** The pulsing hologram over a room that can be opened. */
+  function markerKit(color) {
+    const k = createKit();
+    k.ring('holo', color, 1.35, 1.55, 32, 0, 0.1, 0);
+    k.ring('holo', scaleHex(color, 0.6), 0.8, 0.9, 24, 0, 0.1, 0);
+    k.cone('holo', color, 0.55, 1.0, 4, 0, 2.6, 0, PI);
+    k.cyl('holo', scaleHex(color, 0.4), 1.2, 1.2, 2.2, 16, 0, 1.2, 0, 0, 0, 0, true);
+    k.octa('holo', mixHex(color, 0xffffff, 0.5), 0.2, 0, 3.4, 0, 1.4);
+    return k;
+  }
+
+  const key = () => {
+    const state = game.save.getPlanet(game.planet.id);
+    return `${game.planet.id}:${JSON.stringify(state.station.repaired)}:${JSON.stringify(state.station.capstones ?? {})}:${freeCrew(game.planet.id, state)}:${game.save.credits}`;
+  };
+
+  const projected = new THREE.Vector3();
+
+  return {
+    scene,
+    camera,
+    /** For tests and screenshots: a fixed camera {x, y, z, lx, ly, lz} instead of following the walker. */
+    debugCamera: null,
+    /** Rebuilds the rooms if anything about the station changed. */
+    refresh() {
+      const next = key();
+      if (next === signature) return;
+      signature = next;
+      build();
+    },
+    /** Puts the astronaut back in the ship's bay. */
+    arrive() {
+      signature = '';
+      dress();
+      this.refresh();
+      const bay = layout.rooms.get(SHIP_ID);
+      at.x = bay.x;
+      at.z = bay.z - 1;
+      heading = Math.PI;
+      room = SHIP_ID;
+      run = stride = 0;
+    },
+    leave() {
+      clear();
+      space?.dispose();
+      scene.remove(space?.group);
+      space = null;
+      spacePlanet = null;
+      signature = '';
+    },
+    get room() {
+      return room;
+    },
+    /** For tests and the debug console. */
+    position: at,
+    goTo(id) {
+      const target = layout.rooms.get(id);
+      at.x = target.x;
+      at.z = target.z;
+    },
+    /** Draw calls and triangles of the station scene, for checking the budget. */
+    stats() {
+      let meshes = 0;
+      let triangles = 0;
+      scene.traverse((o) => {
+        if (!o.isMesh && !o.isPoints) return;
+        meshes++;
+        const g = o.geometry;
+        triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      });
+      return { meshes, triangles: Math.round(triangles) };
+    },
+    update(dt, stick) {
+      time += dt;
+      const amount = Math.min(1, Math.hypot(stick.x, stick.y));
+      const moving = amount > 0.01;
+      if (moving) {
+        walk(area, at, stick.x * SPEED * dt, -stick.y * SPEED * dt);
+        const wanted = Math.atan2(stick.x, -stick.y);
+        heading += Math.atan2(Math.sin(wanted - heading), Math.cos(wanted - heading)) * Math.min(1, dt * 14);
+        stride += dt * (6 + SPEED * 0.8);
+      }
+      run += ((moving ? 1 : 0) - run) * (1 - Math.exp(-10 * dt));
+      // The last room stood in stays selected while crossing a corridor, until well away from it.
+      const here = roomAt(layout, at.x, at.z);
+      if (here) room = here;
+      else if (room) {
+        const last = layout.rooms.get(room);
+        if (Math.max(Math.abs(at.x - last.x), Math.abs(at.z - last.z)) > last.half + 1.5) room = null;
+      }
+      poseCharacter(rig, {
+        time, stride, run, bank: 0, aim: 0, aimAngle: 0, recoil: 0, hurt: 0, fallen: 0, alive: true, armed: false,
+      });
+      rig.model.position.set(at.x, 0, at.z);
+      rig.model.rotation.set(0, heading, 0);
+      rig.model.scale.setScalar(SCALE);
+
+      for (const core of cores) {
+        core.rotation.y += dt * 1.2;
+        core.position.y = core.userData.y + Math.sin(time * 2 + core.userData.y * 3) * 0.1;
+      }
+      for (const person of crew) {
+        const t = time + person.phase;
+        const lean = Math.max(0, Math.sin(t * 0.9)) ** 4;
+        person.group.position.y = Math.sin(t * 2.4) * 0.02;
+        person.group.rotation.y = person.face + Math.sin(t * 0.55) * 0.3;
+        person.group.rotation.x = lean * 0.12;
+        person.group.scale.y = 1 + Math.sin(t * 2.4) * 0.012;
+      }
+      const pulse = 1 + Math.sin(time * 4) * 0.1;
+      for (const marker of markers) {
+        marker.scale.set(pulse, 1, pulse);
+        marker.position.y = Math.sin(time * 3) * 0.08;
+      }
+      if (flicker.length) {
+        flicker[0].visible = Math.sin(time * 17) + Math.sin(time * 5.3) > -0.3;
+        flicker[1].visible = Math.sin(time * 13 + 2) + Math.sin(time * 4.1) > -0.3;
+      }
+      drifting.forEach((group, i) => {
+        group.position.y = Math.sin(time * 0.7 + i * 2.4) * 0.28;
+        group.rotation.y = Math.sin(time * 0.2 + i) * 0.03;
+      });
+      if (ring) ring.rotation.y += dt * 0.35;
+      if (halo) halo.rotation.y -= dt * 0.9;
+      lane.forEach((group, i) => { group.visible = Math.floor(time * 3) % 3 === i; });
+      pad?.update({}, time);
+      space?.update(time, at.x, at.z);
+
+      const width = game.domElement.clientWidth || innerWidth;
+      const height = game.domElement.clientHeight || innerHeight;
+      if (camera.aspect !== width / height) {
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+      }
+      const d = this.debugCamera;
+      if (d) {
+        camera.position.set(d.x, d.y, d.z);
+        camera.lookAt(d.lx, d.ly, d.lz);
+      } else {
+        camera.position.set(at.x + CAMERA.x, CAMERA.y, at.z + CAMERA.z);
+        camera.lookAt(at.x, 0, at.z - 1);
+      }
+      camera.updateMatrixWorld();
+      for (const { tag, point } of labels) {
+        projected.copy(point).project(camera);
+        const shown = Math.abs(projected.x) < 1.15 && Math.abs(projected.y) < 1.15;
+        tag.hidden = !shown;
+        if (shown) tag.style.transform = `translate(-50%, 0) translate(${(((projected.x + 1) / 2) * width).toFixed(1)}px, ${(((1 - projected.y) / 2) * height).toFixed(1)}px)`;
+      }
+    },
+  };
+}
+

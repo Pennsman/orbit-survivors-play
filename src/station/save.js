@@ -1,0 +1,187 @@
+// Persistent progress. Pure apart from the injected storage (localStorage by default).
+import { PLANETS } from '../core/planets.js?v=9b25b7f';
+
+export const SAVE_KEY = 'orbit.save.v3';
+export const SAVE_VERSION = 3;
+
+const MAX_CREDITS = 1e12;
+
+// Merely reading `localStorage` throws when the browser blocks storage.
+function defaultStorage() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const entries = (v) => (isObject(v) ? Object.entries(v).filter(([key]) => key !== '__proto__') : []);
+const count = (v) => (Number.isFinite(v) && v > 0 ? Math.min(MAX_CREDITS, Math.floor(v)) : 0);
+const flags = (raw) => Object.fromEntries(entries(raw).filter(([, value]) => value === true));
+const MAX_NODE_LEVEL = 3;
+const levels = (raw) => Object.fromEntries(entries(raw)
+  .filter(([, value]) => Number.isInteger(value) && value >= 1)
+  .map(([key, value]) => [key, Math.min(MAX_NODE_LEVEL, value)]));
+const text = (v) => (typeof v === 'string' ? v : '');
+const knownPlanet = (id) => PLANETS.some((p) => p.id === id);
+
+const freshData = () => ({ version: SAVE_VERSION, credits: 0, currentPlanetId: PLANETS[0].id, planets: {} });
+
+const positions = (raw) => Object.fromEntries(entries(raw)
+  .filter(([, p]) => Number.isFinite(p?.x) && Number.isFinite(p?.z))
+  .map(([key, p]) => [key, { x: p.x, z: p.z }]));
+
+// Station capstones (node id -> true) are kept only when there are some, so older saves look unchanged.
+const station = (raw) => {
+  const capstones = flags(raw?.capstones);
+  return { repaired: levels(raw?.repaired), ...(Object.keys(capstones).length && { capstones }) };
+};
+
+const cleanPlanet = (raw) => ({
+  sites: flags(raw?.sites),
+  rebuilt: flags(raw?.rebuilt),
+  prisoners: flags(raw?.prisoners), // cage id -> rescued
+  cages: positions(raw?.cages),     // cage id -> where a recaptured prisoner is now held
+  station: station(raw?.station), // open node id -> level, and capstones bought
+  explored: text(raw?.explored),
+  // Map shape the fog and cage spots belong to.
+  ...(count(raw?.layout) && { layout: count(raw.layout) }),
+});
+
+/** Turns whatever was stored into valid data, keeping every field that is usable. */
+function parse(stored) {
+  let raw;
+  try {
+    raw = JSON.parse(stored);
+  } catch {
+    return freshData();
+  }
+  if (!isObject(raw) || raw.version !== SAVE_VERSION) return freshData();
+  const data = freshData();
+  data.credits = count(raw.credits);
+  if (raw.allUnlocked === true) data.allUnlocked = true;
+  if (knownPlanet(raw.currentPlanetId)) data.currentPlanetId = raw.currentPlanetId;
+  for (const [id, planet] of entries(raw.planets)) data.planets[id] = cleanPlanet(planet);
+  return data;
+}
+
+export function createSaveStore(storage = defaultStorage()) {
+  let data;
+  try {
+    data = parse(storage?.getItem(SAVE_KEY) ?? 'null');
+  } catch {
+    data = freshData();
+  }
+
+  const store = {
+    get credits() {
+      return data.credits;
+    },
+    addCredits(n) {
+      const amount = count(Math.round(n));
+      if (!amount) return;
+      data.credits = count(data.credits + amount);
+      store.commit();
+    },
+    spend(n) {
+      if (!Number.isInteger(n) || n < 0 || n > data.credits) return false;
+      data.credits -= n;
+      store.commit();
+      return true;
+    },
+    /** Set from the debug menu: every planet can be travelled to. */
+    get allUnlocked() {
+      return data.allUnlocked === true;
+    },
+    unlockAllPlanets() {
+      data.allUnlocked = true;
+      store.commit();
+    },
+    get currentPlanetId() {
+      return data.currentPlanetId;
+    },
+    set currentPlanetId(id) {
+      data.currentPlanetId = id;
+      store.commit();
+    },
+    /** Live state for one planet; call commit() after changing it. */
+    getPlanet(id) {
+      if (!Object.hasOwn(data.planets, id)) data.planets[id] = cleanPlanet();
+      return data.planets[id];
+    },
+    /** `[planetId, state]` for every planet with saved progress (capstones work on every planet). */
+    planetStates() {
+      return Object.entries(data.planets);
+    },
+    isSiteDone(planetId, siteId) {
+      return store.getPlanet(planetId).sites[siteId] === true;
+    },
+    /** Returns true only the first time, so rewards cannot be paid twice. */
+    completeSite(planetId, siteId) {
+      if (store.isSiteDone(planetId, siteId)) return false;
+      store.getPlanet(planetId).sites[siteId] = true;
+      store.commit();
+      return true;
+    },
+    isRebuilt(planetId, siteId) {
+      return store.getPlanet(planetId).rebuilt[siteId] === true;
+    },
+    /** A destroyed tower made friendly. */
+    rebuildSite(planetId, siteId) {
+      store.getPlanet(planetId).rebuilt[siteId] = true;
+      store.commit();
+    },
+    isRescued(planetId, cageId) {
+      return store.getPlanet(planetId).prisoners[cageId] === true;
+    },
+    rescuedCount(planetId) {
+      return Object.keys(store.getPlanet(planetId).prisoners).length;
+    },
+    rescuePrisoner(planetId, cageId) {
+      const planet = store.getPlanet(planetId);
+      planet.prisoners[cageId] = true;
+      delete planet.cages[cageId];
+      store.commit();
+    },
+    /** Where a recaptured prisoner is held now, or null for the original cage. */
+    cagePosition(planetId, cageId) {
+      return store.getPlanet(planetId).cages[cageId] ?? null;
+    },
+    moveCage(planetId, cageId, x, z) {
+      store.getPlanet(planetId).cages[cageId] = { x, z };
+      store.commit();
+    },
+    /** Drops anything tied to positions on an older map shape. Progress itself is kept. */
+    useLayout(planetId, layout) {
+      const planet = store.getPlanet(planetId);
+      if (planet.layout === layout) return;
+      planet.layout = layout;
+      planet.cages = {};
+      planet.explored = '';
+      store.commit();
+    },
+    /** Minimap fog of war, as an opaque string owned by the world module ('' if none). */
+    getExplored(planetId) {
+      return store.getPlanet(planetId).explored;
+    },
+    setExplored(planetId, explored) {
+      const planet = store.getPlanet(planetId);
+      if (typeof explored !== 'string' || explored === planet.explored) return;
+      planet.explored = explored;
+      store.commit();
+    },
+    commit() {
+      try {
+        storage?.setItem(SAVE_KEY, JSON.stringify(data));
+      } catch {
+        // Storage full or blocked: progress lasts for this session only.
+      }
+    },
+    reset() {
+      data = freshData();
+      store.commit();
+    },
+  };
+  return store;
+}
