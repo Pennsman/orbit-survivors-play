@@ -4,24 +4,27 @@
 import * as THREE from 'three';
 import {
   DOCK_ID, getStation, repairedNodes, nodeLevel, nextCost, freeCrew, nodeStatus, hasCapstone, capstoneCost,
-} from './station.js?v=e2234b1';
+} from './station.js?v=f796742';
 import {
   SHIP_ID, LOUNGE_ID, CORRIDOR_HALF, interiorLayout, walkableArea, walk, roomAt,
-} from './interior.js?v=e2234b1';
-import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS } from '../player/characters.js?v=e2234b1';
-import { createPad } from '../world/models.js?v=e2234b1';
-import { createRng } from '../core/rng.js?v=e2234b1';
-import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=e2234b1';
+} from './interior.js?v=f796742';
+import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS } from '../player/characters.js?v=f796742';
+import { createPad } from '../world/models.js?v=f796742';
+import { createRng } from '../core/rng.js?v=f796742';
+import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=f796742';
+import { setSurfaceDetail } from '../fx/surface.js?v=f796742';
 import {
   consoleBank, weaponRack, missileRack, tankTower, medBed, cryoPod, crates, fabricator, reactorColumn, plant,
   pedestal, holoTable, wallScreen, vent, pylon,
-} from './interiorProps.js?v=e2234b1';
+} from './interiorProps.js?v=f796742';
 import {
   EDGES, edgeOf, leaveBox, spansBetween, wallRun, doorFrame, corridor, cornerPylons, floorRim, floorPlates,
   hullEdges, wreckRoom, dockHub, shipBay,
-} from './interiorRooms.js?v=e2234b1';
-import { crewGeometry } from './interiorCrew.js?v=e2234b1';
-import { createSpace } from './interiorSpace.js?v=e2234b1';
+} from './interiorRooms.js?v=f796742';
+import { crewGeometry } from './interiorCrew.js?v=f796742';
+import { createSpace } from './interiorSpace.js?v=f796742';
+import { drawTableGame, pickTableGame } from './tableGames.js?v=f796742';
+import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=f796742';
 
 const SPEED = 11;
 const CAMERA = new THREE.Vector3(0, 25, 17);
@@ -89,6 +92,8 @@ export function createInteriorView(game, labelLayer) {
   const camera = new THREE.PerspectiveCamera(48, 1, 0.5, 600);
 
   const materials = createMaterials();
+  // Board games are too small and fiddly for the metal grain the rest of the station has.
+  const gameMaterials = { ...materials, solid: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) };
   let space = null;
   let spacePlanet = null;
 
@@ -115,10 +120,11 @@ export function createInteriorView(game, labelLayer) {
   let ring = null;
   let halo = null;
   let lane = [];
-  // The lounge: everyone not being played, standing about. {id, rig, x, z, face, phase, ring, tag}
+  // The lounge: everyone not being played, each busy with something. {id, rig, activity, x, z, face, phase, ring, tag, props, snore}
   let loungers = [];
   let loungeSpots = [];
   let nearby = null;
+  let tableGame = 'chess'; // a different board game on the lounge table each visit
 
   function dress(id = loadCharacter()) {
     if (rig?.id === id) return;
@@ -132,9 +138,17 @@ export function createInteriorView(game, labelLayer) {
 
   function clearLoungers() {
     for (const l of loungers) {
-      scene.remove(l.rig.model, l.ring);
+      scene.remove(l.rig.model, l.ring, ...l.props);
       l.rig.dispose();
       l.ring.geometry.dispose();
+      l.ring.material.dispose();
+      for (const prop of l.props) {
+        prop.traverse((o) => {
+          o.geometry?.dispose();
+          o.material?.dispose();
+        });
+      }
+      l.snore?.dispose();
       l.tag.remove();
     }
     labels = labels.filter((label) => !loungers.some((l) => l.tag === label.tag));
@@ -142,34 +156,46 @@ export function createInteriorView(game, labelLayer) {
     nearby = null;
   }
 
-  /** Puts everyone but the current character into the lounge's spots. */
+  /** Puts everyone but the current character into the lounge, each at their own pastime. */
   function seatLoungers() {
     clearLoungers();
     if (!loungeSpots.length) return;
     const chosen = rig?.id ?? loadCharacter();
     const idle = Object.keys(CHARACTERS).filter((id) => id !== chosen);
     idle.forEach((id, i) => {
-      const spot = loungeSpots[i % loungeSpots.length];
+      const place = loungeSpots[i % loungeSpots.length];
       const lounger = buildCharacter(id);
+      const props = [];
+      let snore = null;
       lounger.model.scale.setScalar(SCALE);
-      lounger.model.position.set(spot.x, 0, spot.z);
-      lounger.model.rotation.y = spot.face;
+      lounger.model.position.set(place.x, 0, place.z);
+      lounger.model.rotation.y = place.face;
+      if (place.activity === 'play') props.push(stoolFor(lounger, place.x, place.z));
+      if (place.activity === 'sleep') {
+        layDown(lounger, place.couch);
+        snore = createSnore();
+        snore.group.position.set(place.couch.x + place.couch.along[0] * 0.7, 1.25, place.couch.z + place.couch.along[1] * 0.7);
+        props.push(snore.group);
+      }
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.15, 32).rotateX(-PI / 2), new THREE.MeshBasicMaterial({
         color: LOUNGE_WARM, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending,
       }));
-      ring.position.set(spot.x, 0.07, spot.z);
-      scene.add(lounger.model, ring);
+      ring.position.set(place.ring.x, 0.07, place.ring.z);
+      scene.add(lounger.model, ring, ...props);
       const tag = document.createElement('div');
       tag.className = 'stn-tag open lounger';
       const title = document.createElement('b');
       title.textContent = CHARACTERS[id].name;
       const small = document.createElement('span');
-      small.textContent = 'Play as me';
+      small.textContent = place.activity === 'sleep' ? 'Wake me to play' : 'Play as me';
       small.hidden = true;
       tag.append(title, small);
       labelLayer.appendChild(tag);
-      labels.push({ tag, point: new THREE.Vector3(spot.x, 0.1, spot.z + 1.1) });
-      loungers.push({ id, rig: lounger, x: spot.x, z: spot.z, face: spot.face, phase: i * 1.9, ring, tag });
+      labels.push({ tag, point: new THREE.Vector3(place.ring.x, 0.1, place.ring.z + 1.1) });
+      loungers.push({
+        id, rig: lounger, activity: place.activity, x: place.ring.x, z: place.ring.z, at: place,
+        face: place.face, phase: i * 3.7, ring, tag, props, snore,
+      });
     });
   }
 
@@ -197,10 +223,10 @@ export function createInteriorView(game, labelLayer) {
   }
 
   /** Holds a built kit's meshes in a group at (x, y, z). */
-  function held(kit, x, y, z) {
+  function held(kit, x, y, z, using = materials) {
     const group = new THREE.Group();
     group.position.set(x, y, z);
-    kit.build(group, materials);
+    kit.build(group, using);
     station.add(group);
     return group;
   }
@@ -309,7 +335,7 @@ export function createInteriorView(game, labelLayer) {
         const bay = new THREE.Group();
         bay.position.set(r.x, 0, r.z);
         station.add(bay);
-        pad = createPad(planet);
+        pad = createPad(planet, { ship: true });
         pad.object.rotation.y = Math.PI; // the shuttle parks on the near side
         bay.add(pad.object);
         lane = phases.map((p) => held(p, r.x, 0, r.z));
@@ -394,7 +420,7 @@ export function createInteriorView(game, labelLayer) {
 
     /**
      * The crew lounge: warm light, sofas along the walls, a bar, a low holo table, plants and a rug.
-     * Returns where the idle characters stand (map coordinates), around the table and facing it.
+     * Returns where the idle characters spend their time (station coordinates): see interiorLounge.js.
      */
     function lounge(k, r0, gaps0, rr0, accent0) {
       const half0 = r0.half;
@@ -405,13 +431,17 @@ export function createInteriorView(game, labelLayer) {
         wallRun(k, half0, gaps0[name], name === 'far' ? 2.1 : 1.4, LOUNGE_WARM);
         k.pop();
       }
-      // A round rug and the table in the middle.
+      // A round rug and the games table in the middle.
       k.disc('solid', 0x3a2a3e, 3.6, 28, 0, 0.02, 0);
       k.ring('glow', scaleHex(LOUNGE_WARM, 0.55), 3.45, 3.6, 28, 0, 0.03, 0);
-      k.cyl('solid', 0x2a2236, 0.5, 0.7, 0.42, 8, 0, 0.21, 0);
-      k.cyl('solid', 0x6a5a7a, 1.05, 1.05, 0.1, 16, 0, 0.47, 0);
-      k.disc('glow', scaleHex(accent0, 0.45), 0.85, 16, 0, 0.53, 0);
-      k.octa('holo', mixHex(accent0, 0xffffff, 0.4), 0.22, 0, 1.0, 0, 1.4);
+      const top = TABLE_HEIGHT;
+      k.cyl('solid', 0x2a2236, 0.55, 0.75, 0.08, 10, 0, 0.04, 0);
+      k.cyl('solid', 0x2a2236, 0.12, 0.16, top - 0.1, 8, 0, top / 2, 0);
+      k.cyl('solid', 0x6a5a7a, 0.85, 0.85, 0.08, 16, 0, top - 0.04, 0);
+      // Tonight's game, in its own kit: its pieces are too small for the station's culling.
+      const board = createKit({ cull: false });
+      drawTableGame(board, tableGame, top);
+      held(board, r0.x, 0, r0.z, gameMaterials);
       k.pool(LOUNGE_WARM, 0.55, 5.5, 0, 0);
       const slots = allocate(gaps0, half0);
       const at0 = (slot, fn) => {
@@ -442,6 +472,14 @@ export function createInteriorView(game, labelLayer) {
       };
       const far = slots.take(3.6, ['far', 'left', 'right', 'near']);
       if (far) at0(far, (kk) => sofa(kk, 3.4, 0x8a4a5a));
+      // Where someone can lie on the long sofa: its seat centre, length and facing, in station coordinates.
+      let couch = null;
+      if (far) {
+        const ry = EDGES[far.name].ry;
+        const turn = (x, z) => [x * Math.cos(ry) + z * Math.sin(ry), -x * Math.sin(ry) + z * Math.cos(ry)];
+        const [cx, cz] = turn(far.u, -half0 + 0.4 + 0.55);
+        couch = { x: r0.x + cx, z: r0.z + cz, along: turn(1, 0), out: turn(0, 1) };
+      }
       const side = slots.take(3.4, ['left', 'right', 'far', 'near']);
       if (side) at0(side, bar);
       const other = slots.take(2.4, ['right', 'left', 'far', 'near']);
@@ -450,12 +488,7 @@ export function createInteriorView(game, labelLayer) {
         const spot = slots.take(1.0, ['far', 'left', 'right', 'near']);
         if (spot) at0(spot, (kk) => plant(kk, rr0));
       }
-      // Standing room around the table, each turned a little towards it.
-      return [[-1, -1], [1, -1], [-1.15, 0.95], [1.15, 0.95]].map(([sx, sz]) => {
-        const x = sx * 3.1;
-        const z = sz * 2.6;
-        return { x: r0.x + x, z: r0.z + z, face: Math.atan2(-x, -z) + (sx > 0 ? -0.35 : 0.35) };
-      });
+      return loungePlaces(r0, couch);
     }
 
     /** An open room: floor, walls, console, hologram, worker and the fittings for what it does. */
@@ -594,6 +627,7 @@ export function createInteriorView(game, labelLayer) {
     /** Puts the astronaut back in the ship's bay. */
     arrive() {
       signature = '';
+      tableGame = pickTableGame(Math.random, tableGame);
       dress();
       this.refresh();
       const bay = layout.rooms.get(SHIP_ID);
@@ -613,6 +647,15 @@ export function createInteriorView(game, labelLayer) {
     },
     get room() {
       return room;
+    },
+    /** The board game on the lounge table this visit; set it (debug console) to rebuild with another. */
+    get tableGame() {
+      return tableGame;
+    },
+    set tableGame(name) {
+      tableGame = name;
+      signature = '';
+      this.refresh();
     },
     /** The idle character close enough to swap with, or null. */
     get nearby() {
@@ -639,6 +682,7 @@ export function createInteriorView(game, labelLayer) {
     },
     update(dt, stick) {
       time += dt;
+      setSurfaceDetail([materials.floor, materials.solid], !game.fx?.saver);
       const amount = Math.min(1, Math.hypot(stick.x, stick.y));
       const moving = amount > 0.01;
       if (moving) {
@@ -678,9 +722,15 @@ export function createInteriorView(game, labelLayer) {
         poseCharacter(l.rig, {
           time: t, stride: 0, run: 0, bank: 0, aim: 0, aimAngle: 0, recoil: 0, hurt: 0, fallen: 0, alive: true, armed: false,
         });
-        const want = close ? Math.atan2(at.x - l.x, at.z - l.z) : l.face + Math.sin(t * 0.4) * 0.25;
-        const turn = Math.atan2(Math.sin(want - l.rig.model.rotation.y), Math.cos(want - l.rig.model.rotation.y));
-        l.rig.model.rotation.y += turn * Math.min(1, dt * 6);
+        // Whoever is walked up to looks round at you, without leaving what they are doing.
+        let look = 0;
+        if (close && l.activity !== 'sleep') {
+          const want = Math.atan2(at.x - l.at.x, at.z - l.at.z) - l.rig.model.rotation.y;
+          look = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(want), Math.cos(want))));
+        } else if (close) look = 1;
+        poseActivity(l.rig, l.activity, t, look);
+        l.snore?.update(time);
+        if (l.snore) l.snore.group.visible = !close;
         l.ring.material.opacity = close ? 0.85 + Math.sin(time * 6) * 0.15 : 0.22;
         l.ring.scale.setScalar(close ? 1.1 : 1);
         l.tag.classList.toggle('ready', close);

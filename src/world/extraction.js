@@ -1,11 +1,14 @@
-// Leaving a planet: stand on the landing pad for HOLD seconds while the portal powers up, then rays of light
-// stretch space and the player upward and they flash out of existence, arriving at the station.
+// Beaming down and up. A run starts with the player flashing in high above the landing pad and settling out
+// of the beam onto it. Leaving: stand on the pad for HOLD seconds while the portal powers up, then rays of
+// light stretch space and the player upward and they flash out of existence, arriving at the station.
 import * as THREE from 'three';
-import { PAD_RADIUS } from '../core/config.js?v=e2234b1';
+import { PAD_RADIUS } from '../core/config.js?v=f796742';
 
 export const HOLD = 3;          // seconds on the pad before the portal takes you
 const LAUNCH = 1.25;            // the stretch upward
 const FLASH = 0.4;              // the flash out
+const ARRIVE_FLASH = 0.35;      // beaming down: the flash in
+const DESCEND = 1.1;            // and the settle onto the pad
 const REARM = PAD_RADIUS + 0.5; // after a visit, step this far off the pad before it works again
 const RAYS = 40;
 const STREAKS = 48;
@@ -77,7 +80,7 @@ export function createExtraction(game, { avatar, onArrive }) {
 
   let charge = 0;     // seconds stood on the pad
   let armed = false;  // only after stepping off the pad, so arriving from the station does not send you back
-  let stage = 'idle'; // 'idle' | 'launch'
+  let stage = 'idle'; // 'idle' | 'launch' | 'arrive'
   let t = 0;          // seconds into the launch
   let clock = 0;
 
@@ -94,7 +97,17 @@ export function createExtraction(game, { avatar, onArrive }) {
     avatar.root.position.y = 0;
     game.resume('extract');
   }
-  game.events.on('run:reset', reset);
+  /** A new run: the player beams down onto the pad. The weapon demo just starts. */
+  function beamDown() {
+    reset();
+    if (game.demo) return;
+    stage = 'arrive';
+    t = 0;
+    avatar.root.visible = false;
+    game.pause('extract');
+    game.events.emit('extract:arrive');
+  }
+  game.events.on('run:reset', beamDown);
 
   function launch() {
     stage = 'launch';
@@ -109,8 +122,11 @@ export function createExtraction(game, { avatar, onArrive }) {
     onArrive();
   }
 
-  /** Draws everything for a charge share `p` (0..1) and launch share `l` (0..1). */
-  function draw(p, l, f) {
+  /**
+   * Draws everything for a charge share `p` (0..1), beam share `l` (0..1), fade-out `f` (0..1) and the
+   * white burst's share `burst` (0..1; 0 for none).
+   */
+  function draw(p, l, f, burst = f) {
     const { player, map } = game;
     const cx = map.start.x - player.x;
     const cz = map.start.z - player.z;
@@ -162,8 +178,8 @@ export function createExtraction(game, { avatar, onArrive }) {
     beam.material.opacity = l * (0.16 + pulse * 0.08) * (1 - f);
     // The flash: a burst of white where the player was.
     flash.position.set(0, 1.4 + l * 4, 0);
-    flash.scale.setScalar(0.1 + f * 7);
-    flash.material.opacity = f > 0 ? (1 - f) * 1.2 : 0;
+    flash.scale.setScalar(0.1 + burst * 7);
+    flash.material.opacity = burst > 0 ? (1 - burst) * 1.2 : 0;
   }
 
   return {
@@ -171,6 +187,21 @@ export function createExtraction(game, { avatar, onArrive }) {
     update(dt) {
       clock += dt;
       const { player, map } = game;
+      if (stage === 'arrive') {
+        // The reverse of leaving: a flash high up, then the player drops out of the beam, unstretching.
+        t += dt;
+        const burst = Math.min(1, t / ARRIVE_FLASH);
+        const d = Math.min(1, Math.max(0, (t - ARRIVE_FLASH * 0.5) / DESCEND));
+        const l = 1 - d;
+        const e = l * l * (3 - 2 * l);
+        avatar.root.scale.set(1 - e * 0.85, 1 + e * 5, 1 - e * 0.85);
+        avatar.root.position.y = e * e * 5;
+        avatar.root.visible = burst > 0.3;
+        flashScreen.style.opacity = burst < 1 ? String(Math.sin(burst * Math.PI) * 0.55) : 0;
+        draw(0, l, 0, burst < 1 ? burst : 0);
+        if (d >= 1) reset();
+        return;
+      }
       if (stage === 'launch') {
         t += dt;
         const l = Math.min(1, t / LAUNCH);
@@ -194,12 +225,13 @@ export function createExtraction(game, { avatar, onArrive }) {
       }
       const p = chargeShare(charge);
       meter.hidden = !(p > 0 && armed && distance <= PAD_RADIUS);
-      if (!meter.hidden) meter.innerHTML = `Returning to ship<b>${Math.max(0, HOLD - charge).toFixed(1)}</b>`;
+      if (!meter.hidden) meter.innerHTML = `Beaming up<b>${Math.max(0, HOLD - charge).toFixed(1)}</b>`;
       draw(p, 0, 0);
       if (charge >= HOLD) launch();
     },
     /** How far along the hold is, 0..1. */
     get progress() { return chargeShare(charge); },
     get launching() { return stage === 'launch'; },
+    get arriving() { return stage === 'arrive'; },
   };
 }

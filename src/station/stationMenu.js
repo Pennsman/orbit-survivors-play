@@ -1,17 +1,17 @@
 // The station: walked about in its own scene. Standing in a room offers to assign a prisoner there or to
 // upgrade it; the ship's bay launches the next run, travels and changes character.
-import { isBeaten } from '../rescue/prisoners.js?v=e2234b1';
-import { PLANETS } from '../core/planets.js?v=e2234b1';
+import { isBeaten } from '../rescue/prisoners.js?v=f796742';
+import { PLANETS } from '../core/planets.js?v=f796742';
 import {
   DOCK_ID, MAX_NODE_LEVEL, getStation, repairedNodes, nodeStatus, nodeLevel, nextCost, effectsAt, improveNode,
   stationProgress, describeEffects, weaponName, freeCrew,
   capstoneOf, capstoneCost, hasCapstone, buyCapstone, ownedCapstones, getCapstoneMods, shipReturnGold,
-} from './station.js?v=e2234b1';
-import { SHIP_ID, LOUNGE_ID } from './interior.js?v=e2234b1';
-import { createInteriorView } from './interiorView.js?v=e2234b1';
-import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=e2234b1';
-import { traitOf } from '../player/traits.js?v=e2234b1';
-import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=e2234b1';
+} from './station.js?v=f796742';
+import { SHIP_ID, LOUNGE_ID } from './interior.js?v=f796742';
+import { createInteriorView } from './interiorView.js?v=f796742';
+import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=f796742';
+import { traitOf } from '../player/traits.js?v=f796742';
+import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=f796742';
 
 // The View toolbar sits over the top-right corner, so the header keeps that corner empty.
 const CSS = `

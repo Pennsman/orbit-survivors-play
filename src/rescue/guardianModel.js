@@ -1,7 +1,7 @@
 // The prison guardian's body: a squat, heavy robot plodding behind a tall tower shield it holds in front.
 // One geometry, shaded per part, in the creature style (combat/creatures.js).
 import * as THREE from 'three';
-import { createBuilder } from '../combat/creatures.js?v=e2234b1';
+import { createBuilder } from '../combat/creatures.js?v=f796742';
 
 export function guardianBody() {
   const k = createBuilder();

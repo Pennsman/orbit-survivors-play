@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=e2234b1';
-import { ABILITIES } from '../combat/abilities.js?v=e2234b1';
-import { bendScene } from '../horizonBend.js?v=e2234b1';
-import { buildCharacter, poseCharacter, loadCharacter } from './characters.js?v=e2234b1';
+import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=f796742';
+import { ABILITIES } from '../combat/abilities.js?v=f796742';
+import { bendScene } from '../horizonBend.js?v=f796742';
+import { buildCharacter, poseCharacter, loadCharacter } from './characters.js?v=f796742';
 
 const GLOW = 0x5ee6ff;
 const HURT = new THREE.Color(0xff1030);

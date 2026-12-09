@@ -2,7 +2,7 @@
 // 1 a plain cage; 2 adds a blaster on top; 3 two blasters and a shield guardian in front;
 // 4 a square bunker with four blasters, a mortar in the middle and the guardian;
 // 5 a star fort with five blasters, the mortar, the guardian and blades swirling around it.
-import { registerEnemy, BRUTE } from '../combat/balance.js?v=e2234b1';
+import { registerEnemy, BRUTE } from '../combat/balance.js?v=f796742';
 
 export const MAX_PRISON_LEVEL = 5;
 export const PRISON_RADIUS = 2.4;   // what weapons must reach to hit it

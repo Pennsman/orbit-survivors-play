@@ -6,12 +6,12 @@
 // position, so the matrices are written rarely. Nothing here collides with anything.
 // Eight draw calls: walls, willows, three vine shapes, ferns, mushrooms, spores.
 import * as THREE from 'three';
-import { applyHorizonBend, rigidBend } from '../../horizonBend.js?v=e2234b1';
-import { CELL_SIZE } from '../../core/config.js?v=e2234b1';
-import { TILE, tileAtCell } from '../../core/map.js?v=e2234b1';
-import { createRng } from '../../core/rng.js?v=e2234b1';
-import { hash2 } from '../../world/noise.js?v=e2234b1';
-import { linear } from '../../world/terrainGeometry.js?v=e2234b1';
+import { applyHorizonBend, rigidBend } from '../../horizonBend.js?v=f796742';
+import { CELL_SIZE } from '../../core/config.js?v=f796742';
+import { TILE, tileAtCell } from '../../core/map.js?v=f796742';
+import { createRng } from '../../core/rng.js?v=f796742';
+import { hash2 } from '../../world/noise.js?v=f796742';
+import { linear } from '../../world/terrainGeometry.js?v=f796742';
 
 const { GROUND, RAVINE, RIVER, WALL } = TILE;
 const TAU = Math.PI * 2;

@@ -1,7 +1,7 @@
 // Space backdrop and lights. Stars follow the camera and are deliberately not bent.
 import * as THREE from 'three';
-import { createRng } from '../core/rng.js?v=e2234b1';
-import { bendUniforms } from '../horizonBend.js?v=e2234b1';
+import { createRng } from '../core/rng.js?v=f796742';
+import { bendUniforms } from '../horizonBend.js?v=f796742';
 
 const STAR_DISTANCE = 380;
 

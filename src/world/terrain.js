@@ -1,12 +1,16 @@
 // The planet surface and its barriers: static chunk meshes, built when first needed, that are moved
 // opposite the player and hidden when out of view.
 import * as THREE from 'three';
-import { CELL_SIZE, VIEW_RADIUS } from '../core/config.js?v=e2234b1';
-import { createRng } from '../core/rng.js?v=e2234b1';
-import { applyHorizonBend } from '../horizonBend.js?v=e2234b1';
-import { themeFor } from './theme.js?v=e2234b1';
-import { levelView } from '../levels/views.js?v=e2234b1';
-import { createTerrainBuilder, CHUNK_CELLS, MARGIN_CELLS } from './terrainGeometry.js?v=e2234b1';
+import { CELL_SIZE, VIEW_RADIUS } from '../core/config.js?v=f796742';
+import { createRng } from '../core/rng.js?v=f796742';
+import { applyHorizonBend } from '../horizonBend.js?v=f796742';
+import { themeFor } from './theme.js?v=f796742';
+import { levelView } from '../levels/views.js?v=f796742';
+import { createTerrainBuilder, CHUNK_CELLS, MARGIN_CELLS } from './terrainGeometry.js?v=f796742';
+import { normalTexture, shadeCanvas, shadeTexture, SHADE_MID, setSurfaceDetail, boxUvs } from '../fx/surface.js?v=f796742';
+import { groundField, groundProfile, rockField, roughRock } from './groundDetail.js?v=f796742';
+
+const ROCK_TILE = 3.2; // world units per repeat of the craggy rock map
 
 const TEXTURE_SIZE = 512;
 const NEAR_RADIUS = 60;     // chunks this close are always built at once
@@ -200,11 +204,27 @@ export function createTerrain(game, planet, map) {
   const anisotropy = Math.min(8, game.renderer.capabilities.getMaxAnisotropy());
   const ground = groundTexture(planet, anisotropy);
   const liquid = liquidTexture(planet, theme, anisotropy);
+  // Rough ground: the same height field shades the colour texture and bumps it, so the two line up.
+  const profile = groundProfile(planet);
+  const field = groundField(planet, TEXTURE_SIZE);
+  let groundBumps = null;
+  if (field) {
+    shadeCanvas(ground.image, field, profile.shade);
+    ground.needsUpdate = true;
+    groundBumps = normalTexture(field, profile.strength, anisotropy);
+  }
+  const crags = roughRock(planet) ? rockField(planet.seed ^ 0x40c) : null;
+  const rockBumps = crags && normalTexture(crags, 9, anisotropy);
+  const rockShade = crags && shadeTexture(crags, 1.15, anisotropy);
   const viewDir = { value: new THREE.Vector2(0, 1) };
 
   const materials = {
-    ground: new THREE.MeshLambertMaterial({ map: ground, vertexColors: true }),
-    rock: seeThroughNearPlayer(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), viewDir),
+    ground: new THREE.MeshLambertMaterial({ map: ground, normalMap: groundBumps, vertexColors: true }),
+    rock: seeThroughNearPlayer(new THREE.MeshLambertMaterial({
+      vertexColors: true, flatShading: true, map: rockShade, normalMap: rockBumps, normalScale: new THREE.Vector2(1.1, 1.1),
+      // The shading is about SHADE_MID, so the colour is lifted to keep the rock as bright as before.
+      color: new THREE.Color(1, 1, 1).multiplyScalar(rockShade ? 1 / SHADE_MID : 1),
+    }), viewDir),
     liquid: theme.river.glow
       ? new THREE.MeshBasicMaterial({ map: liquid })
       : new THREE.MeshLambertMaterial({ map: liquid, emissive: theme.river.surface, emissiveIntensity: 0.18 }),
@@ -244,6 +264,9 @@ export function createTerrain(game, planet, map) {
         geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
         geometry.setAttribute('uv', new THREE.Float32BufferAttribute(layer.uv, 2));
       }
+      if (name === 'rock' && rockBumps) {
+        geometry.setAttribute('uv', new THREE.BufferAttribute(boxUvs(geometry.attributes.position.array, ROCK_TILE), 2));
+      }
       if (name !== 'liquid') geometry.setAttribute('color', new THREE.Float32BufferAttribute(layer.color, 3));
       group.add(new THREE.Mesh(geometry, materials[name]));
     }
@@ -263,6 +286,7 @@ export function createTerrain(game, planet, map) {
   return {
     update(player, dt) {
       time += dt;
+      setSurfaceDetail([materials.ground, materials.rock], !game.fx?.saver);
       // Lava creeps; the offset wraps once per texture repeat, so it never jumps.
       liquid.offset.set((time * theme.river.flow) % 1, (time * theme.river.flow * 0.6) % 1);
 
@@ -302,6 +326,9 @@ export function createTerrain(game, planet, map) {
       Object.values(materials).forEach((material) => material.dispose());
       ground.dispose();
       liquid.dispose();
+      groundBumps?.dispose();
+      rockBumps?.dispose();
+      rockShade?.dispose();
     },
   };
 }

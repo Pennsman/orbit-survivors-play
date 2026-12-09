@@ -2,9 +2,9 @@
 // every child and material exists up front so game.addBent can patch them all.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAD_RADIUS, STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=e2234b1';
-import { createRng } from '../core/rng.js?v=e2234b1';
-import { buildShip, between } from './ship.js?v=e2234b1';
+import { PAD_RADIUS, STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=f796742';
+import { createRng } from '../core/rng.js?v=f796742';
+import { buildShip, between } from './ship.js?v=f796742';
 
 const FRIENDLY = 0x4fe3ff;
 
@@ -113,7 +113,11 @@ function createHealthBar(width, color) {
   };
 }
 
-export function createPad(planet) {
+/**
+ * The landing pad. On a planet it stands empty: the player beams down onto it and back up from it. In the
+ * station's ship bay (`ship: true`) the shuttle is parked on it, fuelled from the tower beside it.
+ */
+export function createPad(planet, { ship: withShip = false } = {}) {
   const object = new THREE.Group();
   const kit = createKit();
   const deck = solid(0x39456b);
@@ -161,26 +165,29 @@ export function createPad(planet) {
     kit.add(soft, softPool(1.5, accent, 0.45), x, 0.11, z); // light spilling onto the ground
   }
 
-  // Fuel tower beside the pad, with a hose running to the ship's refuel port.
-  const tower = { x: 6.9, z: -4.6 };
-  kit.add(dark, new THREE.BoxGeometry(1.5, 0.3, 1.5), tower.x, 0.15, tower.z);
-  kit.add(hull, new THREE.CylinderGeometry(0.62, 0.62, 2.1, 10, 2), tower.x, 1.35, tower.z);
-  kit.add(hull, new THREE.SphereGeometry(0.62, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), tower.x, 2.4, tower.z);
-  for (const y of [0.75, 1.95]) kit.add(stripe, new THREE.CylinderGeometry(0.65, 0.65, 0.22, 10), tower.x, y, tower.z);
-  kit.add(trim, new THREE.CylinderGeometry(0.06, 0.06, 0.7, 5), tower.x, 3.0, tower.z);
-  kit.add(beacon, new THREE.OctahedronGeometry(0.2), tower.x, 3.45, tower.z);
-  kit.add(halo, softBall(0.42, accent, 0.35), tower.x, 3.45, tower.z);
-  kit.add(halo, softBall(0.75, accent, 0.12), tower.x, 3.45, tower.z);
-  for (const side of [-1, 1]) kit.add(trim, new THREE.BoxGeometry(0.08, 2.4, 0.08), tower.x + side * 0.7, 1.5, tower.z + 0.5);
-  const hose = [[6.4, 0.5, -4.6], [5.6, 0.2, -5.3], [5.0, 0.2, -6.4], [4.4, 0.35, -7.1], [3.6, 1.0, -7.45], [3.0, 1.35, -7.65]]
-    .map(([x, y, z]) => new THREE.Vector3(x, y, z));
-  for (let i = 1; i < hose.length; i++) {
-    kit.add(dark, between(hose[i - 1], hose[i], 0.13, 6));
-    kit.add(trim, new THREE.SphereGeometry(0.17, 6, 4), hose[i].x, hose[i].y, hose[i].z);
-  }
+  let ship = null;
+  if (withShip) {
+    // Fuel tower beside the pad, with a hose running to the ship's refuel port.
+    const tower = { x: 6.9, z: -4.6 };
+    kit.add(dark, new THREE.BoxGeometry(1.5, 0.3, 1.5), tower.x, 0.15, tower.z);
+    kit.add(hull, new THREE.CylinderGeometry(0.62, 0.62, 2.1, 10, 2), tower.x, 1.35, tower.z);
+    kit.add(hull, new THREE.SphereGeometry(0.62, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), tower.x, 2.4, tower.z);
+    for (const y of [0.75, 1.95]) kit.add(stripe, new THREE.CylinderGeometry(0.65, 0.65, 0.22, 10), tower.x, y, tower.z);
+    kit.add(trim, new THREE.CylinderGeometry(0.06, 0.06, 0.7, 5), tower.x, 3.0, tower.z);
+    kit.add(beacon, new THREE.OctahedronGeometry(0.2), tower.x, 3.45, tower.z);
+    kit.add(halo, softBall(0.42, accent, 0.35), tower.x, 3.45, tower.z);
+    kit.add(halo, softBall(0.75, accent, 0.12), tower.x, 3.45, tower.z);
+    for (const side of [-1, 1]) kit.add(trim, new THREE.BoxGeometry(0.08, 2.4, 0.08), tower.x + side * 0.7, 1.5, tower.z + 0.5);
+    const hose = [[6.4, 0.5, -4.6], [5.6, 0.2, -5.3], [5.0, 0.2, -6.4], [4.4, 0.35, -7.1], [3.6, 1.0, -7.45], [3.0, 1.35, -7.65]]
+      .map(([x, y, z]) => new THREE.Vector3(x, y, z));
+    for (let i = 1; i < hose.length; i++) {
+      kit.add(dark, between(hose[i - 1], hose[i], 0.13, 6));
+      kit.add(trim, new THREE.SphereGeometry(0.17, 6, 4), hose[i].x, hose[i].y, hose[i].z);
+    }
 
-  // The shuttle is parked on the far side, nose pointing west, clear of the pad's centre.
-  const ship = buildShip(kit, { hull, deck, trim, dark, stripe }, { x: 1, z: -8.6 });
+    // The shuttle is parked on the far side, nose pointing west, clear of the pad's centre.
+    ship = buildShip(kit, { hull, deck, trim, dark, stripe }, { x: 1, z: -8.6 });
+  }
   kit.build(object);
 
   // Taller than before, but feathered top and bottom so it reads as a soft band of light.
@@ -201,7 +208,7 @@ export function createPad(planet) {
       const pulse = 0.5 + 0.5 * Math.sin(time * 3.2);
       beacon.color.copy(gemLow).lerp(gemHigh, pulse);
       halo.opacity = 0.55 + 0.45 * pulse;
-      ship.update(time);
+      ship?.update(time);
     },
   };
 }

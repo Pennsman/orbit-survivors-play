@@ -1,14 +1,14 @@
 // The weapons: targeting, firing and hit detection (the planets' own are in signature.js). Pure.
-import { WEAPON_IDS, STRUCTURE_RADIUS } from '../core/config.js?v=e2234b1';
-import { lineOfSight, blocksShots } from '../core/map.js?v=e2234b1';
-import { CAPS, levelPower, ENEMY_TYPES } from './balance.js?v=e2234b1';
-import { GUARD } from '../rescue/prisons.js?v=e2234b1';
-import { WEAPONS } from './weapons.js?v=e2234b1';
-import { createPool, sweptHit } from './math.js?v=e2234b1';
-import { SHOT, RING, BEAM } from './kinds.js?v=e2234b1';
-import { createSignature } from './signature.js?v=e2234b1';
-import { createExpansion } from './expansion.js?v=e2234b1';
-import { DRONE_IDS } from './catalog.js?v=e2234b1';
+import { WEAPON_IDS, STRUCTURE_RADIUS } from '../core/config.js?v=f796742';
+import { lineOfSight, blocksShots } from '../core/map.js?v=f796742';
+import { CAPS, levelPower, ENEMY_TYPES } from './balance.js?v=f796742';
+import { GUARD } from '../rescue/prisons.js?v=f796742';
+import { WEAPONS } from './weapons.js?v=f796742';
+import { createPool, sweptHit } from './math.js?v=f796742';
+import { SHOT, RING, BEAM } from './kinds.js?v=f796742';
+import { createSignature } from './signature.js?v=f796742';
+import { createExpansion } from './expansion.js?v=f796742';
+import { DRONE_IDS } from './catalog.js?v=f796742';
 
 export { SHOT, RING };
 const SHOT_RADIUS = [0.35, 0.3, 0.55, 0.5, 0.25];

@@ -2,7 +2,8 @@
 // vertex-coloured shapes (with a push/pop transform stack) and merges them into one mesh per material.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createRng } from '../core/rng.js?v=e2234b1';
+import { createRng } from '../core/rng.js?v=f796742';
+import { createField, addNoise, addPebbles, normalTexture, boxUvs } from '../fx/surface.js?v=f796742';
 
 const { PI } = Math;
 
@@ -11,6 +12,7 @@ export const scaleHex = (a, f) => new THREE.Color(a).multiplyScalar(f).getHex();
 
 export const TILE = 3;       // world units per repeat of the floor plating texture
 export const HAZARD_TILE = 1.6;
+export const HULL_TILE = 2.2; // world units per repeat of the metal grain on everything solid
 
 function paintedTexture(size, draw) {
   const canvas = document.createElement('canvas');
@@ -72,12 +74,53 @@ function hazardTexture() {
   });
 }
 
+const smoothstep = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Bumps for the deck plating, lined up with plateTexture (twice its resolution, and mirrored in y as the
+ * canvas texture is flipped): bevelled seams, a raised inner plate, domed rivets, vent slots and scuffs.
+ */
+function plateBumps() {
+  const field = createField(256);
+  const P = 128; // one panel
+  field.map((h, x, y) => {
+    const lx = x % P;
+    const ly = y % P;
+    const d = Math.min(lx, ly, P - 1 - lx, P - 1 - ly);
+    let height = smoothstep(1, 8, d) + smoothstep(8, 11, d) * 0.14;
+    for (const [rx, ry] of [[18, 18], [P - 18, 18], [18, P - 18], [P - 18, P - 18]]) {
+      const r = Math.hypot(lx + 0.5 - rx, ly + 0.5 - ry);
+      if (r < 5) height += Math.sqrt(1 - (r / 5) ** 2) * 0.55;
+    }
+    if (lx >= 48 && lx < 80 && ((ly >= 62 && ly < 66) || (ly >= 52 && ly < 56))) height -= 0.45;
+    return height;
+  });
+  addNoise(field, 41, [[32, 0.025], [128, 0.02]]);
+  addPebbles(field, 43, 260, 0.8, 2.2, -0.06);
+  return normalTexture(field, 3.2);
+}
+
+/** Fine grain for painted metal: soft dents, tool marks and a seam at each repeat. */
+function hullBumps() {
+  const field = createField(256);
+  addNoise(field, 51, [[8, 0.18], [32, 0.06], [128, 0.035]]);
+  addPebbles(field, 53, 90, 2, 6, -0.12);
+  field.map((h, x, y) => {
+    const d = Math.min(x, y, 255 - x, 255 - y);
+    return h - (1 - smoothstep(0, 3, d)) * 0.35;
+  });
+  return normalTexture(field, 2.2);
+}
+
 /** The few materials every station part shares. */
 export function createMaterials() {
   return {
-    floor: new THREE.MeshLambertMaterial({ map: plateTexture(), vertexColors: true }),
+    floor: new THREE.MeshLambertMaterial({ map: plateTexture(), normalMap: plateBumps(), vertexColors: true }),
     hazard: new THREE.MeshLambertMaterial({ map: hazardTexture(), vertexColors: true }),
-    solid: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    solid: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, normalMap: hullBumps(), normalScale: new THREE.Vector2(0.8, 0.8) }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
     holo: new THREE.MeshBasicMaterial({
       vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -88,6 +131,7 @@ export function createMaterials() {
 export function disposeMaterials(materials) {
   for (const m of Object.values(materials)) {
     m.map?.dispose();
+    (m.userData.normalMap ?? m.normalMap)?.dispose();
     m.dispose();
   }
 }
@@ -144,7 +188,7 @@ export function createKit({ cull = true } = {}) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
     if (g !== geometry) geometry.dispose();
     const textured = layer === 'floor' || layer === 'hazard';
-    if (!textured) g.deleteAttribute('uv');
+    if (!textured) g.deleteAttribute('uv'); // solid shapes get box-projected ones once in place
     const p = g.attributes.position;
     const count = p.count;
     const colors = new Float32Array(count * 3);
@@ -168,6 +212,7 @@ export function createKit({ cull = true } = {}) {
         g.attributes.uv.setXY(i, p.getX(i) / tile, p.getZ(i) / tile);
       }
     }
+    if (layer === 'solid') g.setAttribute('uv', new THREE.BufferAttribute(boxUvs(g.attributes.position.array, HULL_TILE), 2));
     let finalColors = colors;
     if (cull && layer !== 'holo') finalColors = cullHidden(g, colors);
     if (g.attributes.position.count) {

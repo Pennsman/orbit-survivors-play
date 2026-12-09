@@ -1,15 +1,15 @@
 // Draws the current planet (sky, terrain, pad, sites), loots caches, and keeps the minimap and its fog.
-import { PAD_RADIUS, REVEAL_RADIUS, TOWER_REVEAL_RADIUS, VIEW_RADIUS } from '../core/config.js?v=e2234b1';
-import { createRebuildPrompt } from './rebuildPrompt.js?v=e2234b1';
-import { createTerrain } from './terrain.js?v=e2234b1';
-import { createSky } from './sky.js?v=e2234b1';
-import { createPad, createSiteModel, disposeModel } from './models.js?v=e2234b1';
-import { createPointers } from './pointers.js?v=e2234b1';
-import { createMinimap } from './minimap.js?v=e2234b1';
-import { createFog } from './fog.js?v=e2234b1';
-import { themeFor } from './theme.js?v=e2234b1';
-import { HAZARDS, hazardKind } from '../combat/hazards.js?v=e2234b1';
-import { cacheReward, nearestPerType, LOOT_RADIUS, CACHE_COINS } from './sites.js?v=e2234b1';
+import { PAD_RADIUS, REVEAL_RADIUS, TOWER_REVEAL_RADIUS, VIEW_RADIUS } from '../core/config.js?v=f796742';
+import { createRebuildPrompt } from './rebuildPrompt.js?v=f796742';
+import { createTerrain } from './terrain.js?v=f796742';
+import { createSky } from './sky.js?v=f796742';
+import { createPad, createSiteModel, disposeModel } from './models.js?v=f796742';
+import { createPointers } from './pointers.js?v=f796742';
+import { createMinimap } from './minimap.js?v=f796742';
+import { createFog } from './fog.js?v=f796742';
+import { themeFor } from './theme.js?v=f796742';
+import { HAZARDS, hazardKind } from '../combat/hazards.js?v=f796742';
+import { cacheReward, nearestPerType, LOOT_RADIUS, CACHE_COINS } from './sites.js?v=f796742';
 
 const LABELS = { lair: 'Lair', tower: 'Tower', treasure: 'Cache' };
 const SIGNAL_RANGE = 180;  // a caged prisoner's distress call carries this far

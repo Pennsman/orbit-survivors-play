@@ -1,9 +1,9 @@
 // Ties the sounds and music to the game. Browsers only allow sound after a tap or key press, so
 // everything waits for the first one.
-import { createSynth } from './synth.js?v=e2234b1';
-import { createMusic, MOODS } from './music.js?v=e2234b1';
-import { SOUNDS, WEAPON_SOUNDS, soundForFx } from './sounds.js?v=e2234b1';
-import { saveFx } from '../fx/settings.js?v=e2234b1';
+import { createSynth } from './synth.js?v=f796742';
+import { createMusic, MOODS } from './music.js?v=f796742';
+import { SOUNDS, WEAPON_SOUNDS, soundForFx } from './sounds.js?v=f796742';
+import { saveFx } from '../fx/settings.js?v=f796742';
 
 const MAX_VOICES = 64;   // further effects are dropped while this many voices (music's too) are playing
 const HEARING = 55;      // effects fade to a murmur at this distance
@@ -191,6 +191,7 @@ export function createAudio(game, { combat, stationMenu }) {
   game.events.on('prisoner:freed', () => play('freed'));
   game.events.on('prisoner:mocked', () => play('laugh'));
   game.events.on('extract:launch', () => play('warp'));
+  game.events.on('extract:arrive', () => play('warp'));
   game.events.on('prisoner:rescued', () => play('rescued'));
   game.events.on('player:died', () => play('die'));
   game.events.on('run:reset', () => {

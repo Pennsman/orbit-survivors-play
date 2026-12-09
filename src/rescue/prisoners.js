@@ -2,11 +2,11 @@
 // Pure: no three, no DOM.
 // Each prison is also a structure (type 'prison') that weapons can hit; combat/structures.js runs its guns,
 // guardian and blades. A prison may hold several prisoners: everyone lost together is locked up together.
-import { PAD_RADIUS, MAX_PRISONERS } from '../core/config.js?v=e2234b1';
-import { PLANETS } from '../core/planets.js?v=e2234b1';
-import { isClear, isWalkable } from '../core/map.js?v=e2234b1';
-import { canRescue } from '../player/traits.js?v=e2234b1';
-import { MIN_START_GAP, PICKUP_RADIUS, prisonHp, startingLevel, MAX_PRISON_LEVEL, gunSpots } from './prisons.js?v=e2234b1';
+import { PAD_RADIUS, MAX_PRISONERS } from '../core/config.js?v=f796742';
+import { PLANETS } from '../core/planets.js?v=f796742';
+import { isClear, isWalkable } from '../core/map.js?v=f796742';
+import { canRescue } from '../player/traits.js?v=f796742';
+import { MIN_START_GAP, PICKUP_RADIUS, prisonHp, startingLevel, MAX_PRISON_LEVEL, gunSpots } from './prisons.js?v=f796742';
 
 export const FOLLOW_GAP = 2.4;   // spacing of the line behind you
 const DELIVER_MARGIN = 1.5;      // delivery happens just before the station screen opens
@@ -182,7 +182,7 @@ export function createPrisoners(game) {
     if (!followers().length) trail = [{ x: game.player.x, z: game.player.z }];
     p.state = 'following';
     game.events.emit('prisoner:freed', { id: p.id, x: p.x, z: p.z });
-    game.events.emit('toast', { text: 'Prisoner picked up! Lead them back to your ship' });
+    game.events.emit('toast', { text: 'Prisoner picked up! Lead them back to the landing pad' });
   }
 
   function deliver() {

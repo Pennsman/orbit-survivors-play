@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {
   createKit, ribbonGeometry, shell, round, limb, plate, fin, box, tube, cone, ball, gem, ring, rod,
-} from './modelKit.js?v=e2234b1';
+} from './modelKit.js?v=f796742';
 
 export const CHARACTERS = Object.freeze({
   astronaut: { name: 'Astro', desc: 'Armoured space ranger: gold visor, winged jetpack, pulse rifle.' },

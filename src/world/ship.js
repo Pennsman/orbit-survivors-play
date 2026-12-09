@@ -1,4 +1,4 @@
-// The hero spacecraft parked on every landing pad (and in the station's ship bay).
+// The hero spacecraft, parked in the station's ship bay (on planets the player beams down instead).
 // Everything static is added to the caller's kit (merged per material, so it shares the pad's draw
 // calls); only a handful of glow materials animate, by colour, so nothing is allocated per frame.
 import * as THREE from 'three';
