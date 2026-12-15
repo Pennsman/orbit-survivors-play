@@ -1,9 +1,10 @@
 // The boss: a huge crowned creature, with warnings on the ground for each of its attacks.
 import * as THREE from 'three';
-import { STRUCTURE_RADIUS, VIEW_RADIUS } from '../core/config.js?v=76dae3f';
-import * as B from './balance.js?v=76dae3f';
-import { maw, creatureMaterial } from './creatures.js?v=76dae3f';
-import { levelView } from '../levels/views.js?v=76dae3f';
+import { STRUCTURE_RADIUS, VIEW_RADIUS } from '../core/config.js?v=f47e5cd';
+import * as B from './balance.js?v=f47e5cd';
+import { maw, creatureMaterial } from './creatures.js?v=f47e5cd';
+import { paintedMaterial } from './painted.js?v=f47e5cd';
+import { levelView } from '../levels/views.js?v=f47e5cd';
 
 const SIZE = 2.7;
 
@@ -19,7 +20,12 @@ export function createBossView(game, kit) {
       const phase = new THREE.InstancedBufferAttribute(new Float32Array(1), 1);
       phase.setUsage(THREE.DynamicDrawUsage);
       geometry.setAttribute('aPhase', phase);
-      bodies.set(key, { mesh: instanced(geometry, creatureMaterial(), 1), phase, size: own?.size ?? SIZE });
+      // A painted body brings its own colours and eyes, and is only washed with the status colours.
+      const tint = geometry.userData.painted ? new THREE.InstancedBufferAttribute(new Float32Array(4), 4) : null;
+      if (tint) geometry.setAttribute('aTint', tint);
+      const material = tint ? paintedMaterial() : creatureMaterial();
+      bodies.set(key, { mesh: instanced(geometry, material, 1), phase, tint, size: own?.size ?? SIZE,
+        crown: own?.crown !== false, eyes: own?.eyes !== false });
     }
     return bodies.get(key);
   }
@@ -58,7 +64,7 @@ export function createBossView(game, kit) {
         for (const mesh of [...meshes, ...[...bodies.values()].map((b) => b.mesh)]) commit(mesh, 0);
         return;
       }
-      const { mesh: body, phase, size } = bodyFor(game.planet.id);
+      const { mesh: body, phase, tint, size, crown: crowned, eyes: eyed } = bodyFor(game.planet.id);
       for (const other of bodies.values()) if (other.mesh !== body) commit(other.mesh, 0);
       const asleep = boss.mode === 'sleep';
       const moved = last ? Math.hypot(boss.x - last.x, boss.z - last.z) : 0;
@@ -81,6 +87,14 @@ export function createBossView(game, kit) {
       color.setHex(enemy).offsetHSL(-0.03, 0, -0.12);
       if (boss.hp < boss.maxHp * 0.5 && !asleep) color.lerp(HOSTILE, 0.35 + Math.sin(time * 9) * 0.2);
       if (boss.flash > 0) color.lerp(WHITE, Math.min(0.35, boss.flash * 2.5)); // steady fire must not bleach it
+      if (tint) {
+        const rage = boss.hp < boss.maxHp * 0.5 && !asleep ? 0.3 + Math.sin(time * 9) * 0.2 : 0;
+        const hit = boss.flash > 0 ? Math.min(0.35, boss.flash * 2.5) : 0;
+        const paint = color.setRGB(0, 0, 0).lerp(HOSTILE, rage).lerp(WHITE, hit);
+        tint.array.set([paint.r, paint.g, paint.b, 1 - (1 - rage) * (1 - hit)]);
+        tint.needsUpdate = true;
+        color.setRGB(1, 1, 1);
+      }
       const wide = size * (1 + swell + squash * 0.6);
       place(body, 0, x + shake, lift, z, yaw, wide, size * (1 + swell - squash), wide);
       body.setColorAt(0, color);
@@ -95,7 +109,7 @@ export function createBossView(game, kit) {
           z + Math.sin(a) * reach, a, i % 3 === 0 ? 1.35 : 0.9);
         crown.setColorAt(i, color.setHex(game.planet.colors.accent).multiplyScalar(asleep ? 0.45 : 1.2));
       }
-      commit(crown, 9);
+      commit(crown, crowned ? 9 : 0);
 
       const fx = Math.sin(yaw);
       const fz = Math.cos(yaw);
@@ -105,7 +119,7 @@ export function createBossView(game, kit) {
           z + (fz * 1.05 - fx * aside) * SIZE, yaw, asleep ? size * 0.4 : size);
         eyes.setColorAt(n++, color.set(asleep ? 0x772030 : 0xffe070));
       }
-      commit(eyes, n);
+      commit(eyes, eyed ? n : 0);
       place(shadow, 0, x, 0.1, z, 0, STRUCTURE_RADIUS.boss * 1.5);
       shadow.setColorAt(0, color.set(0x000000));
       commit(shadow, 1);

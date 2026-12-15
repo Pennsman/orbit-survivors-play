@@ -1,108 +1,17 @@
 // Dune Sea looks: creatures, the wyrm, sand whirls, burrow mounds and the rippled ground.
 import * as THREE from 'three';
-import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
-import { ENEMY_TYPES, CAPS } from '../../combat/balance.js?v=76dae3f';
-import { VIEW_RADIUS } from '../../core/config.js?v=76dae3f';
-import level, { BURROW } from './level.js?v=76dae3f';
-import { createDust } from './dust.js?v=76dae3f';
-import { forceStorm, forcedStorm } from './storm.js?v=76dae3f';
+import { ENEMY_TYPES, CAPS } from '../../combat/balance.js?v=f47e5cd';
+import { VIEW_RADIUS } from '../../core/config.js?v=f47e5cd';
+import level, { BURROW } from './level.js?v=f47e5cd';
+import { createDust } from './dust.js?v=f47e5cd';
+import { forceStorm, forcedStorm } from './storm.js?v=f47e5cd';
+import { scarab, borer, stinger, wyrm } from './creatures.js?v=f47e5cd';
 
 const SAND = 0xc9914a;
 const SAND_DARK = 0x8a5a28;
 const SAND_LIGHT = 0xf0c880;
 const VENOM = 0xc860ff;
 const TWISTER_DUST = 0xb98348;
-
-const ball = (r, detail, sx, sy, sz, x, y, z) =>
-  new THREE.IcosahedronGeometry(r, detail).scale(sx, sy, sz).translate(x, y, z);
-
-/** A broad domed beetle: split shell, shovel head, forked horn. */
-function scarab() {
-  const k = createBuilder();
-  for (const side of [-1, 1]) k.add(ball(0.62, 1, 0.7, 0.75, 1.15, side * 0.27, 0.72, -0.18), 1);
-  k.add(ball(0.44, 0, 1.3, 0.6, 0.8, 0, 0.62, 0.66), 0.55);
-  k.bone([0, 0.7, 0.9], [0, 1.15, 1.4], 0.13, 0.07, 1.5);
-  for (const side of [-1, 1]) {
-    k.bone([0, 1.15, 1.4], [side * 0.26, 1.5, 1.5], 0.07, 0.01, 1.8);
-    for (let i = 0; i < 3; i++) {
-      const z = 0.45 - i * 0.5;
-      k.leg([side * 0.5, 0.52, z], [side * 1.08, 0.7, z + (1 - i) * 0.22], [side * 1.2, 0.02, z + (1 - i) * 0.45],
-        0.11, i * 2.1 + (side > 0 ? Math.PI : 0), 0.35);
-    }
-  }
-  return k.build();
-}
-
-/** A ringed worm arching along the ground, with a four-jawed mouth. */
-function borer() {
-  const k = createBuilder();
-  for (let i = 0; i < 5; i++) {
-    const y = 0.52 + Math.abs(Math.sin(i * 1.35 + 1)) * 0.26;
-    k.add(new THREE.CylinderGeometry(0.44 - i * 0.065, 0.4 - i * 0.065, 0.36, 7).rotateX(Math.PI / 2)
-      .translate(0, y - i * 0.05, 0.25 - i * 0.4), i % 2 ? 0.72 : 1.05, () => [0, 0, i * 0.35]);
-    k.bone([0, y + 0.25 - i * 0.08, 0.25 - i * 0.4], [0, y + 0.65 - i * 0.12, 0.05 - i * 0.4], 0.1, 0.005, 1.5,
-      () => [0, 0, i * 0.35], 4);
-  }
-  k.add(ball(0.48, 1, 1, 1, 1.05, 0, 0.74, 0.65), 1.15);
-  k.add(ball(0.26, 0, 1, 1, 0.5, 0, 0.62, 1.08), 0.12);
-  for (const [x, y] of [[0.34, 0], [-0.34, 0], [0, 0.34], [0, -0.34]]) {
-    k.bone([x, 0.62 + y, 1], [x * 0.55, 0.62 + y * 0.55, 1.55], 0.1, 0.005, 2, undefined, 4);
-  }
-  return k.build();
-}
-
-/** A scorpion: eight-limbed, heavy pincers, a tall tail curled over its back. */
-function stinger() {
-  const k = createBuilder();
-  k.add(new THREE.DodecahedronGeometry(0.8, 0).scale(1.15, 0.6, 1.35).translate(0, 0.85, 0), 0.95);
-  k.add(ball(0.5, 0, 1.15, 0.75, 0.9, 0, 0.86, 0.95), 0.75);
-  const tail = [[0, 0.9, -0.9], [0, 1.5, -1.6], [0, 2.4, -1.75], [0, 3.15, -1.25], [0, 3.35, -0.4]];
-  for (let i = 0; i < 4; i++) {
-    const sway = () => [0, 0, i * 0.15];
-    k.bone(tail[i], tail[i + 1], 0.34 - i * 0.045, 0.28 - i * 0.045, i % 2 ? 0.7 : 0.95, sway);
-  }
-  k.add(ball(0.34, 0, 1, 1, 1.15, 0, 3.35, -0.25), 1.6, () => [0, 0, 0.6]);
-  k.bone([0, 3.3, -0.05], [0, 2.55, 0.5], 0.17, 0.005, 2.2, () => [0, 0, 0.6]);
-  for (const side of [-1, 1]) {
-    k.bone([side * 0.6, 0.85, 0.85], [side * 1.45, 1.05, 1.15], 0.22, 0.18, 0.65);
-    k.add(ball(0.4, 0, 0.85, 0.7, 1.15, side * 1.5, 1.05, 1.5), 1.15);
-    k.bone([side * 1.72, 1.05, 1.75], [side * 1.5, 1.05, 2.4], 0.16, 0.005, 1.6, undefined, 4);
-    k.bone([side * 1.28, 1.05, 1.75], [side * 1.42, 1.05, 2.25], 0.12, 0.005, 1.4, undefined, 4);
-    for (let i = 0; i < 3; i++) {
-      const z = 0.4 - i * 0.55;
-      k.leg([side * 0.75, 0.8, z], [side * 1.55, 1.2, z - i * 0.2], [side * 1.8, 0.02, z - i * 0.35],
-        0.13, i * 2.1 + (side > 0 ? Math.PI : 0), 0.45);
-    }
-  }
-  return k.build();
-}
-
-/** The wyrm: a coil rising out of the sand into a huge round maw ringed with teeth. */
-function wyrm() {
-  const k = createBuilder();
-  const spine = [
-    [0.95, 0.15, -1.35, 0.5], [0.1, 0.35, -1.55, 0.58], [-0.7, 0.45, -1.05, 0.64],
-    [-0.55, 0.65, -0.35, 0.68], [0, 0.95, -0.2, 0.68], [0, 1.35, -0.1, 0.66],
-  ];
-  spine.forEach(([x, y, z, r], i) => {
-    k.add(ball(r, 1, 1, 0.9, 1, x, y, z), i % 2 ? 0.72 : 0.95, () => [0, 0, 0.12]);
-    k.bone([x, y + r * 0.6, z - r * 0.4], [x * 1.25, y + r * 1.35, z - r], 0.16, 0.005, 1.5, () => [0, 0, 0.2], 4);
-  });
-  k.add(ball(0.75, 1, 1.05, 0.95, 0.95, 0, 1.65, 0.3), 1);
-  k.add(new THREE.CircleGeometry(0.5, 12).translate(0, 1.4, 1.06), 0.08);
-  k.add(new THREE.TorusGeometry(0.54, 0.11, 5, 14).translate(0, 1.4, 1.02), 0.6);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    const x = Math.cos(a);
-    const y = Math.sin(a);
-    k.bone([x * 0.5, 1.4 + y * 0.5, 1.08], [x * 0.22, 1.4 + y * 0.22, 1.35], 0.085, 0.005, 2.2, undefined, 4);
-  }
-  for (const side of [-1, 1]) {
-    k.bone([side * 0.62, 1.2, 0.65], [side * 1.2, 0.85, 1.25], 0.2, 0.09, 1.2, () => [0, 0, side * 0.2]);
-    k.bone([side * 1.2, 0.85, 1.25], [side * 0.65, 0.55, 1.75], 0.09, 0.005, 1.8, () => [0, 0, side * 0.2]);
-  }
-  return k.build();
-}
 
 /**
  * A twister: while it forms, rings close in on its spot and sand sprays up in a swirl; then a funnel of
@@ -313,7 +222,7 @@ function paintGround(scatter, tone, { disc }) {
 
 export default {
   enemies: { 'dune-sea-scarab': scarab, 'dune-sea-borer': borer, 'dune-sea-stinger': stinger },
-  boss: { geometry: wyrm, size: 2.7 },
+  boss: { geometry: wyrm, size: 2.7, crown: false, eyes: false },
   hazard: whirlHazard,
   effects,
   create,

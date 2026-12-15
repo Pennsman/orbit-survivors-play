@@ -1,6 +1,6 @@
 import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
-import { STORAGE_KEY, BEND_RANGES, CAMERA_RANGES, loadView, serializeView } from '../player/viewSettings.js?v=76dae3f';
-import { FX_DEFAULTS, FX_RANGES, saveFx } from '../fx/settings.js?v=76dae3f';
+import { STORAGE_KEY, BEND_RANGES, CAMERA_RANGES, loadView, serializeView } from '../player/viewSettings.js?v=f47e5cd';
+import { FX_DEFAULTS, FX_RANGES, saveFx } from '../fx/settings.js?v=f47e5cd';
 
 // Above .overlay (z 20) so settings stay usable while paused. Modals get extra top
 // padding so the collapsed title bar never sits on top of their panel.

@@ -2,133 +2,11 @@
 // Colossus; molten channels and slag-crust ground; the heat sink; and (forge.js) the colossal swords,
 // anvils, ingots, crucibles and braziers that make it a giant's workshop.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../../core/config.js?v=76dae3f';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=76dae3f';
-import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
-import { MOTH, GOLEM, novaRadius } from './level.js?v=76dae3f';
-import { createForge } from './forge.js?v=76dae3f';
-
-const box = (w, h, d, x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.BoxGeometry(w, h, d).rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
-const still = () => [0, 0, 0];
-
-/** A slag crawler: a heavy lump of cooling metal under iron plates, a molten seam down its back, stubby legs. */
-function crawler() {
-  const k = createBuilder();
-  k.add(new THREE.IcosahedronGeometry(0.55, 1).scale(1.1, 0.68, 1.3).translate(0, 0.52, 0.12), 0.55);
-  // Glowing underbelly, seen between the legs, and the seam along the back.
-  k.add(new THREE.IcosahedronGeometry(0.5, 0).scale(1, 0.4, 1.15).translate(0, 0.28, 0.1), 2.4);
-  k.add(box(0.2, 0.12, 1.45, 0, 0.93, 0.1), 2.8);
-  // Iron plates across the back.
-  for (const [z, w] of [[0.62, 0.8], [0.14, 0.92], [-0.36, 0.8]]) {
-    k.add(box(w, 0.13, 0.4, 0, 0.88, z, 0.1, 0, 0), 0.32);
-    for (const side of [-1, 1]) k.add(box(0.28, 0.13, 0.38, side * (w / 2 + 0.05), 0.74, z, 0, 0, side * -0.7), 0.3);
-  }
-  // The head: a lump with a glowing slot of a mouth.
-  k.add(new THREE.IcosahedronGeometry(0.34, 0).scale(1.1, 0.85, 1).translate(0, 0.62, 0.82), 0.7);
-  k.add(box(0.4, 0.08, 0.1, 0, 0.5, 1.12), 3.2);
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
-      const z = 0.55 - i * 0.5;
-      k.leg([side * 0.45, 0.48, z], [side * 0.85, 0.5, z + 0.06], [side * 0.9, 0.02, z + 0.12], 0.14,
-        i * 2.1 + (side > 0 ? Math.PI : 0), 0.4);
-    }
-  }
-  // A drip of molten metal trails behind.
-  k.bone([0, 0.5, -0.6], [0, 0.14, -1.4], 0.2, 0.02, 2.4, () => [0, 0, 0.9], 5);
-  k.add(new THREE.IcosahedronGeometry(0.13, 0).translate(0, 0.1, -1.45), 3, () => [0, 0, 0.9]);
-  return k.build();
-}
-
-/** An ember sprite: a white-hot core in a burst of spikes, flickering wings of flame, a tail of sparks. */
-function sprite() {
-  const k = createBuilder();
-  const core = [0, 1.5, 0.15];
-  k.add(new THREE.IcosahedronGeometry(0.3, 1).translate(...core), 3.2);
-  k.add(new THREE.OctahedronGeometry(0.22, 0).scale(0.9, 0.9, 1.5).translate(0, 1.5, 0.62), 2.2);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + 0.2;
-    const len = i % 2 ? 0.62 : 0.95;
-    k.bone(core, [Math.cos(a) * len, 1.5 + Math.sin(a) * len, 0.1 - (i % 2) * 0.1], 0.1, 0.005, 2, () => [0, 0, 0.6], 4);
-  }
-  const flap = (p) => [Math.min(1, Math.abs(p.x) / 1.5) * 1.3, 0, 0];
-  for (const side of [-1, 1]) {
-    k.add(new THREE.ConeGeometry(0.5, 1.4, 3).rotateZ(-side * Math.PI / 2).scale(1, 0.1, 1.1)
-      .rotateY(side * 0.35).translate(side * 0.95, 1.55, 0.05), 1.5, flap);
-    k.add(new THREE.ConeGeometry(0.32, 0.9, 3).rotateZ(-side * Math.PI / 2).scale(1, 0.1, 1.1)
-      .rotateY(-side * 0.6).translate(side * 0.7, 1.4, -0.45), 1.1, flap);
-  }
-  // Sparks falling behind it.
-  for (let i = 0; i < 3; i++) {
-    k.bone([0, 1.35 - i * 0.12, -0.1 - i * 0.2], [0.1 * (i - 1), 1.0 - i * 0.28, -0.9 - i * 0.45], 0.13 - i * 0.03, 0.01, 1.8 - i * 0.3, () => [0, 0, 0.7], 4);
-  }
-  return k.build();
-}
-
-/** A hammer golem: slabs of black iron, a furnace in its chest, an anvil for a head and a hammer for an arm. */
-function golem() {
-  const k = createBuilder();
-  k.add(box(1.7, 1.25, 1.5, 0, 1.9, 0), 0.55);
-  k.add(box(0.85, 0.5, 0.1, 0, 1.85, 0.78), 2.9);
-  for (const y of [1.45, 2.3]) k.add(box(1.78, 0.12, 1.58, 0, y, 0), 0.32);
-  // Anvil head: face plate, a horn out front and a chimney behind.
-  k.add(box(1.15, 0.3, 0.8, 0, 2.7, 0.15), 0.45);
-  k.add(box(0.6, 0.35, 0.5, 0, 2.95, 0.1), 0.4);
-  k.add(new THREE.ConeGeometry(0.22, 0.9, 5).rotateX(Math.PI / 2).translate(0, 2.7, 0.95), 0.5);
-  k.add(new THREE.CylinderGeometry(0.16, 0.2, 0.6, 6).translate(0, 3.1, -0.3), 0.4);
-  for (const side of [-1, 1]) {
-    const phase = side > 0 ? Math.PI : 0;
-    k.add(box(0.9, 0.6, 0.9, side * 1.2, 2.35, 0), 0.5);
-    k.leg([side * 0.5, 1.4, -0.1], [side * 0.7, 0.8, 0.1], [side * 0.75, 0.3, 0.2], 0.34, phase + Math.PI, 0.5);
-    k.add(box(0.95, 0.3, 1.15, side * 0.75, 0.15, 0.2), 0.42, () => [0.8, phase + Math.PI, 0]);
-  }
-  // One arm hangs, ending in a lump of an anvil-base fist...
-  k.leg([-1.25, 2.1, 0], [-1.5, 1.4, 0.2], [-1.45, 0.7, 0.55], 0.3, 0, 0.5);
-  k.add(box(0.8, 0.6, 0.8, -1.45, 0.45, 0.62), 0.45, () => [0.5, 0, 0]);
-  // ...the other holds a hammer high.
-  k.bone([1.25, 2.3, 0], [1.55, 2.9, 0.4], 0.3, 0.22, 0.55, () => [0, 0, 0], 5);
-  k.bone([1.55, 2.9, 0.4], [1.6, 4.0, 0.15], 0.13, 0.13, 0.35, still, 5);
-  k.add(box(1.5, 0.8, 0.8, 1.62, 4.1, 0.15, 0, 0, 0.12), 0.45);
-  for (const side of [-1, 1]) k.add(box(0.14, 0.7, 0.7, 1.62 + side * 0.78, 4.1 + side * 0.09, 0.15, 0, 0, 0.12), 3);
-  return k.build();
-}
-
-/** The Forge Colossus: a giant's hammer-golem. A furnace for a body with chimneys flaring, a door of a mouth, pillar legs, tongs and a hammer. */
-function colossus() {
-  const k = createBuilder();
-  // Furnace body: front face at z = 1.05 where the eyes shine.
-  k.add(box(2.1, 1.5, 1.9, 0, 1.6, 0.1), 0.36);
-  k.add(box(2.35, 0.3, 2.15, 0, 2.5, 0.1), 0.26);
-  k.add(box(2.3, 0.3, 2.1, 0, 0.88, 0.1), 0.26);
-  for (const y of [1.25, 1.95]) k.add(box(2.25, 0.12, 1.98, 0, y, 0.1), 0.22);
-  // Heat leaking through the seams of the plating.
-  for (const side of [-1, 1]) {
-    k.add(box(0.08, 1.1, 0.34, side * 1.07, 1.6, 0.55), 2.6);
-    k.add(box(0.08, 1.1, 0.34, side * 1.07, 1.6, -0.35), 2.2);
-  }
-  k.add(box(1.7, 0.07, 0.1, 0, 2.2, 1.07), 2.4);
-  // The furnace door: a wide glowing mouth with iron teeth, a glowing vent on the back.
-  k.add(box(1.5, 0.22, 0.1, 0, 1.02, 1.07), 3.2);
-  for (let i = -2; i <= 2; i++) k.add(box(0.1, 0.3, 0.14, i * 0.3, 1.02, 1.1), 0.3);
-  k.add(box(1.2, 0.7, 0.1, 0, 1.7, -0.96), 2.4);
-  for (const x of [-0.7, 0.7]) k.add(new THREE.CylinderGeometry(0.3, 0.36, 0.9, 6).translate(x, 3.0, -0.2), 0.4);
-  for (const side of [-1, 1]) {
-    const phase = side > 0 ? Math.PI : 0;
-    k.leg([side * 0.65, 0.95, 0.05], [side * 0.8, 0.55, 0.15], [side * 0.85, 0.15, 0.3], 0.36, phase, 0.45);
-    k.add(box(1.0, 0.3, 1.4, side * 0.85, 0.15, 0.32), 0.4, () => [0.9, phase, 0]);
-    k.add(box(0.9, 0.75, 1.0, side * 1.5, 2.25, 0.05), 0.46);
-  }
-  // Left: a long pair of tongs gripping a glowing ingot.
-  k.leg([-1.55, 2.05, 0.05], [-1.8, 1.4, 0.4], [-1.75, 0.85, 0.8], 0.3, 0, 0.5);
-  for (const dx of [-0.17, 0.17]) k.bone([-1.75, 0.85, 0.8], [-1.75 + dx, 0.45, 1.75], 0.1, 0.06, 0.4, still, 4);
-  k.add(box(0.3, 0.26, 0.6, -1.75, 0.45, 1.6), 3);
-  // Right: the hammer, held up over the shoulder.
-  k.bone([1.55, 2.1, 0.05], [1.85, 2.0, 0.6], 0.3, 0.26, 0.5, still, 5);
-  k.bone([1.85, 2.0, 0.6], [2.1, 3.5, 0.1], 0.14, 0.14, 0.33, still, 5);
-  k.add(box(1.5, 1.0, 1.0, 2.15, 3.75, 0.1, 0, 0, 0.18), 0.3);
-  k.add(box(0.5, 0.4, 0.06, 2.15, 3.75, 0.63, 0, 0, 0.18), 3);
-  for (const side of [-1, 1]) k.add(box(0.14, 0.9, 0.9, 2.15 + side * 0.78, 3.75 + side * 0.14, 0.1, 0, 0, 0.18), 3);
-  return k.build();
-}
+import { VIEW_RADIUS } from '../../core/config.js?v=f47e5cd';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=f47e5cd';
+import { MOTH, GOLEM, novaRadius } from './level.js?v=f47e5cd';
+import { createForge } from './forge.js?v=f47e5cd';
+import { crawler, sprite, golem, colossus } from './creatures.js?v=f47e5cd';
 
 /** Molten splash: a ladle's worth of metal flung out, hissing where it lands, then cooling to slag. */
 function drawSplash(art, s) {
@@ -382,7 +260,7 @@ export default {
     'corona-forge-moth': sprite,
     'corona-forge-golem': golem,
   },
-  boss: { geometry: colossus, size: 2.8 },
+  boss: { geometry: colossus, size: 2.8, crown: false, eyes: false },
   hazard: { color: 0xff8a20, draw: drawSplash },
   effects,
   create,

@@ -1,103 +1,8 @@
 // Brood Hollow: looks only. Creatures face +Z and stand on y = 0.
 import * as THREE from 'three';
-import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
-import level, { TUNING } from './level.js?v=76dae3f';
-import { createHive } from './hive.js?v=76dae3f';
-
-const ball = (radius, detail, sx, sy, sz, x, y, z) =>
-  new THREE.IcosahedronGeometry(radius, detail).scale(sx, sy, sz).translate(x, y, z);
-
-/** A tiny low grub: a chain of shrinking beads that lashes as it crawls. */
-function larva() {
-  const k = createBuilder();
-  k.add(ball(0.3, 1, 1, 0.9, 1.05, 0, 0.32, 0.34), 1.1);
-  for (let i = 0; i < 4; i++) {
-    const size = 0.27 - i * 0.045;
-    k.add(ball(size, 0, 1.1, 0.85, 1, 0, size * 0.85, -0.02 - i * 0.29), i % 2 ? 0.75 : 1,
-      () => [0, 0, 0.35 + i * 0.4]);
-  }
-  for (const side of [-1, 1]) {
-    k.bone([side * 0.14, 0.26, 0.58], [side * 0.05, 0.16, 0.88], 0.07, 0.005, 0.35, () => [0, 0, side * 0.3], 4);
-    for (let i = 0; i < 3; i++) {
-      const z = 0.2 - i * 0.33;
-      k.leg([side * 0.2, 0.25, z], [side * 0.38, 0.24, z], [side * 0.44, 0.02, z + 0.06],
-        0.05, i * 2 + (side > 0 ? Math.PI : 0));
-    }
-  }
-  return k.build();
-}
-
-/** A squat beetle buried under a heap of swollen eggs. */
-function eggCarrier() {
-  const k = createBuilder();
-  k.add(ball(0.55, 0, 1.15, 0.6, 1.2, 0, 0.55, 0), 0.6);
-  k.add(ball(0.3, 0, 1.1, 0.85, 1, 0, 0.55, 0.72), 0.8);
-  // Eggs: [x, y, z, size].
-  const eggs = [[-0.36, 0.98, 0.1, 0.32], [0.36, 0.98, 0.04, 0.34], [0, 1.08, -0.46, 0.4],
-    [-0.28, 0.82, -0.7, 0.26], [0.34, 0.8, -0.66, 0.24], [0.02, 1.4, -0.08, 0.3]];
-  for (const [x, y, z, size] of eggs) {
-    k.add(ball(size, size >= 0.32 ? 1 : 0, 0.9, 1.15, 0.9, x, y, z), 1.65, () => [0, 0, 0.12]);
-  }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 2; i++) {
-      const z = 0.35 - i * 0.7;
-      k.leg([side * 0.48, 0.55, z], [side * 0.98, 0.78, z + 0.1], [side * 1.05, 0.02, z + (i ? -0.2 : 0.3)],
-        0.13, i * Math.PI + (side > 0 ? Math.PI : 0));
-    }
-    k.bone([side * 0.16, 0.46, 0.9], [side * 0.08, 0.3, 1.18], 0.07, 0.005, 1.4, () => [0, 0, side * 0.3], 4);
-  }
-  return k.build();
-}
-
-/** A tall stilt-legged beast with a bloated acid sac and a nozzle held high. */
-function spitter() {
-  const k = createBuilder();
-  k.add(ball(0.9, 1, 1, 1.05, 1.1, 0, 1.55, -0.65), 1.35, () => [0, 0, 0.1]); // the sac
-  k.add(ball(0.65, 1, 1, 1, 1, 0, 1.35, 0.25), 0.7);
-  k.bone([0, 1.5, 0.45], [0, 2.3, 0.85], 0.38, 0.24, 0.8, undefined, 6);
-  k.add(ball(0.36, 0, 1, 0.9, 1.15, 0, 2.35, 0.95), 0.9);
-  k.bone([0, 2.25, 1.15], [0, 2.05, 1.8], 0.22, 0.32, 0.55, undefined, 7); // flared nozzle
-  k.add(ball(0.2, 0, 1, 1, 0.5, 0, 2.05, 1.8), 2);
-  for (let i = 0; i < 4; i++) {
-    const x = (i % 2 ? 1 : -1) * 0.45;
-    const z = -0.45 - Math.floor(i / 2) * 0.55;
-    k.bone([x * 0.7, 2.15, z], [x * 1.4, 2.8, z - 0.3], 0.14, 0.01, 1.7, undefined, 4);
-  }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 2; i++) {
-      const z = 0.4 - i * 0.95;
-      k.leg([side * 0.5, 1.3, z], [side * 1.45, 1.85, z + (i ? -0.2 : 0.3)], [side * 1.6, 0.02, z + (i ? -0.55 : 0.75)],
-        0.19, i * Math.PI + (side > 0 ? Math.PI : 0), 0.5);
-    }
-  }
-  return k.build();
-}
-
-/** The brood mother: a queen's head and claws in front of an enormous egg-laden abdomen. */
-function broodMother() {
-  const k = createBuilder();
-  k.add(ball(1.05, 1, 1, 0.95, 1.35, 0, 1.15, -1.15), 0.9, () => [0, 0, 0.08]);
-  k.add(ball(0.75, 1, 1, 1.1, 0.95, 0, 1.45, 0.15), 0.65);
-  k.add(ball(0.55, 1, 1.3, 0.95, 1.1, 0, 1.52, 0.65), 0.85);
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2;
-    const lift = i % 2 ? 0.35 : 0;
-    k.add(ball(0.27, 0, 1, 1.2, 1, Math.cos(a) * 0.86, 1.4 + lift + Math.max(0, Math.sin(a)) * 0.25, -1.35 + Math.sin(a) * 0.85),
-      1.8, () => [0, 0, 0.14]);
-  }
-  k.bone([0, 0.9, -2.3], [0, 0.35, -2.85], 0.34, 0.02, 1.2, () => [0, 0, 0.6], 6);
-  for (const side of [-1, 1]) {
-    k.bone([side * 0.38, 1.25, 0.9], [side * 0.62, 0.85, 1.4], 0.18, 0.1, 1.3);
-    k.bone([side * 0.62, 0.85, 1.4], [side * 0.12, 0.6, 1.65], 0.1, 0.005, 1.9, () => [0, 0, side * 0.25]);
-    k.bone([side * 0.3, 1.9, 0.5], [side * 1.05, 2.45, 0.1], 0.14, 0.01, 1.6);
-    for (let i = 0; i < 3; i++) {
-      const z = 0.45 - i * 0.65;
-      k.leg([side * 0.65, 1.25, z], [side * 1.55, 1.8, z + (1 - i) * 0.3], [side * 1.85, 0.02, z + (1 - i) * 0.65],
-        0.2, i * 2.1 + (side > 0 ? Math.PI : 0), 0.55);
-    }
-  }
-  return k.build();
-}
+import level, { TUNING } from './level.js?v=f47e5cd';
+import { createHive } from './hive.js?v=f47e5cd';
+import { larva, eggCarrier, spitter, broodMother } from './creatures.js?v=f47e5cd';
 
 const ACID = 0xa8f020;
 const ACID_PALE = 0xe8ff80;
@@ -246,7 +151,7 @@ export default {
     'brood-hollow-carrier': eggCarrier,
     'brood-hollow-spitter': spitter,
   },
-  boss: { geometry: broodMother, size: 2.7 },
+  boss: { geometry: broodMother, size: 2.7, crown: false, eyes: false },
   hazard,
   effects,
   create,

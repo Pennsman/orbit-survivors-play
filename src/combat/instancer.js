@@ -7,6 +7,7 @@ export function createInstancer(game) {
   const rotation = new THREE.Quaternion();
   const scaling = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   const white = new THREE.Color(0xffffff);
 
   return {
@@ -30,6 +31,14 @@ export function createInstancer(game) {
     place(mesh, i, x, y, z, yaw, sx, sy = sx, sz = sx) {
       position.set(x, y, z);
       rotation.setFromAxisAngle(up, yaw);
+      scaling.set(sx, sy, sz);
+      mesh.setMatrixAt(i, matrix.compose(position, rotation, scaling));
+    },
+
+    /** `place`, tipped nose-down by `pitch` after turning to `yaw`. */
+    pose(mesh, i, x, y, z, yaw, pitch, sx, sy = sx, sz = sx) {
+      position.set(x, y, z);
+      rotation.setFromEuler(euler.set(pitch, yaw, 0));
       scaling.set(sx, sy, sz);
       mesh.setMatrixAt(i, matrix.compose(position, rotation, scaling));
     },

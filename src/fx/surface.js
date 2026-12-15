@@ -2,7 +2,7 @@
 // light) and used to shade colour textures, so painted detail and bumps line up. Nothing is downloaded.
 // Height fields wrap at their edges, so every map repeats without seams.
 import * as THREE from 'three';
-import { createRng } from '../core/rng.js?v=76dae3f';
+import { createRng } from '../core/rng.js?v=f47e5cd';
 
 const { PI, floor, sqrt, max, min, abs } = Math;
 

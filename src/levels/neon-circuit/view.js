@@ -1,85 +1,12 @@
 // Neon Circuit looks: creatures, boss, laser grid, time stop and the circuit-board ground.
 import * as THREE from 'three';
-import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
-import { CAPS, ENEMY_TYPES } from '../../combat/balance.js?v=76dae3f';
-import { createCity } from './city.js?v=76dae3f';
+import { CAPS, ENEMY_TYPES } from '../../combat/balance.js?v=f47e5cd';
+import { createCity } from './city.js?v=f47e5cd';
+import { drone, glitch, sentinel, core } from './creatures.js?v=f47e5cd';
 
 const CYAN = 0x28f0ff;
 const MAGENTA = 0xff2fd0;
 const WHITE = 0xffffff;
-
-const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-
-/** A hovering saucer: no legs, four rotor pods on struts and a hanging sensor spike. */
-function drone() {
-  const k = createBuilder();
-  const bob = () => [0, 0, 0.08];
-  k.add(new THREE.CylinderGeometry(0.34, 0.52, 0.28, 8).translate(0, 1.3, 0), 0.95, bob);
-  k.add(new THREE.SphereGeometry(0.3, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 1.43, 0), 1.35, bob);
-  k.add(box(0.5, 0.18, 0.2, 0, 1.32, 0.46), 0.2, bob);
-  for (const x of [-1, 1]) {
-    for (const z of [-1, 1]) {
-      k.bone([x * 0.25, 1.3, z * 0.25], [x * 0.72, 1.45, z * 0.62], 0.07, 0.05, 0.5, bob, 4);
-      k.add(new THREE.TorusGeometry(0.27, 0.055, 4, 10).rotateX(Math.PI / 2).translate(x * 0.72, 1.48, z * 0.62), 1.9, bob);
-      k.add(box(0.42, 0.03, 0.06, x * 0.72, 1.5, z * 0.62), 0.35, () => [0, 0, 0.5 * x]);
-    }
-  }
-  k.add(new THREE.ConeGeometry(0.16, 0.6, 5).rotateX(Math.PI).translate(0, 0.86, 0), 1.6, bob);
-  return k.build();
-}
-
-/** A broken sprinter: slabs knocked out of line, blade legs. */
-function glitch() {
-  const k = createBuilder();
-  k.add(box(0.46, 0.2, 0.52, 0.12, 0.98, 0.42), 1.25, () => [0, 0, 0.5]);
-  k.add(box(0.56, 0.18, 0.4, -0.16, 0.8, 0.02), 0.9, () => [0, 0, -0.6]);
-  k.add(box(0.34, 0.24, 0.42, 0.18, 0.66, -0.38), 0.55, () => [0, 0, 0.9]);
-  k.add(box(0.22, 0.1, 0.34, -0.22, 0.9, -0.72), 1.8, () => [0, 0, -1.2]);
-  k.add(box(0.12, 0.08, 0.22, 0.26, 1.14, -0.92), 1.8, () => [0, 0, 1.4]);
-  for (const side of [-1, 1]) {
-    k.leg([side * 0.2, 0.8, 0.25], [side * 0.62, 1.12, -0.05], [side * 0.5, 0.02, 0.55], 0.09, side > 0 ? Math.PI : 0, 0.75);
-    k.leg([side * 0.18, 0.66, -0.35], [side * 0.55, 0.95, -0.75], [side * 0.45, 0.02, -0.4], 0.09, side > 0 ? 0 : Math.PI, 0.75);
-    k.bone([side * 0.18, 0.96, 0.62], [side * 0.34, 0.6, 1.12], 0.07, 0.005, 2, undefined, 4);
-  }
-  return k.build();
-}
-
-/** A squat armoured pillar on three feet, with a plate on each flank and a slit visor. */
-function sentinel() {
-  const k = createBuilder();
-  k.add(new THREE.CylinderGeometry(0.62, 0.85, 1.25, 6).translate(0, 1.15, 0), 0.7);
-  k.add(new THREE.CylinderGeometry(0.72, 0.6, 0.55, 6).translate(0, 2.12, 0), 1.05);
-  k.add(box(0.8, 0.2, 0.2, 0, 2.15, 0.65), 0.1);
-  k.add(new THREE.OctahedronGeometry(0.28, 0).translate(0, 1.25, 0.78), 2);
-  k.add(new THREE.CylinderGeometry(0.06, 0.06, 0.55, 4).translate(0, 2.65, -0.1), 0.6);
-  k.add(new THREE.TorusGeometry(0.34, 0.06, 4, 8).rotateX(Math.PI / 2).translate(0, 2.88, -0.1), 1.9);
-  for (const side of [-1, 1]) {
-    k.add(box(0.2, 1.5, 0.95, side * 1.08, 1.3, 0.12), 1.3);
-    k.add(box(0.08, 1.2, 0.12, side * 1.2, 1.3, 0.4), 2);
-    k.bone([side * 0.55, 1.5, 0.05], [side * 1.05, 1.4, 0.1], 0.18, 0.14, 0.45);
-    k.leg([side * 0.5, 0.75, 0.2], [side * 0.9, 0.55, 0.5], [side * 0.85, 0.02, 0.65], 0.25, side > 0 ? Math.PI : 0, 0.55);
-  }
-  k.leg([0, 0.75, -0.45], [0, 0.55, -0.95], [0, 0.02, -1], 0.25, Math.PI / 2, 0.55);
-  return k.build();
-}
-
-/** The rogue core: a faceted heart caged in two rings, hung above trailing cables. */
-function core() {
-  const k = createBuilder();
-  k.add(new THREE.IcosahedronGeometry(0.98, 0).translate(0, 1.6, 0), 0.8);
-  k.add(new THREE.OctahedronGeometry(0.42, 0).translate(0, 1.55, 0.88), 2);
-  k.add(new THREE.TorusGeometry(1.38, 0.09, 4, 20).rotateX(Math.PI / 2).translate(0, 1.55, 0), 1.7);
-  k.add(new THREE.TorusGeometry(1.25, 0.08, 4, 18).rotateZ(0.5).translate(0, 1.6, -0.15), 0.4);
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-    const x = Math.cos(a);
-    const z = Math.sin(a);
-    k.add(box(0.34, 0.34, 0.34, x * 1.4, 1.55, z * 1.4), 1.2);
-    k.leg([x * 0.55, 0.95, z * 0.55], [x * 1.3, 0.75, z * 1.3], [x * 1.15, 0.03, z * 1.15], 0.16, i * 1.6, 0.5);
-    k.bone([x * 0.5, 2.3, z * 0.5], [x * 1.05, 3, z * 1.05], 0.14, 0.01, 1.5, undefined, 4);
-  }
-  return k.build();
-}
 
 /** One of the ten nodes of a field: even ones lie on a row (along X), odd ones on a column. */
 function drawGrid(art, s) {
@@ -248,7 +175,7 @@ export default {
     'neon-circuit-glitch': glitch,
     'neon-circuit-sentinel': sentinel,
   },
-  boss: { geometry: core, size: 2.7 },
+  boss: { geometry: core, size: 2.7, crown: false, eyes: false },
   hazard: { color: CYAN, draw: drawGrid },
   effects,
   create,

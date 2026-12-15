@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=76dae3f';
-import { ABILITIES } from '../combat/abilities.js?v=76dae3f';
-import { bendScene } from '../horizonBend.js?v=76dae3f';
-import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=76dae3f';
-import { createWetSteps } from './wetSteps.js?v=76dae3f';
-import { levelView } from '../levels/views.js?v=76dae3f';
+import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=f47e5cd';
+import { ABILITIES } from '../combat/abilities.js?v=f47e5cd';
+import { bendScene } from '../horizonBend.js?v=f47e5cd';
+import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=f47e5cd';
+import { createWetSteps } from './wetSteps.js?v=f47e5cd';
+import { levelView } from '../levels/views.js?v=f47e5cd';
 
 const GLOW = 0x5ee6ff;
 const HURT = new THREE.Color(0xff1030);

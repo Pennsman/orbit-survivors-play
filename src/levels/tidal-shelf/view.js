@@ -1,109 +1,12 @@
 // Tidal Shelf looks: reef creatures, the leviathan, geysers, the travelling wave and the whirlpool.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../../core/config.js?v=76dae3f';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=76dae3f';
-import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
-import level, { WAVE, BLOAT } from './level.js?v=76dae3f';
-import { createWater } from './water.js?v=76dae3f';
+import { VIEW_RADIUS } from '../../core/config.js?v=f47e5cd';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=f47e5cd';
+import level, { WAVE, BLOAT } from './level.js?v=f47e5cd';
+import { createWater } from './water.js?v=f47e5cd';
+import { crab, skimmer, bloat, leviathan } from './creatures.js?v=f47e5cd';
 
 const ball = (r, detail = 0) => new THREE.IcosahedronGeometry(r, detail);
-
-/** A wide flat crab: domed carapace, two heavy pincers held forward, legs splayed to the sides. */
-function crab() {
-  const k = createBuilder();
-  k.add(ball(0.6, 1).scale(1.35, 0.55, 0.9).translate(0, 0.66, -0.05), 1);
-  k.add(ball(0.4).scale(1.2, 0.5, 0.8).translate(0, 0.9, -0.15), 1.35);
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
-      const z = 0.22 - i * 0.34;
-      k.leg([side * 0.6, 0.6, z], [side * 1.15, 0.9, z - i * 0.1], [side * 1.35, 0.02, z - i * 0.22],
-        0.09, i * 2.1 + (side > 0 ? Math.PI : 0));
-    }
-    // Arm, claw and the two halves of the pincer.
-    k.bone([side * 0.55, 0.62, 0.3], [side * 0.95, 0.75, 0.72], 0.13, 0.12, 0.8);
-    const sway = () => [0, 0, side * 0.18];
-    k.add(ball(0.3).scale(0.85, 0.75, 1.15).translate(side * 0.92, 0.76, 0.92), 1.25, sway);
-    k.bone([side * 1.04, 0.8, 1.08], [side * 0.78, 0.86, 1.55], 0.14, 0.01, 1.7, sway);
-    k.bone([side * 0.76, 0.68, 1.08], [side * 0.62, 0.64, 1.42], 0.09, 0.01, 1.5, sway);
-    // Eye stalks.
-    k.bone([side * 0.17, 0.75, 0.42], [side * 0.2, 0.96, 0.6], 0.06, 0.05, 0.7);
-  }
-  return k.build();
-}
-
-/** A slim fish held clear of the ground, with broad skimming fins and a forked tail. */
-function skimmer() {
-  const k = createBuilder();
-  const wag = (p) => [0, 0, Math.max(0, -p.z) * 0.55];
-  k.add(ball(0.36, 1).scale(0.75, 0.85, 1.9).translate(0, 0.95, 0.12), 1, wag);
-  k.bone([0, 0.95, -0.35], [0, 0.95, -0.95], 0.2, 0.05, 0.85, wag);
-  for (const up of [-1, 1]) k.bone([0, 0.95, -0.88], [0, 0.95 + up * 0.48, -1.5], 0.12, 0.005, 1.5, wag);
-  k.bone([0, 1.18, 0.2], [0, 1.62, -0.4], 0.14, 0.005, 1.4, wag);
-  k.bone([0, 0.93, 0.74], [0, 0.88, 1.05], 0.13, 0.02, 0.7);
-  for (const side of [-1, 1]) {
-    // Wing fins flap: the tips are weighted like legs.
-    const flap = (p) => [Math.min(1, Math.max(0, Math.abs(p.x) - 0.2) * 0.85), side > 0 ? 0 : 0.4, 0];
-    k.add(new THREE.ConeGeometry(0.34, 1.3, 4, 3).scale(1, 1, 0.16).rotateX(Math.PI / 2)
-      .rotateY(side * 2.05).translate(side * 0.72, 0.92, -0.08), 1.35, flap);
-  }
-  return k.build();
-}
-
-/** A bulbous water sack on stubby feet, with a puckered spout. */
-function bloat() {
-  const k = createBuilder();
-  k.add(ball(1.15, 1).scale(1.05, 1, 1.05).translate(0, 1.55, -0.1), 1, () => [0, 0, 0.05]);
-  k.bone([0, 1.4, 0.8], [0, 1.4, 1.62], 0.45, 0.26, 0.75);
-  k.add(new THREE.TorusGeometry(0.3, 0.12, 4, 8).translate(0, 1.4, 1.62), 1.6);
-  k.add(new THREE.CircleGeometry(0.24, 8).translate(0, 1.4, 1.64), 0.1);
-  for (const [x, y, z, r] of [[0, 2.7, -0.2, 0.34], [-0.7, 2.35, -0.55, 0.28], [0.72, 2.3, -0.4, 0.26], [0.1, 2.05, -1.1, 0.32],
-    [-1.12, 1.55, -0.15, 0.24], [1.12, 1.5, -0.5, 0.24]]) {
-    k.add(ball(r).translate(x, y, z), 1.55, () => [0, 0, 0.1]);
-  }
-  for (const side of [-1, 1]) {
-    k.bone([side * 0.38, 1.75, 0.75], [side * 0.42, 1.95, 0.9], 0.16, 0.12, 0.6);
-    for (const [z, phase] of [[0.55, 0], [-0.65, Math.PI]]) {
-      k.leg([side * 0.7, 0.8, z], [side * 1.15, 0.55, z], [side * 1.1, 0.02, z + 0.2], 0.24,
-        phase + (side > 0 ? Math.PI : 0), 0.6);
-    }
-  }
-  return k.build();
-}
-
-/** The leviathan: a reared head with gaping jaws on a coiling, finned body. */
-function leviathan() {
-  const k = createBuilder();
-  const coil = (p) => [0, 0, Math.min(1.2, Math.max(0, -p.z) * 0.45)];
-  // Head: the glowing eyes the game adds sit at about (0.42, 1.78, 1.05).
-  k.add(ball(0.72, 1).scale(1.05, 0.7, 1.05).translate(0, 1.72, 0.45), 1);
-  k.add(ball(0.5, 1).scale(1.1, 0.35, 1.35).translate(0, 1.02, 0.8), 0.8);
-  k.add(new THREE.SphereGeometry(0.42, 8, 5).scale(1, 0.55, 0.9).translate(0, 1.32, 0.72), 0.1);
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const z = 0.75 + i * 0.2;
-      const x = side * (0.46 - i * 0.08);
-      k.bone([x, 1.52, z], [x, 1.22, z + 0.04], 0.07, 0.005, 2.2);
-      k.bone([x, 1.1, z + 0.1], [x, 1.38, z + 0.12], 0.06, 0.005, 2.2);
-    }
-    // Frills and feelers.
-    k.bone([side * 0.6, 1.8, 0.2], [side * 1.55, 2.35, -0.35], 0.2, 0.005, 1.45, () => [0, 0, 0.2]);
-    k.bone([side * 0.6, 1.55, 0.15], [side * 1.7, 1.55, -0.45], 0.18, 0.005, 1.3, () => [0, 0, 0.25]);
-    k.bone([side * 0.3, 0.98, 1.3], [side * 0.8, 0.45, 1.75], 0.07, 0.005, 1.6, () => [0, 0, 0.4]);
-    // Flippers.
-    k.leg([side * 0.55, 0.85, -0.15], [side * 1.35, 0.55, 0.1], [side * 1.75, 0.05, 0.55], 0.26, side > 0 ? Math.PI : 0, 0.7);
-  }
-  // Neck and tail, sweeping back in an S.
-  const spine = [[0, 1.5, 0.1], [0.05, 0.85, -0.45], [0.45, 0.6, -1.0], [0.25, 0.5, -1.6], [-0.4, 0.45, -2.0], [-0.55, 0.4, -2.55]];
-  const girth = [0.58, 0.6, 0.48, 0.36, 0.24, 0.08];
-  for (let i = 0; i < spine.length - 1; i++) {
-    k.bone(spine[i], spine[i + 1], girth[i], girth[i + 1], i % 2 ? 0.75 : 0.95, coil);
-    const [x, y, z] = spine[i + 1];
-    k.bone([x, y + girth[i + 1] * 0.7, z], [x, y + girth[i + 1] + 0.65, z - 0.25], 0.14, 0.005, 1.6, coil);
-  }
-  for (const side of [-1, 1]) k.bone([-0.55, 0.4, -2.5], [-0.55 + side * 0.6, 0.75, -3.0], 0.16, 0.005, 1.4, coil);
-  return k.build();
-}
-
 const FOAM = 0xd8fbff;
 const SEA = 0x2f9fd0;
 const DEEP = 0x14608c;
@@ -321,7 +224,7 @@ export default {
     'tidal-shelf-skimmer': skimmer,
     'tidal-shelf-bloat': bloat,
   },
-  boss: { geometry: leviathan, size: 2.8 },
+  boss: { geometry: leviathan, size: 2.8, crown: false, eyes: false },
   hazard: { color: 0x58d8f0, draw: drawGeyser },
   effects,
   create,

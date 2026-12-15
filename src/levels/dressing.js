@@ -1,8 +1,8 @@
 // Small helpers shared by the planets that dress their ground with props (Brood Hollow, Neon Circuit, Wreck
 // Yard). Pure apart from the optional screen overlay: no three. Props live in MAP coordinates.
-import { CELL_SIZE } from '../core/config.js?v=76dae3f';
-import { TILE, tileAtCell } from '../core/map.js?v=76dae3f';
-import { hash2 } from '../world/noise.js?v=76dae3f';
+import { CELL_SIZE } from '../core/config.js?v=f47e5cd';
+import { TILE, tileAtCell } from '../core/map.js?v=f47e5cd';
+import { hash2 } from '../world/noise.js?v=f47e5cd';
 
 export { TILE, hash2 };
 export const TAU = Math.PI * 2;

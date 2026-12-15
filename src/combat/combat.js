@@ -1,7 +1,7 @@
 // Glue between the pure simulation, its instanced rendering and the level-up modal.
-import { createSim } from './sim.js?v=76dae3f';
-import { createView } from './view.js?v=76dae3f';
-import { createLevelUpModal } from './levelUpModal.js?v=76dae3f';
+import { createSim } from './sim.js?v=f47e5cd';
+import { createView } from './view.js?v=f47e5cd';
+import { createLevelUpModal } from './levelUpModal.js?v=f47e5cd';
 
 export function createCombat(game) {
   const view = createView(game);

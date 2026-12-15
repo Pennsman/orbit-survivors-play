@@ -4,27 +4,27 @@
 import * as THREE from 'three';
 import {
   DOCK_ID, getStation, repairedNodes, nodeLevel, nextCost, freeCrew, nodeStatus, hasCapstone, capstoneCost,
-} from './station.js?v=76dae3f';
+} from './station.js?v=f47e5cd';
 import {
   SHIP_ID, LOUNGE_ID, CORRIDOR_HALF, interiorLayout, walkableArea, walk, roomAt,
-} from './interior.js?v=76dae3f';
-import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS, strideRate } from '../player/characters.js?v=76dae3f';
-import { createPad } from '../world/models.js?v=76dae3f';
-import { createRng } from '../core/rng.js?v=76dae3f';
-import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=76dae3f';
-import { setSurfaceDetail } from '../fx/surface.js?v=76dae3f';
+} from './interior.js?v=f47e5cd';
+import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS, strideRate } from '../player/characters.js?v=f47e5cd';
+import { createPad } from '../world/models.js?v=f47e5cd';
+import { createRng } from '../core/rng.js?v=f47e5cd';
+import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=f47e5cd';
+import { setSurfaceDetail } from '../fx/surface.js?v=f47e5cd';
 import {
   consoleBank, weaponRack, missileRack, tankTower, medBed, cryoPod, crates, fabricator, reactorColumn, plant,
   pedestal, holoTable, wallScreen, vent, pylon,
-} from './interiorProps.js?v=76dae3f';
+} from './interiorProps.js?v=f47e5cd';
 import {
   EDGES, edgeOf, leaveBox, spansBetween, wallRun, doorFrame, corridor, cornerPylons, floorRim, floorPlates,
   hullEdges, wreckRoom, dockHub, shipBay,
-} from './interiorRooms.js?v=76dae3f';
-import { crewGeometry } from './interiorCrew.js?v=76dae3f';
-import { createSpace } from './interiorSpace.js?v=76dae3f';
-import { drawTableGame, pickTableGame } from './tableGames.js?v=76dae3f';
-import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=76dae3f';
+} from './interiorRooms.js?v=f47e5cd';
+import { crewGeometry } from './interiorCrew.js?v=f47e5cd';
+import { createSpace } from './interiorSpace.js?v=f47e5cd';
+import { drawTableGame, pickTableGame } from './tableGames.js?v=f47e5cd';
+import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=f47e5cd';
 
 const SPEED = 11.55;
 const CAMERA = new THREE.Vector3(0, 25, 17);

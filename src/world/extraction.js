@@ -2,7 +2,7 @@
 // of the beam onto it. Leaving: stand on the pad for HOLD seconds while the portal powers up, then rays of
 // light stretch space and the player upward and they flash out of existence, arriving at the station.
 import * as THREE from 'three';
-import { PAD_RADIUS } from '../core/config.js?v=76dae3f';
+import { PAD_RADIUS } from '../core/config.js?v=f47e5cd';
 
 export const HOLD = 3;          // seconds on the pad before the portal takes you
 const LAUNCH = 1.25;            // the stretch upward

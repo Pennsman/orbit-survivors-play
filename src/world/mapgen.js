@@ -4,10 +4,10 @@
 // Beyond the contract, a map also has:
 //   deck:    Uint8Array, 1 where walkable ground bridges a river (drawn as a crossing)
 //   regions: [{x, z, tone}] region centres, used to tint the ground
-import { CELL_SIZE, MAP_CELLS, HAZARD_RADIUS } from '../core/config.js?v=76dae3f';
-import { TILE, createEmptyMap, cellCenterX, cellCenterZ } from '../core/map.js?v=76dae3f';
-import { createRng } from '../core/rng.js?v=76dae3f';
-import { valueNoise } from './noise.js?v=76dae3f';
+import { CELL_SIZE, MAP_CELLS, HAZARD_RADIUS } from '../core/config.js?v=f47e5cd';
+import { TILE, createEmptyMap, cellCenterX, cellCenterZ } from '../core/map.js?v=f47e5cd';
+import { createRng } from '../core/rng.js?v=f47e5cd';
+import { valueNoise } from './noise.js?v=f47e5cd';
 
 const { GROUND, MOUNTAIN, RAVINE, RIVER, WALL } = TILE;
 

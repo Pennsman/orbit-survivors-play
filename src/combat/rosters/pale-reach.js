@@ -13,7 +13,7 @@ export const ROLL = Object.freeze({
 
 const delver = {
   id: 'pale-reach-walker', name: 'Dust Delver',
-  color: 0xc9586e, eye: { x: 0.22, y: 0.82, z: 0.74, size: 0.11 },
+  color: 0xd94766, eye: { x: 0.22, y: 0.82, z: 0.74, size: 0.11 },
   update(e, api, dt, move) {
     const bound = Math.sin(e.age * LOPE.rate + e.uid * 2.4);
     // The surges average out to the ordinary walking speed.
@@ -27,7 +27,7 @@ const delver = {
 /** mode 0 scrabbles, 1 crouches, 2 is in the air along (aimX, aimZ), whose length is the leap's pace. */
 const flea = {
   id: 'pale-reach-runner', name: 'Crater Flea',
-  color: 0xd2b49c, eye: { x: 0.17, y: 0.9, z: 0.86, size: 0.1 },
+  color: 0xe8a23c, eye: { x: 0.17, y: 0.9, z: 0.86, size: 0.1 },
   init(e, api) {
     e.clock = 0.4 + api.rng() * 0.8;
   },
@@ -75,7 +75,7 @@ const flea = {
 /** mode 0 trudges, 1 curls up, 2 rolls along (aimX, aimZ), 3 is winded. */
 const roller = {
   id: 'pale-reach-brute', name: 'Crater Roller',
-  color: 0x9468bc, eye: { x: 0.26, y: 1, z: 1.76, size: 0.14 },
+  color: 0x8d55d6, eye: { x: 0.26, y: 1, z: 1.76, size: 0.14 },
   init(e, api) {
     e.clock = 1.5 + api.rng() * 2.5;
   },

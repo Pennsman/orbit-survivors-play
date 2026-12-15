@@ -1,18 +1,20 @@
 // Draws the simulation with instanced meshes.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../core/config.js?v=76dae3f';
-import { CAPS, WALKER, RUNNER, BRUTE, CARRIER, TOWER, SCATTER, RANK } from './balance.js?v=76dae3f';
-import { createEffects, missileHeight } from './effectsView.js?v=76dae3f';
-import { createInstancer } from './instancer.js?v=76dae3f';
-import { createHazardView } from './hazardView.js?v=76dae3f';
-import { createBossView } from './bossView.js?v=76dae3f';
-import { createSignatureView } from './signatureView.js?v=76dae3f';
-import { createExpansionView } from './expansionView.js?v=76dae3f';
-import { SPECIAL_MODELS } from './specialModels.js?v=76dae3f';
-import { ROSTER_MODELS } from './rosters/views.js?v=76dae3f';
-import { crawler, skitterer, maw, carrier, creatureMaterial } from './creatures.js?v=76dae3f';
-import { ENEMY_TYPES } from './balance.js?v=76dae3f';
-import { levelView } from '../levels/views.js?v=76dae3f';
+import { VIEW_RADIUS } from '../core/config.js?v=f47e5cd';
+import { CAPS, WALKER, RUNNER, BRUTE, CARRIER, TOWER, SCATTER, RANK } from './balance.js?v=f47e5cd';
+import { createEffects, missileHeight } from './effectsView.js?v=f47e5cd';
+import { createInstancer } from './instancer.js?v=f47e5cd';
+import { createHazardView } from './hazardView.js?v=f47e5cd';
+import { createBossView } from './bossView.js?v=f47e5cd';
+import { createSignatureView } from './signatureView.js?v=f47e5cd';
+import { createExpansionView } from './expansionView.js?v=f47e5cd';
+import { SPECIAL_MODELS } from './specialModels.js?v=f47e5cd';
+import { ROSTER_MODELS } from './rosters/views.js?v=f47e5cd';
+import { crawler, skitterer, maw, creatureMaterial } from './creatures.js?v=f47e5cd';
+import { moonJelly } from './rosters/pale-reach.view.js?v=f47e5cd';
+import { ENEMY_TYPES } from './balance.js?v=f47e5cd';
+import { paintedMaterial } from './painted.js?v=f47e5cd';
+import { levelView } from '../levels/views.js?v=f47e5cd';
 
 const WHITE = new THREE.Color(0xffffff);
 const ICE = new THREE.Color(0x8fe8ff);
@@ -32,7 +34,7 @@ const GEM_TIERS = [
 
 export function createView(game) {
   const kit = createInstancer(game);
-  const { instanced, place, commit, lambert, glow } = kit;
+  const { instanced, place, pose, commit, lambert, glow } = kit;
   const effects = createEffects(game, kit);
   const hazards = createHazardView(game, kit);
   const boss = createBossView(game, kit);
@@ -42,22 +44,46 @@ export function createView(game) {
   let time = 0;
   let dust = 0;
 
-  const BASE_MODELS = [crawler, skitterer, maw, carrier];
+  const BASE_MODELS = [crawler, skitterer, maw, moonJelly];
   // One instanced mesh per kind of enemy, made when it is first seen.
   const enemyMeshes = new Map();
+  function bodyMesh(geometry) {
+    const attribute = (size) => {
+      const made = new THREE.InstancedBufferAttribute(new Float32Array(CAPS.enemies * size), size);
+      return made.setUsage(THREE.DynamicDrawUsage);
+    };
+    geometry.setAttribute('aPhase', attribute(1));
+    if (!geometry.userData.painted) return instanced(geometry, creatureMaterial(), CAPS.enemies);
+    geometry.setAttribute('aSpin', attribute(1));
+    geometry.setAttribute('aTint', attribute(4));
+    geometry.setAttribute('aRank', attribute(1));
+    return instanced(geometry, paintedMaterial(), CAPS.enemies);
+  }
   function meshFor(type) {
+    const def = ENEMY_TYPES[type];
     let mesh = enemyMeshes.get(type);
     if (!mesh) {
-      const def = ENEMY_TYPES[type];
       const own = SPECIAL_MODELS[def.id] ?? ROSTER_MODELS[def.id] ?? levelView(game.planet.id)?.enemies?.[def.id];
       const geometry = own ? own() : BASE_MODELS[def.slot ?? type]();
-      const phase = new THREE.InstancedBufferAttribute(new Float32Array(CAPS.enemies), 1);
-      phase.setUsage(THREE.DynamicDrawUsage);
-      geometry.setAttribute('aPhase', phase);
-      mesh = instanced(geometry, creatureMaterial(), CAPS.enemies);
+      mesh = bodyMesh(geometry);
       enemyMeshes.set(type, mesh);
+      // A second stance with a shape of its own (curled up to roll, say).
+      if (geometry.userData.alt) {
+        geometry.userData.alt.userData.painted = true;
+        mesh.userData.alt = bodyMesh(geometry.userData.alt);
+        enemyMeshes.set(`${type}:alt`, mesh.userData.alt);
+      }
     }
     return mesh;
+  }
+
+  // Status colours over a painted body, premultiplied: later effects cover earlier ones.
+  const tint = { r: 0, g: 0, b: 0, a: 0 };
+  function wash(paint, amount) {
+    tint.r = tint.r * (1 - amount) + paint.r * amount;
+    tint.g = tint.g * (1 - amount) + paint.g * amount;
+    tint.b = tint.b * (1 - amount) + paint.b * amount;
+    tint.a = tint.a * (1 - amount) + amount;
   }
   // Two glowing eyes show which way a creature faces.
   const eyes = instanced(new THREE.IcosahedronGeometry(1, 0), glow(), CAPS.enemies * 2);
@@ -67,9 +93,18 @@ export function createView(game) {
     { x: 0.36, y: 1.85, z: 0.98, size: 0.17 },
     { x: 0.16, y: 1.12, z: 1, size: 0.11 },
   ];
+  // Soft contact shadows: dark in the middle, fading out, so creatures sit on the ground.
+  const blob = new Uint8Array(64 * 64 * 4);
+  for (let i = 0; i < 64 * 64; i++) {
+    const d = Math.hypot((i % 64) - 31.5, Math.floor(i / 64) - 31.5) / 31.5;
+    blob.set([255, 255, 255, Math.round(255 * Math.min(1, Math.max(0, (1 - d) * 1.8)))], i * 4);
+  }
+  const blobMap = new THREE.DataTexture(blob, 64, 64);
+  blobMap.magFilter = blobMap.minFilter = THREE.LinearFilter;
+  blobMap.needsUpdate = true;
   const shadows = instanced(
-    new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2),
-    glow({ color: 0x000000, transparent: true, opacity: 0.38, depthWrite: false }), CAPS.enemies,
+    new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2),
+    glow({ color: 0x000000, map: blobMap, transparent: true, opacity: 0.6, depthWrite: false }), CAPS.enemies,
   );
   const iceBlocks = instanced(new THREE.OctahedronGeometry(1.15).translate(0, 0.9, 0), glow({ transparent: true, opacity: 0.4, depthWrite: false }), 80);
 
@@ -105,10 +140,12 @@ export function createView(game) {
   }
 
   const counts = new Map();
+  const alts = new Map();
   const limit = VIEW_RADIUS * VIEW_RADIUS;
 
   function drawEnemies(pool, px, pz) {
     counts.clear();
+    alts.clear();
     let eyeCount = 0;
     let iceCount = 0;
     let shadowCount = 0;
@@ -120,46 +157,78 @@ export function createView(game) {
       const def = ENEMY_TYPES[e.type];
       const mesh = meshFor(e.type);
       const n = counts.get(e.type) ?? 0;
-      counts.set(e.type, n + 1);
       const yaw = Math.atan2(e.faceX, e.faceZ);
       // Newcomers claw their way up out of the ground.
       const grown = Math.min(1, e.age / 0.4);
       const size = (0.3 + 0.7 * grown) * (e.scale ?? 1);
       const hop = Math.abs(Math.sin(e.phase * 0.8)) * 0.14 - (1 - grown) * 0.5;
       const squash = e.flash > 0 ? e.flash * 1.8 : 0;
-      place(mesh, n, x, hop, z, yaw, size * (1 + squash), size * (1 - squash), size * (1 + squash));
-      mesh.geometry.attributes.aPhase.array[n] = e.phase;
-      color.copy(hideFor(e.type));
-      if (e.tag !== null) color.offsetHSL(0, 0.1, -0.08);
-      if (e.rank) {
-        color.lerp(RANKED, 0.6);
-        // A ranked walker glows green while it regrows.
-        if (e.rankKind === 0 && e.rankT >= RANK.regrowAfter && e.hp < e.maxHp) color.lerp(REGROW, 0.35 + Math.sin(time * 8 + i) * 0.15);
-      }
-      if (e.dotTime > 0) color.lerp(SINGED, 0.35 + Math.sin(time * 20 + i) * 0.25);
-      if (e.guarded > 0) color.lerp(ICE, 0.45);
-      if (e.haste > 0) color.lerp(GOLD, 0.45);
-      if (e.slow > 0) color.lerp(ICE, 0.7);
-      if (e.flash > 0) color.lerp(WHITE, Math.min(1, e.flash * 10));
-      mesh.setColorAt(n, color);
+      const stance = mesh.geometry.userData.pose?.(e);
+      const body = stance?.alt ? mesh.userData.alt : mesh;
+      const slot = stance?.alt ? alts.get(e.type) ?? 0 : n;
+      if (stance?.alt) alts.set(e.type, slot + 1);
+      else counts.set(e.type, n + 1);
+      const low = stance?.squash ?? 0;
+      pose(body, slot, x, hop + (stance?.y ?? 0) * size, z, yaw, stance?.pitch ?? 0,
+        size * (1 + squash + low * 0.4), size * (1 - squash - low), size * (1 + squash + low * 0.4));
+      body.geometry.attributes.aPhase.array[slot] = e.phase;
+      if (body.geometry.attributes.aSpin) body.geometry.attributes.aSpin.array[slot] = e.spin ?? 0;
       place(shadows, shadowCount++, x, 0.09, z, 0, e.radius * 1.25 * size);
 
-      const eye = def.eye ?? EYE[def.slot ?? e.type];
-      color.copy(e.slow > 0 ? ICE : e.rank ? RANKED_EYE : e.tag !== null ? GOLD : WHITE).multiplyScalar(1.7);
-      for (const side of [-1, 1]) {
-        const ex = e.faceX * eye.z + e.faceZ * eye.x * side;
-        const ez = e.faceZ * eye.z - e.faceX * eye.x * side;
-        place(eyes, eyeCount, x + ex * size, hop + eye.y * size, z + ez * size, yaw, eye.size * size);
-        eyes.setColorAt(eyeCount++, color);
+      if (body.geometry.userData.painted) {
+        tint.r = tint.g = tint.b = tint.a = 0;
+        if (e.tag !== null) wash(GOLD, 0.08);
+        if (e.rank) {
+          if (e.rankKind === 0 && e.rankT >= RANK.regrowAfter && e.hp < e.maxHp) wash(REGROW, 0.35 + Math.sin(time * 8 + i) * 0.15);
+        }
+        if (e.dotTime > 0) wash(SINGED, 0.35 + Math.sin(time * 20 + i) * 0.25);
+        if (e.guarded > 0) wash(ICE, 0.45);
+        if (e.haste > 0) wash(GOLD, 0.4);
+        if (e.slow > 0) wash(ICE, 0.6);
+        if (e.flash > 0) wash(WHITE, Math.min(0.9, e.flash * 9));
+        body.setColorAt(slot, WHITE);
+        body.geometry.attributes.aTint.array.set([tint.r, tint.g, tint.b, tint.a], slot * 4);
+        body.geometry.attributes.aRank.array[slot] = e.rank ? 1 : 0;
+      } else {
+        color.copy(hideFor(e.type));
+        if (e.tag !== null) color.offsetHSL(0, 0.1, -0.08);
+        if (e.rank) {
+          color.lerp(RANKED, 0.6);
+          // A ranked walker glows green while it regrows.
+          if (e.rankKind === 0 && e.rankT >= RANK.regrowAfter && e.hp < e.maxHp) color.lerp(REGROW, 0.35 + Math.sin(time * 8 + i) * 0.15);
+        }
+        if (e.dotTime > 0) color.lerp(SINGED, 0.35 + Math.sin(time * 20 + i) * 0.25);
+        if (e.guarded > 0) color.lerp(ICE, 0.45);
+        if (e.haste > 0) color.lerp(GOLD, 0.45);
+        if (e.slow > 0) color.lerp(ICE, 0.7);
+        if (e.flash > 0) color.lerp(WHITE, Math.min(1, e.flash * 10));
+        body.setColorAt(slot, color);
+
+        // Plain bodies get two glowing eyes; painted ones have their own.
+        const eye = def.eye ?? EYE[def.slot ?? e.type];
+        color.copy(e.slow > 0 ? ICE : e.rank ? RANKED_EYE : e.tag !== null ? GOLD : WHITE).multiplyScalar(1.7);
+        for (const side of [-1, 1]) {
+          const ex = e.faceX * eye.z + e.faceZ * eye.x * side;
+          const ez = e.faceZ * eye.z - e.faceX * eye.x * side;
+          place(eyes, eyeCount, x + ex * size, hop + eye.y * size, z + ez * size, yaw, eye.size * size);
+          eyes.setColorAt(eyeCount++, color);
+        }
       }
       if (e.frozen > 0 && iceCount < 80) {
         place(iceBlocks, iceCount, x, 0, z, e.phase, e.radius * 1.1);
         iceBlocks.setColorAt(iceCount++, ICE);
       }
     }
-    for (const [type, mesh] of enemyMeshes) {
-      commit(mesh, counts.get(type) ?? 0);
-      mesh.geometry.attributes.aPhase.needsUpdate = true;
+    // Only this planet's meshes are drawn; the rest are emptied.
+    for (const mesh of enemyMeshes.values()) mesh.userData.used = 0;
+    for (const [type, used] of counts) if (used) meshFor(type).userData.used = used;
+    for (const [type, used] of alts) meshFor(type).userData.alt.userData.used = used;
+    for (const mesh of enemyMeshes.values()) {
+      commit(mesh, mesh.userData.used);
+      const { aPhase, aTint, aRank, aSpin } = mesh.geometry.attributes;
+      aPhase.needsUpdate = true;
+      if (aSpin) aSpin.needsUpdate = true;
+      if (aTint) aTint.needsUpdate = aRank.needsUpdate = true;
     }
     commit(eyes, eyeCount);
     commit(shadows, shadowCount);

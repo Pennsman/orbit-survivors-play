@@ -1,14 +1,14 @@
 // Rock gardens with bare ground between them, landmarks to walk towards, and the soft shadows under
 // whatever stands on the ground. Placement is pure and fixed by the planet seed. Five draw calls.
 import * as THREE from 'three';
-import { CELL_SIZE } from '../core/config.js?v=76dae3f';
-import { hash2, valueNoise } from './noise.js?v=76dae3f';
-import { createInstancer } from '../combat/instancer.js?v=76dae3f';
-import { createField, mesher, solid, ramp } from '../levels/classic/propKit.js?v=76dae3f';
-import { openGround, keepOut } from '../levels/classic/placement.js?v=76dae3f';
-import { rigidBend, standingProp } from '../horizonBend.js?v=76dae3f';
-import { themeFor } from './theme.js?v=76dae3f';
-import { solidify } from './solids.js?v=76dae3f';
+import { CELL_SIZE } from '../core/config.js?v=f47e5cd';
+import { hash2, valueNoise } from './noise.js?v=f47e5cd';
+import { createInstancer } from '../combat/instancer.js?v=f47e5cd';
+import { createField, mesher, solid, ramp } from '../levels/classic/propKit.js?v=f47e5cd';
+import { openGround, keepOut } from '../levels/classic/placement.js?v=f47e5cd';
+import { rigidBend, standingProp } from '../horizonBend.js?v=f47e5cd';
+import { themeFor } from './theme.js?v=f47e5cd';
+import { solidify } from './solids.js?v=f47e5cd';
 
 const TAU = Math.PI * 2;
 const BUILT = ['industrial', 'neon-circuit', 'wreck-yard'];

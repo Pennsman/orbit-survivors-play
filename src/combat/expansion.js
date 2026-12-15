@@ -1,12 +1,12 @@
 // The expansion weapons and drones (catalog.js), weapon statuses, evolutions that need their own things in
 // the world, and drone health. Pure: no three, no DOM. Drawn by expansionView.js through `paint`.
-import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=76dae3f';
-import { lineOfSight, blocksShots } from '../core/map.js?v=76dae3f';
-import { ATTACK_COOLDOWN } from './balance.js?v=76dae3f';
-import { WEAPONS } from './weapons.js?v=76dae3f';
-import { createPool, sweptHit } from './math.js?v=76dae3f';
-import { RING } from './kinds.js?v=76dae3f';
-import { DRONE_IDS, DRONE_RESPAWN } from './catalog.js?v=76dae3f';
+import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=f47e5cd';
+import { lineOfSight, blocksShots } from '../core/map.js?v=f47e5cd';
+import { ATTACK_COOLDOWN } from './balance.js?v=f47e5cd';
+import { WEAPONS } from './weapons.js?v=f47e5cd';
+import { createPool, sweptHit } from './math.js?v=f47e5cd';
+import { RING } from './kinds.js?v=f47e5cd';
+import { DRONE_IDS, DRONE_RESPAWN } from './catalog.js?v=f47e5cd';
 
 const TAU = Math.PI * 2;
 const TICK = 0.25;           // ground zones hurt this often
@@ -766,11 +766,25 @@ export function createExpansion(ctx, kit) {
         S2.angle += dt * s.spin;
         if (evo(id) === 1 && Math.floor(before / TAU) !== Math.floor(S2.angle / TAU)) S2.stop = 1.5;
       }
+      // Each moon is pulled toward its orbit slot by a soft spring, so it trails and swings
+      // back slowly when you move toward or away from it.
+      S2.moons ??= [];
       S2.pos = [];
       for (let k = 0; k < s.count; k++) {
         const a = S2.angle + (k / s.count) * TAU;
-        const mx = x + Math.cos(a) * s.radius;
-        const mz = z + Math.sin(a) * s.radius;
+        const tx = x + Math.cos(a) * s.radius;
+        const tz = z + Math.sin(a) * s.radius;
+        const m = (S2.moons[k] ??= { x: tx, z: tz, vx: 0, vz: 0 });
+        const step = Math.min(dt, 0.05);
+        m.vx += (tx - m.x) * 20 * step;
+        m.vz += (tz - m.z) * 20 * step;
+        const drag = Math.exp(-4.5 * step);
+        m.vx *= drag;
+        m.vz *= drag;
+        m.x += m.vx * step;
+        m.z += m.vz * step;
+        const mx = m.x;
+        const mz = m.z;
         S2.pos.push({ x: mx, z: mz });
         if (area(mx, mz, s.size, damage, { push: 10, key: 'eclipse', wait }) > 0) heard();
         if (S2.stop > 0) area(mx, mz, 4, 0, { push: 0, hitStructures: false, each: (e) => slow(e, 0.5, 0.3), key: null });

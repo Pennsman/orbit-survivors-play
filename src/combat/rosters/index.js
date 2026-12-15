@@ -1,10 +1,10 @@
 // The first four planets' own walkers, runners and brutes (planets under src/levels bring theirs). Pure.
-import { PLANETS } from '../../core/planets.js?v=76dae3f';
-import { registerEnemy, WALKER, RUNNER, BRUTE } from '../balance.js?v=76dae3f';
-import paleReach from './pale-reach.js?v=76dae3f';
-import cinderMaw from './cinder-maw.js?v=76dae3f';
-import glassHollow from './glass-hollow.js?v=76dae3f';
-import ironWorks from './iron-works.js?v=76dae3f';
+import { PLANETS } from '../../core/planets.js?v=f47e5cd';
+import { registerEnemy, WALKER, RUNNER, BRUTE } from '../balance.js?v=f47e5cd';
+import paleReach from './pale-reach.js?v=f47e5cd';
+import cinderMaw from './cinder-maw.js?v=f47e5cd';
+import glassHollow from './glass-hollow.js?v=f47e5cd';
+import ironWorks from './iron-works.js?v=f47e5cd';
 
 const ROSTERS = {
   'pale-reach': paleReach,

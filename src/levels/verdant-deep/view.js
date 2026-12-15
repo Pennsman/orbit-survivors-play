@@ -1,126 +1,11 @@
 // Verdant Deep's looks: jungle creatures, spore blooms, vines and mossy ground.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=76dae3f';
-import { createFlora } from './flora.js?v=76dae3f';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=f47e5cd';
+import { createFlora } from './flora.js?v=f47e5cd';
+import { budling, stalker, pod, queen } from './creatures.js?v=f47e5cd';
 
 const TAU = Math.PI * 2;
-
-// ---- Creatures. ----
-
-/** A round flower bud hopping on three root toes, its petals half open. */
-function budlingGeometry() {
-  const k = createBuilder();
-  k.add(new THREE.IcosahedronGeometry(0.46, 1).scale(1, 1.05, 1).translate(0, 0.62, 0), 1);
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * TAU;
-    const x = Math.cos(a);
-    const z = Math.sin(a);
-    k.bone([x * 0.26, 0.94, z * 0.26], [x * 0.5, 1.4, z * 0.5], 0.17, 0.01, i % 2 ? 1.45 : 1.2, () => [0, 0, 0.5], 4);
-  }
-  k.add(new THREE.OctahedronGeometry(0.16, 0).translate(0, 1.2, 0), 2);
-  k.add(new THREE.SphereGeometry(0.25, 6, 4).scale(1, 0.45, 0.5).translate(0, 0.46, 0.4), 0.15);
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * TAU + Math.PI / 2 + Math.PI;
-    const x = Math.cos(a);
-    const z = Math.sin(a);
-    k.leg([x * 0.22, 0.38, z * 0.22], [x * 0.6, 0.42, z * 0.6], [x * 0.66, 0.02, z * 0.66], 0.1, i * 2.1, 0.45);
-  }
-  return k.build();
-}
-
-/** A tall mantis of thorn and leaf: stilt legs, a raised neck and two hooked scythes. */
-function stalkerGeometry() {
-  const k = createBuilder();
-  k.add(new THREE.OctahedronGeometry(0.34, 1).scale(0.75, 0.65, 1.9).translate(0, 0.98, -0.35), 0.85);
-  // Leaf blades fanned over the back.
-  for (const side of [-1, 0, 1]) {
-    k.bone([side * 0.1, 1.12, -0.25], [side * 0.62, 1.38 - Math.abs(side) * 0.15, -1.45], 0.17, 0.005, 1.25,
-      () => [0, 0, 0.35], 3);
-  }
-  k.bone([0, 1.0, 0.15], [0, 1.4, 0.7], 0.15, 0.11, 0.9);
-  k.add(new THREE.OctahedronGeometry(0.28, 0).scale(1.15, 0.75, 1.25).translate(0, 1.4, 0.82), 1.15);
-  for (const side of [-1, 1]) {
-    k.bone([side * 0.14, 1.52, 0.72], [side * 0.42, 1.98, 0.4], 0.05, 0.005, 1.7, () => [0, 0, side * 0.4], 3);
-    // Scythes: folded elbow forward, blade hooking down.
-    k.bone([side * 0.2, 1.05, 0.35], [side * 0.58, 1.5, 0.75], 0.11, 0.08, 0.7);
-    k.bone([side * 0.58, 1.5, 0.75], [side * 0.34, 0.5, 1.4], 0.12, 0.005, 1.8, () => [0, 0, side * 0.15], 4);
-    for (let i = 0; i < 2; i++) {
-      const z = 0.05 - i * 0.75;
-      k.leg([side * 0.18, 0.95, z], [side * 0.72, 1.38, z - 0.2], [side * 0.88, 0.02, z + (i ? -0.35 : 0.25)],
-        0.08, i * Math.PI + (side > 0 ? Math.PI : 0), 0.6);
-    }
-  }
-  return k.build();
-}
-
-/** A swollen seed pod, ribbed and warted, dragging itself on thick roots. */
-function podGeometry() {
-  const k = createBuilder();
-  k.add(new THREE.IcosahedronGeometry(1.08, 1).scale(1, 1.12, 1).translate(0, 1.38, 0), 0.85);
-  // Seams from base to tip.
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU + 0.5;
-    const x = Math.cos(a);
-    const z = Math.sin(a);
-    k.bone([x * 0.95, 0.75, z * 0.95], [x * 1.12, 1.55, z * 1.12], 0.1, 0.13, 0.5, undefined, 3);
-    k.bone([x * 1.12, 1.55, z * 1.12], [x * 0.22, 2.7, z * 0.22], 0.13, 0.02, 0.5, undefined, 3);
-  }
-  // Glowing spore blisters.
-  for (const [x, y, z, r] of [[0.7, 2.05, 0.45, 0.26], [-0.75, 1.75, 0.35, 0.32], [0.15, 2.2, -0.75, 0.34], [-0.55, 1.1, -0.8, 0.24]]) {
-    k.add(new THREE.IcosahedronGeometry(r, 0).translate(x, y, z), 1.9, () => [0, 0, 0.15]);
-  }
-  k.bone([0, 2.45, 0], [0.12, 3.15, -0.18], 0.2, 0.02, 1.3, () => [0, 0, 0.5]);
-  k.add(new THREE.SphereGeometry(0.5, 8, 5).scale(1, 0.35, 0.45).translate(0, 0.76, 0.94), 0.15);
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * TAU + Math.PI / 2 + 0.63;
-    const x = Math.cos(a);
-    const z = Math.sin(a);
-    k.leg([x * 0.65, 0.72, z * 0.65], [x * 1.3, 0.7, z * 1.3], [x * 1.5, 0.02, z * 1.5], 0.27, i * 1.25, 0.55);
-  }
-  return k.build();
-}
-
-/** The Thornmaw Queen: a great toothed flower head on a stem, spread on a skirt of roots. */
-function queenGeometry() {
-  const k = createBuilder();
-  k.bone([0, 0.25, -0.35], [0, 1.25, -0.15], 0.62, 0.38, 0.55, undefined, 7);
-  // Two jaw shells gaping towards +Z, with a dark gullet between them.
-  const shell = () => new THREE.SphereGeometry(1, 10, 4, 0, TAU, 0, Math.PI / 2);
-  k.add(shell().scale(1, 0.72, 1.05).rotateX(-0.28).translate(0, 1.67, 0.05), 1.05);
-  k.add(shell().scale(0.96, 0.58, 1.05).rotateX(Math.PI + 0.3).translate(0, 1.35, 0.05), 0.85);
-  k.add(new THREE.IcosahedronGeometry(0.72, 1).scale(1.05, 0.5, 0.9).translate(0, 1.5, -0.05), 0.12);
-  for (let i = 0; i < 9; i++) {
-    const a = (i - 4) * 0.3;
-    const x = Math.sin(a) * 0.95;
-    const z = Math.cos(a) * 1.0 + 0.05;
-    const long = i % 2 ? 0.24 : 0.36;
-    k.bone([x, 1.9 - Math.abs(a) * 0.12, z], [x * 1.03, 1.9 - long - Math.abs(a) * 0.12, z * 1.07], 0.08, 0.005, 2.3, undefined, 3);
-    k.bone([x * 0.95, 1.1 + Math.abs(a) * 0.1, z * 0.96], [x, 1.1 + long + Math.abs(a) * 0.1, z * 1.02], 0.08, 0.005, 2.3, undefined, 3);
-  }
-  k.add(new THREE.OctahedronGeometry(0.2, 0).scale(0.8, 0.35, 2.2).translate(0, 1.36, 0.95), 1.9, () => [0, 0, 0.35]);
-  // A ruff of broad petals behind the head.
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 7) * Math.PI * 1.5 - Math.PI * 0.25;
-    const x = Math.cos(a);
-    const y = Math.sin(a);
-    k.bone([x * 0.55, 1.6 + y * 0.45, -0.5], [x * 1.75, 1.6 + y * 1.3, -0.85], 0.4, 0.01, i % 2 ? 1.6 : 1.3,
-      () => [0, 0, 0.18], 4);
-  }
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU + 0.52;
-    const x = Math.cos(a);
-    const z = Math.sin(a);
-    k.leg([x * 0.4, 0.65, z * 0.4 - 0.25], [x * 1.15, 0.72, z * 1.1 - 0.2], [x * 1.65, 0.02, z * 1.5], 0.23, i * 1.05, 0.5);
-  }
-  for (const side of [-1, 1]) {
-    // Whipping tendrils.
-    k.bone([side * 0.45, 1.0, -0.3], [side * 1.55, 1.55, 0.25], 0.16, 0.1, 0.65, () => [0, 0, side * 0.4]);
-    k.bone([side * 1.55, 1.55, 0.25], [side * 1.75, 0.8, 1.15], 0.1, 0.01, 1.5, () => [0, 0, side * 0.9]);
-  }
-  return k.build();
-}
 
 // ---- Roots that burst out where the queen aims. Effects mark the spots; `create` draws them. ----
 
@@ -395,11 +280,11 @@ function paintLiquid(scatter, css, river, { disc }) {
 
 export default {
   enemies: {
-    'verdant-deep-budling': budlingGeometry,
-    'verdant-deep-stalker': stalkerGeometry,
-    'verdant-deep-pod': podGeometry,
+    'verdant-deep-budling': budling,
+    'verdant-deep-stalker': stalker,
+    'verdant-deep-pod': pod,
   },
-  boss: { geometry: queenGeometry, size: 2.7 },
+  boss: { geometry: queen, size: 2.7, crown: false, eyes: false },
   hazard: { color: 0xb8e04a, draw: drawBloom },
   effects,
   create,

@@ -3,13 +3,14 @@
 // lamps, chasing lights along the conveyor edges and hazard-painted floor plates, under an orange smog glow.
 // Instanced, placed from the map and the planet seed, drawn near the player and bent by the horizon like the rest. 7 draw calls (one is the sky), about 14k triangles in view.
 import * as THREE from 'three';
-import { TILE, BELT_DIRS, cellCenterX, cellCenterZ } from '../../core/map.js?v=76dae3f';
-import { themeFor } from '../../world/theme.js?v=76dae3f';
-import { bendUniforms, standingProp } from '../../horizonBend.js?v=76dae3f';
-import { createTerrainBuilder } from '../../world/terrainGeometry.js?v=76dae3f';
-import { createScatter, standHeight, heightRules, behindCamera } from './scatter.js?v=76dae3f';
-import { skyRing, writeYaw, writeColor, flagUpdate } from './glassIronKit.js?v=76dae3f';
-import { stackGeometry, pipeGeometry, cogGeometry, craneGeometry, puffGeometry } from './ironProps.js?v=76dae3f';
+import { TILE, BELT_DIRS, cellCenterX, cellCenterZ } from '../../core/map.js?v=f47e5cd';
+import { themeFor } from '../../world/theme.js?v=f47e5cd';
+import { bendUniforms, standingProp } from '../../horizonBend.js?v=f47e5cd';
+import { createTerrainBuilder } from '../../world/terrainGeometry.js?v=f47e5cd';
+import { createScatter, standHeight, heightRules, behindCamera } from './scatter.js?v=f47e5cd';
+import { skyRing, writeYaw, writeColor, flagUpdate } from './glassIronKit.js?v=f47e5cd';
+import { stackGeometry, pipeGeometry, cogGeometry, craneGeometry, puffGeometry } from './ironProps.js?v=f47e5cd';
+import { foundryOverlord } from './bosses.js?v=f47e5cd';
 
 const { WALL, RAVINE } = TILE;
 const STACKS = 12;
@@ -400,4 +401,4 @@ function create(game, kit) {
   };
 }
 
-export default { create, paintGround };
+export default { boss: { geometry: foundryOverlord, size: 2.7, crown: false, eyes: false }, create, paintGround };

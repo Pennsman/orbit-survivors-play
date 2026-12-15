@@ -38,8 +38,12 @@ const saw = {
   eye: { x: 0.14, y: 0.98, z: 0.42, size: 0.1 },
   init(e, api) {
     e.clock = 0.5 + api.rng() * SAW.spread;
+    e.spin = api.rng() * 6.28;
   },
   update(e, api, dt, move) {
+    // The blade idles slowly, then whirls up through the wind-up and stays fast through the lunge.
+    const wind = e.mode === 1 ? Math.max(0, Math.min(1, 1 - e.clock / SAW.windup)) : e.mode === 2 ? 1 : 0;
+    e.spin = ((e.spin ?? 0) + dt * (1.5 + 38 * wind * wind)) % 6.2832;
     if (move.stop === 0) { // drawn off by a decoy
       e.mode = 0;
       e.scale = 1;

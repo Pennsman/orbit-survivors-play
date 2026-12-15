@@ -1,7 +1,7 @@
 // Bottom-right map with fog of war. Terrain is painted once per newly explored cell into an
 // offscreen canvas; the visible canvas only blits that and draws a few markers. Tap to enlarge.
-import { CELL_SIZE } from '../core/config.js?v=76dae3f';
-import { TILE, BELT_DIRS, tileAtCell } from '../core/map.js?v=76dae3f';
+import { CELL_SIZE } from '../core/config.js?v=f47e5cd';
+import { TILE, BELT_DIRS, tileAtCell } from '../core/map.js?v=f47e5cd';
 
 const PIXELS = 4;          // offscreen pixels per cell
 const SMALL_CELLS = 56;    // width of the zoomed-in small view

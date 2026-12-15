@@ -1,18 +1,18 @@
 // The combat simulation: ties enemies, weapons, structures, pickups and the player together.
 // Pure: no three, no DOM.
-import { PLAYER_RADIUS, MAX_WEAPONS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=76dae3f';
-import { isWalkable } from '../core/map.js?v=76dae3f';
-import * as B from './balance.js?v=76dae3f';
-import { createPool, stepPickup } from './math.js?v=76dae3f';
-import { createEnemies } from './enemies.js?v=76dae3f';
-import { createArsenal } from './arsenal.js?v=76dae3f';
-import { createStructureList, createStructureAI } from './structures.js?v=76dae3f';
-import { createHazards } from './hazards.js?v=76dae3f';
-import { createAbilities } from './abilities.js?v=76dae3f';
-import { createLevelApi } from './levelApi.js?v=76dae3f';
-import { equipStartWeapons } from './weapons.js?v=76dae3f';
-import { syncWeaponBarrier, queueEvolutions } from './upgrades.js?v=76dae3f';
-import { xpFactor } from '../player/traits.js?v=76dae3f';
+import { PLAYER_RADIUS, MAX_WEAPONS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=f47e5cd';
+import { isWalkable } from '../core/map.js?v=f47e5cd';
+import * as B from './balance.js?v=f47e5cd';
+import { createPool, stepPickup } from './math.js?v=f47e5cd';
+import { createEnemies } from './enemies.js?v=f47e5cd';
+import { createArsenal } from './arsenal.js?v=f47e5cd';
+import { createStructureList, createStructureAI } from './structures.js?v=f47e5cd';
+import { createHazards } from './hazards.js?v=f47e5cd';
+import { createAbilities } from './abilities.js?v=f47e5cd';
+import { createLevelApi } from './levelApi.js?v=f47e5cd';
+import { equipStartWeapons } from './weapons.js?v=f47e5cd';
+import { syncWeaponBarrier, queueEvolutions } from './upgrades.js?v=f47e5cd';
+import { xpFactor } from '../player/traits.js?v=f47e5cd';
 
 export function createSim(game, { rng = Math.random, onFx = () => {}, structures = createStructureList(game) } = {}) {
   // `flight` > 0 while a thrown pickup is in the air: from (fromX, fromZ) to (toX, toZ).
@@ -298,7 +298,11 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
       onFx('credit', player.x, player.z, null);
       credits.remove(i);
     }
-    if (money) game.save.addCredits(Math.round(money * stats.creditGain));
+    if (money) {
+      const gained = Math.round(money * stats.creditGain);
+      game.save.addCredits(gained);
+      game.run.earned = (game.run.earned ?? 0) + gained; // the level bonus is paid on this at the ship
+    }
     for (let i = air.count - 1; i >= 0; i--) {
       const sac = air.items[i];
       // Air sacs drift in from a little further than other pickups.

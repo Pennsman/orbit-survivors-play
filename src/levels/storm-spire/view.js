@@ -1,114 +1,13 @@
 // Storm Spire looks: creatures, the roc, lightning, and painted stone.
 import * as THREE from 'three';
-import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
-import { globalFields, strikeAt } from '../../combat/hazards.js?v=76dae3f';
-import { THUNDER, TEMPEST, LIGHTNING } from './level.js?v=76dae3f';
-import { createRain } from './rain.js?v=76dae3f';
+import { globalFields, strikeAt } from '../../combat/hazards.js?v=f47e5cd';
+import { THUNDER, TEMPEST, LIGHTNING } from './level.js?v=f47e5cd';
+import { createRain } from './rain.js?v=f47e5cd';
+import { wisp, hound, thunderhead, roc } from './creatures.js?v=f47e5cd';
 
 const BOLT = 0x9fd8ff;
 const CORE = 0xeaf6ff;
 const VIOLET = 0x9a7aff;
-
-const still = () => [0, 0, 0];
-
-/** A drifting spark: a faceted core, two jagged wings and a trailing streamer. */
-function wisp() {
-  const k = createBuilder();
-  k.add(new THREE.IcosahedronGeometry(0.42, 1).scale(0.95, 1, 1.05).translate(0, 1.45, 0.12), 1.2);
-  k.add(new THREE.OctahedronGeometry(0.2).scale(0.7, 2.2, 0.7).translate(0, 2.05, 0.05), 1.6);
-  for (const side of [-1, 1]) {
-    const flap = (p) => [Math.min(1, Math.abs(p.x) / 1.2) * 0.7, side > 0 ? 0 : 0.3, 0];
-    k.bone([side * 0.3, 1.5, 0.05], [side * 0.95, 1.95, -0.15], 0.14, 0.07, 0.8, flap, 4);
-    k.bone([side * 0.95, 1.95, -0.15], [side * 1.45, 1.35, -0.55], 0.09, 0.005, 1.5, flap, 4);
-    k.bone([side * 0.65, 1.75, -0.08], [side * 0.9, 1.1, -0.35], 0.08, 0.005, 1, flap, 4);
-  }
-  const points = [[0, 1.3, -0.25], [0.18, 1.05, -0.6], [-0.15, 0.9, -0.95], [0.12, 0.65, -1.35]];
-  for (let i = 0; i < points.length - 1; i++) {
-    k.bone(points[i], points[i + 1], 0.16 - i * 0.045, 0.115 - i * 0.045, 0.9 - i * 0.12,
-      () => [0, 0, 0.5 + i * 0.5], 4);
-  }
-  return k.build();
-}
-
-/** A lean hound bristling with static: wedge head, upright quills and a zigzag tail. */
-function hound() {
-  const k = createBuilder();
-  k.add(new THREE.BoxGeometry(0.55, 0.48, 1.25).translate(0, 0.78, 0), 0.9);
-  k.add(new THREE.OctahedronGeometry(0.45).scale(0.85, 0.75, 1.15).translate(0, 0.95, 0.85), 1.05);
-  k.bone([0, 0.85, 1.15], [0, 0.72, 1.55], 0.17, 0.04, 0.7, still, 4);
-  for (const side of [-1, 1]) {
-    k.bone([side * 0.2, 1.15, 0.75], [side * 0.45, 1.7, 0.5], 0.12, 0.005, 1.5, still, 4);
-    for (const [z, phase] of [[0.5, 0], [-0.5, Math.PI]]) {
-      k.leg([side * 0.28, 0.7, z], [side * 0.5, 0.42, z - 0.28], [side * 0.5, 0.02, z + 0.06],
-        0.13, phase + (side > 0 ? Math.PI : 0));
-    }
-  }
-  for (let i = 0; i < 5; i++) {
-    const z = 0.4 - i * 0.24;
-    const side = i % 2 ? 1 : -1;
-    k.bone([side * 0.08, 0.98, z], [side * 0.3, 1.65 - i * 0.07, z - 0.3], 0.13, 0.005, 1.7,
-      () => [0, 0, 0.15], 4);
-  }
-  const tail = [[0, 0.85, -0.6], [0, 1.25, -0.9], [0, 1, -1.15], [0, 1.5, -1.55]];
-  for (let i = 0; i < tail.length - 1; i++) {
-    k.bone(tail[i], tail[i + 1], 0.1 - i * 0.025, 0.075 - i * 0.025, 1.4, () => [0, 0, 0.4 + i * 0.4], 4);
-  }
-  return k.build();
-}
-
-/** A walking storm cell: a squat armoured trunk between two tall conductor rods. */
-function brute() {
-  const k = createBuilder();
-  k.add(new THREE.CylinderGeometry(0.95, 0.7, 1.15, 7).translate(0, 1.15, 0), 0.8);
-  k.add(new THREE.IcosahedronGeometry(0.58, 1).scale(1, 0.85, 0.9).translate(0, 1.85, 0.35), 1);
-  k.add(new THREE.TorusGeometry(0.98, 0.12, 4, 12).rotateX(Math.PI / 2).translate(0, 1.55, 0), 1.6);
-  k.add(new THREE.BoxGeometry(0.55, 0.22, 0.3).translate(0, 1.5, 0.82), 0.2);
-  for (const side of [-1, 1]) {
-    k.bone([side * 0.8, 1.6, -0.2], [side * 1.15, 3.05, -0.35], 0.18, 0.09, 0.55, still);
-    k.add(new THREE.IcosahedronGeometry(0.3, 0).translate(side * 1.15, 3.2, -0.35), 2);
-    k.add(new THREE.TorusGeometry(0.26, 0.06, 4, 8).rotateX(Math.PI / 2).translate(side * 1.01, 2.5, -0.28), 1.4);
-    k.leg([side * 0.9, 1.35, 0.15], [side * 1.55, 0.95, 0.45], [side * 1.4, 0.1, 0.75],
-      0.34, side > 0 ? Math.PI : 0, 0.65);
-    k.leg([side * 0.45, 0.75, -0.35], [side * 0.7, 0.45, -0.6], [side * 0.7, 0.02, -0.35],
-      0.3, side > 0 ? 0 : Math.PI, 0.5);
-  }
-  return k.build();
-}
-
-/** The tempest roc: broad swept wings, a hooked beak and a fan of tail blades. */
-function roc() {
-  const k = createBuilder();
-  k.add(new THREE.IcosahedronGeometry(0.75, 1).scale(0.85, 0.95, 1.2).translate(0, 1.15, -0.15), 0.85);
-  k.add(new THREE.IcosahedronGeometry(0.48, 1).scale(1.05, 0.95, 0.95).translate(0, 1.75, 0.74), 1.05);
-  k.bone([0, 1.4, 0.3], [0, 1.7, 0.65], 0.4, 0.32, 0.9, still);
-  k.bone([0, 1.68, 1], [0, 1.55, 1.5], 0.22, 0.09, 1.8, still);
-  k.bone([0, 1.57, 1.46], [0, 1.25, 1.55], 0.09, 0.005, 1.8, still, 4);
-  for (let i = -1; i <= 1; i++) {
-    k.bone([i * 0.18, 2.05, 0.5], [i * 0.5, 2.55 - Math.abs(i) * 0.15, -0.05], 0.11, 0.005, 1.6, still, 4);
-  }
-  for (const side of [-1, 1]) {
-    const flap = (p) => [Math.min(1, Math.max(0, Math.abs(p.x) - 0.5) / 1.8), 0, 0];
-    k.bone([side * 0.5, 1.45, 0.1], [side * 1.45, 2.15, -0.05], 0.28, 0.18, 0.75, flap);
-    k.bone([side * 1.45, 2.15, -0.05], [side * 2.45, 1.75, -0.55], 0.18, 0.03, 0.9, flap);
-    // Long flight feathers hang from the wing, longest at the tip.
-    for (let i = 0; i < 5; i++) {
-      const t = i / 4;
-      const x = side * (0.75 + t * 1.55);
-      const y = 1.7 + Math.sin(t * 2.4 + 0.4) * 0.38;
-      k.bone([x, y, -0.15 - t * 0.35], [x + side * (0.15 + t * 0.45), y - 0.7 - t * 0.15, -0.85 - t * 0.45],
-        0.17, 0.005, i % 2 ? 1.35 : 0.6, flap, 4);
-    }
-    k.leg([side * 0.35, 0.85, 0], [side * 0.6, 0.5, 0.25], [side * 0.55, 0.08, 0.3], 0.19, side > 0 ? Math.PI : 0, 0.7);
-    for (let claw = -1; claw <= 1; claw++) {
-      k.bone([side * 0.55, 0.12, 0.3], [side * 0.55 + claw * 0.22, 0.03, 0.72], 0.08, 0.005, 1.7, still, 4);
-    }
-  }
-  for (let i = -2; i <= 2; i++) {
-    k.bone([i * 0.12, 1.1, -0.9], [i * 0.45, 0.9 + Math.abs(i) * 0.08, -2.05 + Math.abs(i) * 0.18], 0.17, 0.005,
-      i % 2 ? 1.3 : 0.7, () => [0, 0, 0.6], 4);
-  }
-  return k.build();
-}
 
 const hazard = {
   color: 0xb48cff,
@@ -424,9 +323,9 @@ export default {
   enemies: {
     'storm-spire-wisp': wisp,
     'storm-spire-hound': hound,
-    'storm-spire-thunder': brute,
+    'storm-spire-thunder': thunderhead,
   },
-  boss: { geometry: roc, size: 2.8 },
+  boss: { geometry: roc, size: 2.8, crown: false, eyes: false },
   hazard,
   effects,
   create,

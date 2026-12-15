@@ -1,6 +1,6 @@
 // Explosions, smoke and the stains left behind. Positions are in map space.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../core/config.js?v=76dae3f';
+import { VIEW_RADIUS } from '../core/config.js?v=f47e5cd';
 
 const CAPS = { flashes: 120, smoke: 260, stains: 140, shocks: 48 };
 

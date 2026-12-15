@@ -1,8 +1,8 @@
 // Orbital station graphs, opening and upgrade rules, and stat modifiers. Pure.
 // A crew member (one per rescued prisoner) opens a node at level 1; credits upgrade it.
-import { planetById } from '../core/planets.js?v=76dae3f';
-import { ABILITIES, abilityRecharge } from '../combat/abilities.js?v=76dae3f';
-import { WEAPONS } from '../combat/weapons.js?v=76dae3f';
+import { planetById } from '../core/planets.js?v=f47e5cd';
+import { ABILITIES, abilityRecharge } from '../combat/abilities.js?v=f47e5cd';
+import { WEAPONS } from '../combat/weapons.js?v=f47e5cd';
 
 export const DOCK_ID = 'dock';
 export const ABILITY_ID = 'ability';   // the room that gives the planet's special ability
@@ -352,7 +352,10 @@ export function effectsAt({ add = {}, mul = {} }, level) {
   const result = { add: {}, mul: {} };
   if (level <= 0) return result;
   const tidy = (v) => Math.round(v * 1000) / 1000;
-  for (const [key, value] of Object.entries(add)) result.add[key] = key === 'projectiles' ? value : tidy(value * level);
+  // An extra projectile or a starting weapon is given once, not once per node level: otherwise a
+  // node's three levels would hand you a level-4 weapon before the run even starts.
+  const once = (key) => key === 'projectiles' || key.startsWith('start_');
+  for (const [key, value] of Object.entries(add)) result.add[key] = once(key) ? value : tidy(value * level);
   for (const [key, value] of Object.entries(mul)) result.mul[key] = tidy(1 + (value - 1) * level);
   return result;
 }

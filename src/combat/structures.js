@@ -1,12 +1,12 @@
 // Lairs and towers: state, spawning, tower attacks, destruction. Pure: no three, no DOM.
-import { STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=76dae3f';
-import { lineOfSight, blocksShots, isWalkable } from '../core/map.js?v=76dae3f';
-import * as B from './balance.js?v=76dae3f';
-import { RING, SHOT } from './arsenal.js?v=76dae3f';
-import { createPool, sweptHit } from './math.js?v=76dae3f';
-import { createBossAI, resetBoss } from './boss.js?v=76dae3f';
-import { LAIR_CREDITS, LAIR_COINS } from '../world/sites.js?v=76dae3f';
-import { PRISON, GUARDIAN, hasGuardian, hasMortar, hasBlades } from '../rescue/prisons.js?v=76dae3f';
+import { STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=f47e5cd';
+import { lineOfSight, blocksShots, isWalkable } from '../core/map.js?v=f47e5cd';
+import * as B from './balance.js?v=f47e5cd';
+import { RING, SHOT } from './arsenal.js?v=f47e5cd';
+import { createPool, sweptHit } from './math.js?v=f47e5cd';
+import { createBossAI, resetBoss } from './boss.js?v=f47e5cd';
+import { LAIR_CREDITS, LAIR_COINS } from '../world/sites.js?v=f47e5cd';
+import { PRISON, GUARDIAN, hasGuardian, hasMortar, hasBlades } from '../rescue/prisons.js?v=f47e5cd';
 
 /**
  * Structure records for the current map. The array and its objects keep their identity

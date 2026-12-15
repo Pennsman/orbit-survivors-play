@@ -1,17 +1,17 @@
 // The station: walked about in its own scene. Standing in a room offers to assign a prisoner there or to
 // upgrade it; the ship's bay launches the next run, travels and changes character.
-import { isBeaten } from '../rescue/prisoners.js?v=76dae3f';
-import { PLANETS } from '../core/planets.js?v=76dae3f';
+import { isBeaten } from '../rescue/prisoners.js?v=f47e5cd';
+import { PLANETS } from '../core/planets.js?v=f47e5cd';
 import {
   DOCK_ID, MAX_NODE_LEVEL, getStation, repairedNodes, nodeStatus, nodeLevel, nextCost, effectsAt, improveNode,
   stationProgress, describeEffects, weaponName, freeCrew,
   capstoneOf, capstoneCost, hasCapstone, buyCapstone, ownedCapstones, getCapstoneMods, shipReturnGold,
-} from './station.js?v=76dae3f';
-import { SHIP_ID, LOUNGE_ID } from './interior.js?v=76dae3f';
-import { createInteriorView } from './interiorView.js?v=76dae3f';
-import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=76dae3f';
-import { traitOf } from '../player/traits.js?v=76dae3f';
-import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=76dae3f';
+} from './station.js?v=f47e5cd';
+import { SHIP_ID, LOUNGE_ID } from './interior.js?v=f47e5cd';
+import { createInteriorView } from './interiorView.js?v=f47e5cd';
+import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=f47e5cd';
+import { traitOf } from '../player/traits.js?v=f47e5cd';
+import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=f47e5cd';
 
 // The View toolbar sits over the top-right corner, so the header keeps that corner empty.
 const CSS = `
@@ -356,13 +356,13 @@ export function createStationMenu(game, { joystick }) {
     game.resume('station');
   }
 
-  /** Reaching the ship ends the run and pays 1 + 2 + ... + the level reached. Not paid on death. */
+  /** Reaching the ship ends the run: the gold earned on it is multiplied by 1% per level reached. */
   function arrive() {
-    const { level } = game.run;
-    const gold = shipReturnGold(level);
-    game.save.addCredits(gold);
+    const { level, earned = 0 } = game.run;
+    const bonus = Math.round(earned * 0.01 * level);
+    if (bonus) game.save.addCredits(bonus);
     open();
-    game.events.emit('toast', { text: `Level ${level} reached: +${gold} cr` });
+    game.events.emit('toast', { text: `Level ${level} reached: +${level}% on ${earned} cr = +${bonus} cr` });
   }
 
   /** The only way off the station without travelling: the last run ended on reaching the ship. */

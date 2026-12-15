@@ -1,113 +1,16 @@
 // Looks for the Wreck Yard.
 import * as THREE from 'three';
-import { createSalvage } from './salvage.js?v=76dae3f';
-import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=76dae3f';
-import level, { WELL, MAGNET, PURGE } from './level.js?v=76dae3f';
+import { createSalvage } from './salvage.js?v=f47e5cd';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=f47e5cd';
+import level, { WELL, MAGNET, PURGE } from './level.js?v=f47e5cd';
+import { scrapbot, phantom, maghulk, dreadnought } from './creatures.js?v=f47e5cd';
 
 const [SCRAP, GHOST, HULK] = level.enemies.map((e) => e.id);
 const GREEN = 0x7dff4a;
 
-const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-
-/** A lopsided little robot of mismatched crates on four thin pistons. */
-function scrapbot() {
-  const k = createBuilder();
-  k.add(box(0.62, 0.36, 0.72, 0, 0.62, -0.05).rotateZ(0.08), 0.9);
-  k.add(box(0.46, 0.3, 0.34, 0.04, 0.84, 0.36), 1.15);
-  k.add(box(0.34, 0.24, 0.3, -0.14, 0.9, -0.3).rotateY(0.5), 0.6);
-  k.add(box(0.3, 0.07, 0.05, 0.04, 0.82, 0.56), 0.15);
-  k.bone([-0.15, 0.9, -0.25], [-0.3, 1.55, -0.55], 0.035, 0.02, 0.5, () => [0, 0, 0.5], 4);
-  k.add(new THREE.OctahedronGeometry(0.1, 0).translate(-0.3, 1.58, -0.55), 1.8, () => [0, 0, 0.5]);
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 2; i++) {
-      const z = 0.25 - i * 0.55;
-      k.leg([side * 0.28, 0.55, z], [side * 0.72, 0.9, z + (0.5 - i) * 0.4], [side * 0.8, 0.02, z + (0.5 - i) * 0.75],
-        0.08, i * Math.PI + (side > 0 ? Math.PI : 0), 0.5);
-    }
-  }
-  return k.build();
-}
-
-/** A tall hooded shroud with no legs, trailing ragged strips. */
-function phantom() {
-  const k = createBuilder();
-  const sway = (amount) => () => [0, 0, amount];
-  k.add(new THREE.ConeGeometry(0.52, 1.15, 7, 2, true).translate(0, 0.98, 0), 0.8, sway(0.25));
-  k.add(new THREE.IcosahedronGeometry(0.34, 1).scale(1, 1.1, 1).translate(0, 1.62, 0.05), 1.2, sway(0.12));
-  k.add(new THREE.SphereGeometry(0.23, 7, 5).scale(1, 1, 0.45).translate(0, 1.55, 0.31), 0.08, sway(0.12));
-  k.add(new THREE.ConeGeometry(0.2, 0.55, 5).rotateX(-0.9).translate(0, 1.93, -0.2), 1.05, sway(0.3));
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 + 0.3;
-    const x = Math.cos(a) * 0.4;
-    const z = Math.sin(a) * 0.4;
-    k.bone([x, 0.55, z], [x * 1.25, 0.05 + (i % 2) * 0.15, z * 1.25 - 0.35], 0.13, 0.005, 0.65, sway(0.9), 4);
-  }
-  for (const side of [-1, 1]) {
-    k.bone([side * 0.28, 1.3, 0.1], [side * 0.72, 1.05, 0.45], 0.1, 0.05, 0.9, sway(0.2), 4);
-    k.bone([side * 0.72, 1.05, 0.45], [side * 0.55, 0.7, 0.9], 0.05, 0.005, 1.5, sway(0.4), 4);
-  }
-  return k.build();
-}
-
-/** A squat reactor block on stumpy legs, carrying a great horseshoe magnet over its head. */
-function maghulk() {
-  const k = createBuilder();
-  k.add(box(1.7, 1.15, 1.35, 0, 1.3, -0.05), 0.9);
-  k.add(box(1.0, 0.55, 0.5, 0, 1.75, 0.7), 0.65);
-  k.add(box(0.8, 0.14, 0.08, 0, 1.75, 0.96), 0.12);
-  k.add(new THREE.IcosahedronGeometry(0.32, 0).translate(0, 1.05, 0.68), 1.9);
-  k.add(new THREE.TorusGeometry(0.85, 0.23, 5, 10, Math.PI).rotateZ(Math.PI).translate(0, 2.95, -0.15), 1.1);
-  for (const side of [-1, 1]) {
-    k.add(box(0.46, 0.45, 0.46, side * 0.85, 3.15, -0.15), 1.1);
-    k.add(box(0.48, 0.24, 0.48, side * 0.85, 3.49, -0.15), 1.9);
-    k.leg([side * 0.85, 1.4, 0.15], [side * 1.5, 1.05, 0.45], [side * 1.4, 0.14, 0.9],
-      0.3, side > 0 ? Math.PI : 0, 0.55);
-    k.add(box(0.46, 0.3, 0.5, side * 1.4, 0.2, 0.95), 0.75, () => [0.9, side > 0 ? Math.PI : 0, 0]);
-    k.leg([side * 0.55, 0.85, -0.45], [side * 0.9, 0.7, -0.7], [side * 0.85, 0.02, -0.55],
-      0.27, side > 0 ? 0 : Math.PI, 0.45);
-  }
-  return k.build();
-}
-
-/** A broken warship dragging itself about on torn struts; its bridge faces forward. */
-function dreadnought() {
-  const k = createBuilder();
-  const sway = (amount) => () => [0, 0, amount];
-  k.add(box(1.25, 0.65, 1.7, 0, 1.15, -0.15), 0.85);
-  k.add(new THREE.CylinderGeometry(0.02, 0.65, 0.85, 4, 1).rotateY(Math.PI / 4).rotateX(Math.PI / 2)
-    .scale(1.35, 0.72, 1).translate(0, 1.1, 1.08), 0.7);
-  k.add(box(0.95, 0.5, 0.6, 0, 1.72, 0.68), 1.05);
-  k.add(box(0.8, 0.14, 0.06, 0, 1.78, 0.99), 0.1);
-  k.add(box(0.5, 0.45, 0.45, -0.1, 2.15, 0.15).rotateZ(0.06), 0.7);
-  k.bone([-0.15, 2.3, 0.1], [-0.4, 2.85, -0.15], 0.05, 0.01, 0.5, sway(0.2), 4);
-  // The stern is torn away: bare ribs and a glowing core.
-  k.add(new THREE.IcosahedronGeometry(0.4, 1).translate(0, 1.2, -1.15), 2.1);
-  for (let i = 0; i < 4; i++) {
-    const z = -0.85 - i * 0.22;
-    for (const side of [-1, 1]) {
-      k.bone([side * 0.55, 0.9, z], [side * (0.75 - i * 0.07), 1.75 - i * 0.08, z - 0.12], 0.07, 0.03, 0.5, sway(0), 4);
-      k.bone([side * (0.75 - i * 0.07), 1.75 - i * 0.08, z - 0.12], [side * 0.18, 2.0 - i * 0.12, z - 0.2], 0.03, 0.005, 0.5, sway(0), 4);
-    }
-  }
-  for (const side of [-1, 1]) {
-    k.add(new THREE.CylinderGeometry(0.28, 0.34, 1.0, 7).rotateX(Math.PI / 2).translate(side * 1.0, 1.4, -0.55), 0.6);
-    k.add(new THREE.CircleGeometry(0.22, 7).rotateY(Math.PI).translate(side * 1.0, 1.4, -1.06), 2);
-    k.add(box(0.5, 0.12, 0.55, side * 0.75, 1.35, -0.35), 0.5);
-    k.add(box(0.28, 0.22, 0.4, side * 0.5, 1.58, -0.05), 0.55);
-    k.bone([side * 0.5, 1.62, 0.1], [side * 0.55, 1.68, 0.75], 0.07, 0.05, 0.4, sway(0), 4);
-    for (let i = 0; i < 2; i++) {
-      const z = 0.45 - i * 0.9;
-      k.leg([side * 0.6, 1.0, z], [side * 1.45, 1.25, z + 0.15], [side * 1.55, 0.03, z + 0.4 - i * 0.3],
-        0.17, i * Math.PI + (side > 0 ? Math.PI : 0), 0.5);
-    }
-  }
-  return k.build();
-}
-
 export default {
   enemies: { [SCRAP]: scrapbot, [GHOST]: phantom, [HULK]: maghulk },
-  boss: { geometry: dreadnought, size: 2.7 },
+  boss: { geometry: dreadnought, size: 2.7, crown: false, eyes: false },
   hazard: {
     color: GREEN,
     draw(art, s) {
