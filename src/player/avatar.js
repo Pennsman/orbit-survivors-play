@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=f796742';
-import { ABILITIES } from '../combat/abilities.js?v=f796742';
-import { bendScene } from '../horizonBend.js?v=f796742';
-import { buildCharacter, poseCharacter, loadCharacter } from './characters.js?v=f796742';
+import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=76dae3f';
+import { ABILITIES } from '../combat/abilities.js?v=76dae3f';
+import { bendScene } from '../horizonBend.js?v=76dae3f';
+import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=76dae3f';
+import { createWetSteps } from './wetSteps.js?v=76dae3f';
+import { levelView } from '../levels/views.js?v=76dae3f';
 
 const GLOW = 0x5ee6ff;
 const HURT = new THREE.Color(0xff1030);
@@ -93,8 +95,10 @@ export function createAvatar(game, combat) {
     return mesh;
   });
 
+  // On wet ground the boots leave prints and splashes instead of dust.
+  const wet = createWetSteps();
   const root = new THREE.Group();
-  root.add(...wards);
+  root.add(wet.group, ...wards);
   root.add(shadow, markers, pickupRing, beacon, ...puffs.map((p) => p.mesh));
   game.addBent(root);
 
@@ -138,6 +142,7 @@ export function createAvatar(game, combat) {
     heading = Math.atan2(game.player.dirX, game.player.dirZ);
     stride = step = run = bank = aim = aimAngle = recoil = hurt = fallen = 0;
     health = null;
+    wet.clear();
     for (const puff of puffs) {
       puff.life = 0;
       puff.mesh.visible = false;
@@ -179,10 +184,12 @@ export function createAvatar(game, combat) {
     if (player.alive) heading += turn * ease(14, dt);
     bank += (clamp(-turn * 0.5, -0.35, 0.35) * run - bank) * ease(10, dt);
 
-    // Stride length grows a little with speed, so faster legs never blur.
-    if (moving) stride += dt * (6 + stats.moveSpeed * 0.8);
+    if (moving) stride += dt * strideRate(stats.moveSpeed);
     const landed = Math.floor((stride + Math.PI / 2) / Math.PI);
-    if (moving && landed !== step) kickDust(player.x - player.dirX * 0.3, player.z - player.dirZ * 0.3, 0.7);
+    if (moving && landed !== step) {
+      if (levelView(game.planet.id)?.wetSteps) wet.step(player.x, player.z, heading, landed % 2 ? 1 : -1);
+      else kickDust(player.x - player.dirX * 0.3, player.z - player.dirZ * 0.3, 0.7);
+    }
     step = landed;
 
     const target = player.alive ? findTarget() : null;
@@ -282,6 +289,7 @@ export function createAvatar(game, combat) {
     beacon.position.y = 4.15 + Math.sin(time * 4) * 0.15 + bob * 0.4;
 
     for (const puff of puffs) puff.life = Math.max(0, puff.life - dt * 2.4);
+    wet.update(dt);
   }
 
   return {
@@ -301,6 +309,7 @@ export function createAvatar(game, combat) {
       rig.flash.getWorldPosition(muzzleSpot);
       Object.assign(game.muzzle, { x: muzzleSpot.x, y: muzzleSpot.y, z: muzzleSpot.z, ready: player.alive && rig.gun.visible });
 
+      wet.draw(player.x, player.z);
       for (const { mesh, x, z, life } of puffs) {
         mesh.visible = life > 0;
         if (!mesh.visible) continue;

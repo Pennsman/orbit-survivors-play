@@ -4,9 +4,10 @@
 // Every cell is split 2x2, so edges are at most 2 units long (the horizon bend only moves vertices).
 // Natural barriers get their shared lattice points nudged, which rounds off the grid staircase while
 // staying within about a unit of the collision cells. Walls stay exactly on the grid.
-import { CELL_SIZE } from '../core/config.js?v=f796742';
-import { TILE, tileAtCell } from '../core/map.js?v=f796742';
-import { hash2, valueNoise } from './noise.js?v=f796742';
+import { CELL_SIZE } from '../core/config.js?v=76dae3f';
+import { TILE, tileAtCell } from '../core/map.js?v=76dae3f';
+import { hash2, valueNoise } from './noise.js?v=76dae3f';
+import { patchShader } from './patches.js?v=76dae3f';
 
 export const CHUNK_CELLS = 12;
 export const MARGIN_CELLS = 24; // scenery drawn beyond the map edge
@@ -42,6 +43,7 @@ export function createTerrainBuilder(map, planet, theme) {
   const isDeck = (c, r) => c >= 0 && r >= 0 && c < map.cols && r < map.rows && map.deck?.[r * map.cols + c] === 1;
   const worldX = (i) => (i / 2 - map.cols / 2) * CELL_SIZE;
   const worldZ = (j) => (j / 2 - map.rows / 2) * CELL_SIZE;
+  const patch = patchShader(planet);
 
   const palette = {
     mountain: { foot: linear(theme.mountain.foot), mid: linear(theme.mountain.mid), top: linear(theme.mountain.top) },
@@ -155,7 +157,7 @@ export function createTerrainBuilder(map, planet, theme) {
       total += weight;
       for (let k = 0; k < 3; k++) out[k] += region.tint[k] * weight;
     }
-    const base = total ? scale(out, 1 / total) : [1, 1, 1];
+    const base = patch(x, z, total ? scale(out, 1 / total) : [1, 1, 1]);
     // Darkened ground at the foot of anything impassable.
     const shaded = touching(i, j).some(([c, r]) => tile(c, r) !== GROUND);
     return shaded ? scale(base, 0.55) : base;

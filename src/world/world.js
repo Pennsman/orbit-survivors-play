@@ -1,15 +1,17 @@
 // Draws the current planet (sky, terrain, pad, sites), loots caches, and keeps the minimap and its fog.
-import { PAD_RADIUS, REVEAL_RADIUS, TOWER_REVEAL_RADIUS, VIEW_RADIUS } from '../core/config.js?v=f796742';
-import { createRebuildPrompt } from './rebuildPrompt.js?v=f796742';
-import { createTerrain } from './terrain.js?v=f796742';
-import { createSky } from './sky.js?v=f796742';
-import { createPad, createSiteModel, disposeModel } from './models.js?v=f796742';
-import { createPointers } from './pointers.js?v=f796742';
-import { createMinimap } from './minimap.js?v=f796742';
-import { createFog } from './fog.js?v=f796742';
-import { themeFor } from './theme.js?v=f796742';
-import { HAZARDS, hazardKind } from '../combat/hazards.js?v=f796742';
-import { cacheReward, nearestPerType, LOOT_RADIUS, CACHE_COINS } from './sites.js?v=f796742';
+import { PAD_RADIUS, REVEAL_RADIUS, TOWER_REVEAL_RADIUS, VIEW_RADIUS } from '../core/config.js?v=76dae3f';
+import { createRebuildPrompt } from './rebuildPrompt.js?v=76dae3f';
+import { createTerrain } from './terrain.js?v=76dae3f';
+import { createSky } from './sky.js?v=76dae3f';
+import { createPad, createSiteModel, disposeModel } from './models.js?v=76dae3f';
+import { createPointers } from './pointers.js?v=76dae3f';
+import { createMinimap } from './minimap.js?v=76dae3f';
+import { createFog } from './fog.js?v=76dae3f';
+import { createFeatures } from './features.js?v=76dae3f';
+import { createSolids } from './solids.js?v=76dae3f';
+import { themeFor } from './theme.js?v=76dae3f';
+import { HAZARDS, hazardKind } from '../combat/hazards.js?v=76dae3f';
+import { cacheReward, nearestPerType, LOOT_RADIUS, CACHE_COINS } from './sites.js?v=76dae3f';
 
 const LABELS = { lair: 'Lair', tower: 'Tower', treasure: 'Cache' };
 const SIGNAL_RANGE = 180;  // a caged prisoner's distress call carries this far
@@ -24,6 +26,8 @@ const hex = (color) => `#${color.toString(16).padStart(6, '0')}`;
 
 export function createWorld(game, combat) {
   const sky = createSky(game);
+  const features = createFeatures(game);
+  const solids = createSolids(game, combat, (list) => features.shadows(list));
   const pointers = createPointers(game);
   const minimap = createMinimap(game);
   const prompt = createRebuildPrompt(game, combat);
@@ -259,6 +263,8 @@ export function createWorld(game, combat) {
 
       sky.update(dt);
       current.terrain.update(player, dt);
+      features.update(player);
+      solids.update(dt);
       draw(dt);
       prompt.update();
     },

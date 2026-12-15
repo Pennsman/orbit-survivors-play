@@ -1,6 +1,6 @@
 // Wreck Yard: a graveyard moon of crashed starships. Pure: no three, no DOM.
-import { HAZARD_RADIUS, PLAYER_RADIUS } from '../../core/config.js?v=f796742';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=f796742';
+import { HAZARD_RADIUS, PLAYER_RADIUS } from '../../core/config.js?v=76dae3f';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=76dae3f';
 
 /** The gravity well: thrown ahead, it drags enemies to one point, crushes them, then collapses. */
 export const WELL = Object.freeze({

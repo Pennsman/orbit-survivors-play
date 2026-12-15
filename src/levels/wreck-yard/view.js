@@ -1,9 +1,9 @@
 // Looks for the Wreck Yard.
 import * as THREE from 'three';
-import { createSalvage } from './salvage.js?v=f796742';
-import { createBuilder } from '../../combat/creatures.js?v=f796742';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=f796742';
-import level, { WELL, MAGNET, PURGE } from './level.js?v=f796742';
+import { createSalvage } from './salvage.js?v=76dae3f';
+import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=76dae3f';
+import level, { WELL, MAGNET, PURGE } from './level.js?v=76dae3f';
 
 const [SCRAP, GHOST, HULK] = level.enemies.map((e) => e.id);
 const GREEN = 0x7dff4a;
@@ -287,7 +287,7 @@ export default {
   paintGround(scatter, tone, { disc, crack }) {
     // Ash drifts, scorch marks and torn gouges.
     scatter(18, 34, (ctx, size) => disc(ctx, size, tone(-0.12, 0.5)));
-    scatter(26, 70, (ctx, size, r) => crack(ctx, size, r, [[6, tone(-0.16, 0.7)], [1.5, tone(0.14, 0.45)]]));
+    scatter(26, 70, (ctx, size, r) => crack(ctx, size, r, [[7, tone(-0.07, 0.22)], [3, tone(-0.08, 0.28)]]));
     // Rusted plates half buried in the regolith, with rivets.
     scatter(14, 26, (ctx, size, r) => {
       ctx.rotate(r() * Math.PI * 2);

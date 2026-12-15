@@ -1,39 +1,39 @@
 import * as THREE from 'three';
-import './levels/index.js?v=f796742'; // first: adds the extra planets before anything reads the list
-import { bendUniforms, bendScene } from './horizonBend.js?v=f796742';
-import { PAD_RADIUS, PLAYER_RADIUS, MAP_LAYOUT } from './core/config.js?v=f796742';
-import { PLANETS, planetById } from './core/planets.js?v=f796742';
-import { moveCircle, beltVector } from './core/map.js?v=f796742';
-import { createEvents } from './core/events.js?v=f796742';
-import { computeStats } from './core/stats.js?v=f796742';
-import { createJoystick } from './player/joystick.js?v=f796742';
-import { createCameraRig } from './player/cameraRig.js?v=f796742';
-import { createAvatar } from './player/avatar.js?v=f796742';
-import { createToolbar } from './ui/toolbar.js?v=f796742';
-import { createCombat } from './combat/combat.js?v=f796742';
-import { createHud } from './combat/hud.js?v=f796742';
-import { generateMap } from './world/mapgen.js?v=f796742';
-import { createWorld } from './world/world.js?v=f796742';
-import { createSaveStore } from './station/save.js?v=f796742';
-import { getStationMods, getCapstoneMods } from './station/station.js?v=f796742';
-import { createStationMenu } from './station/stationMenu.js?v=f796742';
-import { createOrbitStation } from './station/orbitStation.js?v=f796742';
-import { createPost } from './fx/post.js?v=f796742';
-import { loadFx } from './fx/settings.js?v=f796742';
-import { createPrisoners, isUnlocked } from './rescue/prisoners.js?v=f796742';
-import { createPrisonerView } from './rescue/prisonerView.js?v=f796742';
-import { createFloaters } from './world/floaters.js?v=f796742';
-import { createBelts } from './world/belts.js?v=f796742';
-import { createTurretView } from './player/turretView.js?v=f796742';
-import { createAbilityButton } from './ui/abilityButton.js?v=f796742';
-import { createOrientationGuard } from './ui/orientation.js?v=f796742';
-import { createDebugMenu } from './ui/debugMenu.js?v=f796742';
-import { createWeaponDemo } from './ui/weaponDemo.js?v=f796742';
-import { createPace, pixelRatio } from './fx/pace.js?v=f796742';
-import { createAudio } from './audio/audio.js?v=f796742';
-import { loadCharacter } from './player/characters.js?v=f796742';
-import { traitOf } from './player/traits.js?v=f796742';
-import { createExtraction } from './world/extraction.js?v=f796742';
+import './levels/index.js?v=76dae3f'; // first: adds the extra planets before anything reads the list
+import { bendUniforms, bendScene } from './horizonBend.js?v=76dae3f';
+import { PAD_RADIUS, PLAYER_RADIUS, MAP_LAYOUT } from './core/config.js?v=76dae3f';
+import { PLANETS, planetById } from './core/planets.js?v=76dae3f';
+import { moveCircle, beltVector } from './core/map.js?v=76dae3f';
+import { createEvents } from './core/events.js?v=76dae3f';
+import { computeStats } from './core/stats.js?v=76dae3f';
+import { createJoystick } from './player/joystick.js?v=76dae3f';
+import { createCameraRig } from './player/cameraRig.js?v=76dae3f';
+import { createAvatar } from './player/avatar.js?v=76dae3f';
+import { createToolbar } from './ui/toolbar.js?v=76dae3f';
+import { createCombat } from './combat/combat.js?v=76dae3f';
+import { createHud } from './combat/hud.js?v=76dae3f';
+import { generateMap } from './world/mapgen.js?v=76dae3f';
+import { createWorld } from './world/world.js?v=76dae3f';
+import { createSaveStore } from './station/save.js?v=76dae3f';
+import { getStationMods, getCapstoneMods } from './station/station.js?v=76dae3f';
+import { createStationMenu } from './station/stationMenu.js?v=76dae3f';
+import { createOrbitStation } from './station/orbitStation.js?v=76dae3f';
+import { createPost } from './fx/post.js?v=76dae3f';
+import { loadFx } from './fx/settings.js?v=76dae3f';
+import { createPrisoners, isUnlocked } from './rescue/prisoners.js?v=76dae3f';
+import { createPrisonerView } from './rescue/prisonerView.js?v=76dae3f';
+import { createFloaters } from './world/floaters.js?v=76dae3f';
+import { createBelts } from './world/belts.js?v=76dae3f';
+import { createTurretView } from './player/turretView.js?v=76dae3f';
+import { createAbilityButton } from './ui/abilityButton.js?v=76dae3f';
+import { createOrientationGuard } from './ui/orientation.js?v=76dae3f';
+import { createDebugMenu } from './ui/debugMenu.js?v=76dae3f';
+import { createWeaponDemo } from './ui/weaponDemo.js?v=76dae3f';
+import { createPace, pixelRatio } from './fx/pace.js?v=76dae3f';
+import { createAudio } from './audio/audio.js?v=76dae3f';
+import { loadCharacter } from './player/characters.js?v=76dae3f';
+import { traitOf } from './player/traits.js?v=76dae3f';
+import { createExtraction } from './world/extraction.js?v=76dae3f';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(pixelRatio());
@@ -208,6 +208,8 @@ function step(dt) {
     escorted = game.prisoners.followers().length; // counted before a death releases them
     combat.update(dt);
     game.prisoners.update(dt);
+  } else if (extraction.arriving) {
+    combat.draw(dt);
   }
   // The world still redraws while paused; it must only advance gameplay when unpaused.
   avatar.update(dt);

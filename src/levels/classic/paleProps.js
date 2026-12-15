@@ -3,10 +3,11 @@
 // on their rims; low-gravity dust; a ringed giant hanging over the horizon and shooting stars.
 // Eight draw calls: sky giant, shooting stars, craters, boulders, crash sites, beacons, ice, glints and dust.
 import * as THREE from 'three';
-import { hash2 } from '../../world/noise.js?v=f796742';
-import { mesher, solid, ramp, createField, createSkyRoot, skyMaterial } from './propKit.js?v=f796742';
-import { placePaleReach, FIELDS } from './placement.js?v=f796742';
-import { rigidBend, standingProp } from '../../horizonBend.js?v=f796742';
+import { hash2 } from '../../world/noise.js?v=76dae3f';
+import { mesher, solid, ramp, createField, createSkyRoot, skyMaterial } from './propKit.js?v=76dae3f';
+import { placePaleReach, FIELDS } from './placement.js?v=76dae3f';
+import { rigidBend, standingProp } from '../../horizonBend.js?v=76dae3f';
+import { solidify } from '../../world/solids.js?v=76dae3f';
 
 const F = FIELDS.pale;
 
@@ -296,6 +297,7 @@ export function createPaleScenery(game, kit) {
   const glints = kit.instanced(new THREE.IcosahedronGeometry(1, 0), kit.additive(0.9), 150);
   glints.frustumCulled = false;
   const fields = [craters, boulders, camps, masts, ice];
+  for (const field of [boulders, camps, masts, ice]) solidify(field.mesh);
 
   let map = null;
   let time = 0;

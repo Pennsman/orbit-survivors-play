@@ -1,6 +1,6 @@
 // Looks for Pale Reach: a lonely lunar frontier (see src/levels/GUIDE.md, view.js). The scenery is in
 // paleProps.js; this file adds the moon's own ground painting.
-import { createPaleScenery } from './paleProps.js?v=f796742';
+import { createPaleScenery } from './paleProps.js?v=76dae3f';
 
 export default {
   create(game, kit) {

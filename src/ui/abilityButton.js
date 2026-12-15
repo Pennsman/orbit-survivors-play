@@ -1,5 +1,5 @@
 // The round button for the planet's ability, above the minimap. Space or E also work.
-import { ABILITIES } from '../combat/abilities.js?v=f796742';
+import { ABILITIES } from '../combat/abilities.js?v=76dae3f';
 
 const CSS = `
 .ability { position: absolute; right: max(12px, env(safe-area-inset-right));

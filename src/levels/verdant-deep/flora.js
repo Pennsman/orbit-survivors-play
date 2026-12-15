@@ -6,12 +6,13 @@
 // position, so the matrices are written rarely. Nothing here collides with anything.
 // Eight draw calls: walls, willows, three vine shapes, ferns, mushrooms, spores.
 import * as THREE from 'three';
-import { applyHorizonBend, rigidBend } from '../../horizonBend.js?v=f796742';
-import { CELL_SIZE } from '../../core/config.js?v=f796742';
-import { TILE, tileAtCell } from '../../core/map.js?v=f796742';
-import { createRng } from '../../core/rng.js?v=f796742';
-import { hash2 } from '../../world/noise.js?v=f796742';
-import { linear } from '../../world/terrainGeometry.js?v=f796742';
+import { applyHorizonBend, rigidBend } from '../../horizonBend.js?v=76dae3f';
+import { CELL_SIZE } from '../../core/config.js?v=76dae3f';
+import { TILE, tileAtCell } from '../../core/map.js?v=76dae3f';
+import { createRng } from '../../core/rng.js?v=76dae3f';
+import { hash2 } from '../../world/noise.js?v=76dae3f';
+import { solidify } from '../../world/solids.js?v=76dae3f';
+import { linear } from '../../world/terrainGeometry.js?v=76dae3f';
 
 const { GROUND, RAVINE, RIVER, WALL } = TILE;
 const TAU = Math.PI * 2;
@@ -594,6 +595,7 @@ export function createFlora(game, kit) {
   let wallLow = 1.4;
   let wallSpan = 2.8;
   let keep = null;       // cells where small flora stays away: the pad and every site
+  for (const kind of ['willow', 'arch', 'snake', 'loop']) solidify(meshes[kind]);
   let willows = [];
   let vines = { arch: [], snake: [], loop: [] };
   let lastX = 1e9;

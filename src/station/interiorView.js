@@ -4,29 +4,29 @@
 import * as THREE from 'three';
 import {
   DOCK_ID, getStation, repairedNodes, nodeLevel, nextCost, freeCrew, nodeStatus, hasCapstone, capstoneCost,
-} from './station.js?v=f796742';
+} from './station.js?v=76dae3f';
 import {
   SHIP_ID, LOUNGE_ID, CORRIDOR_HALF, interiorLayout, walkableArea, walk, roomAt,
-} from './interior.js?v=f796742';
-import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS } from '../player/characters.js?v=f796742';
-import { createPad } from '../world/models.js?v=f796742';
-import { createRng } from '../core/rng.js?v=f796742';
-import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=f796742';
-import { setSurfaceDetail } from '../fx/surface.js?v=f796742';
+} from './interior.js?v=76dae3f';
+import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS, strideRate } from '../player/characters.js?v=76dae3f';
+import { createPad } from '../world/models.js?v=76dae3f';
+import { createRng } from '../core/rng.js?v=76dae3f';
+import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=76dae3f';
+import { setSurfaceDetail } from '../fx/surface.js?v=76dae3f';
 import {
   consoleBank, weaponRack, missileRack, tankTower, medBed, cryoPod, crates, fabricator, reactorColumn, plant,
   pedestal, holoTable, wallScreen, vent, pylon,
-} from './interiorProps.js?v=f796742';
+} from './interiorProps.js?v=76dae3f';
 import {
   EDGES, edgeOf, leaveBox, spansBetween, wallRun, doorFrame, corridor, cornerPylons, floorRim, floorPlates,
   hullEdges, wreckRoom, dockHub, shipBay,
-} from './interiorRooms.js?v=f796742';
-import { crewGeometry } from './interiorCrew.js?v=f796742';
-import { createSpace } from './interiorSpace.js?v=f796742';
-import { drawTableGame, pickTableGame } from './tableGames.js?v=f796742';
-import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=f796742';
+} from './interiorRooms.js?v=76dae3f';
+import { crewGeometry } from './interiorCrew.js?v=76dae3f';
+import { createSpace } from './interiorSpace.js?v=76dae3f';
+import { drawTableGame, pickTableGame } from './tableGames.js?v=76dae3f';
+import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=76dae3f';
 
-const SPEED = 11;
+const SPEED = 11.55;
 const CAMERA = new THREE.Vector3(0, 25, 17);
 const CREW_COLORS = [0xff7a1f, 0x3fb6a8, 0xffc23d, 0x8a5cff, 0xff2f5e];
 const CH = CORRIDOR_HALF;
@@ -689,7 +689,7 @@ export function createInteriorView(game, labelLayer) {
         walk(area, at, stick.x * SPEED * dt, -stick.y * SPEED * dt);
         const wanted = Math.atan2(stick.x, -stick.y);
         heading += Math.atan2(Math.sin(wanted - heading), Math.cos(wanted - heading)) * Math.min(1, dt * 14);
-        stride += dt * (6 + SPEED * 0.8);
+        stride += dt * strideRate(SPEED);
       }
       run += ((moving ? 1 : 0) - run) * (1 - Math.exp(-10 * dt));
       // The last room stood in stays selected while crossing a corridor, until well away from it.

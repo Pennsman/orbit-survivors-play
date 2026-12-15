@@ -1,8 +1,8 @@
 // Brood Hollow: looks only. Creatures face +Z and stand on y = 0.
 import * as THREE from 'three';
-import { createBuilder } from '../../combat/creatures.js?v=f796742';
-import level, { TUNING } from './level.js?v=f796742';
-import { createHive } from './hive.js?v=f796742';
+import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
+import level, { TUNING } from './level.js?v=76dae3f';
+import { createHive } from './hive.js?v=76dae3f';
 
 const ball = (radius, detail, sx, sy, sz, x, y, z) =>
   new THREE.IcosahedronGeometry(radius, detail).scale(sx, sy, sz).translate(x, y, z);
@@ -222,7 +222,7 @@ function create(game, kit) {
 /** Raw flesh: dark blotches, branching veins and a few buried eggs. */
 function paintGround(scatter, tone, { disc, crack }) {
   scatter(20, 46, (ctx, size) => disc(ctx, size, tone(-0.08, 0.35)));
-  scatter(26, 120, (ctx, size, r) => crack(ctx, size, r, [[7, 'rgba(46, 6, 40, 0.55)'], [2.5, 'rgba(190, 60, 120, 0.6)']]));
+  scatter(26, 120, (ctx, size, r) => crack(ctx, size, r, [[8, 'rgba(46, 6, 40, 0.22)'], [3.5, 'rgba(190, 60, 120, 0.24)']]));
   scatter(40, 55, (ctx, size, r) => crack(ctx, size, r, [[1.5, 'rgba(232, 120, 160, 0.45)']]));
   scatter(30, 9, (ctx, size) => {
     disc(ctx, size, 'rgba(90, 30, 20, 0.5)');

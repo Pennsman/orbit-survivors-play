@@ -1,14 +1,14 @@
 // The planet surface and its barriers: static chunk meshes, built when first needed, that are moved
 // opposite the player and hidden when out of view.
 import * as THREE from 'three';
-import { CELL_SIZE, VIEW_RADIUS } from '../core/config.js?v=f796742';
-import { createRng } from '../core/rng.js?v=f796742';
-import { applyHorizonBend } from '../horizonBend.js?v=f796742';
-import { themeFor } from './theme.js?v=f796742';
-import { levelView } from '../levels/views.js?v=f796742';
-import { createTerrainBuilder, CHUNK_CELLS, MARGIN_CELLS } from './terrainGeometry.js?v=f796742';
-import { normalTexture, shadeCanvas, shadeTexture, SHADE_MID, setSurfaceDetail, boxUvs } from '../fx/surface.js?v=f796742';
-import { groundField, groundProfile, rockField, roughRock } from './groundDetail.js?v=f796742';
+import { CELL_SIZE, VIEW_RADIUS } from '../core/config.js?v=76dae3f';
+import { createRng } from '../core/rng.js?v=76dae3f';
+import { applyHorizonBend } from '../horizonBend.js?v=76dae3f';
+import { themeFor } from './theme.js?v=76dae3f';
+import { levelView } from '../levels/views.js?v=76dae3f';
+import { createTerrainBuilder, CHUNK_CELLS, MARGIN_CELLS } from './terrainGeometry.js?v=76dae3f';
+import { normalTexture, reliefTexture, shadeCanvas, shadeTexture, SHADE_MID, setSurfaceDetail, boxUvs } from '../fx/surface.js?v=76dae3f';
+import { groundField, groundProfile, reliefField, reliefProfile, rockField, roughRock } from './groundDetail.js?v=76dae3f';
 
 const ROCK_TILE = 3.2; // world units per repeat of the craggy rock map
 
@@ -55,6 +55,42 @@ varying vec3 vScenery;`)
   };
   material.customProgramCacheKey = () => 'horizon-bend-see-through';
   material.userData.horizonBent = true; // addBent must not replace the combined shader
+  return material;
+}
+
+/**
+ * Gives level ground the look of rises and hollows: the relief texture tilts the normal and darkens the
+ * low parts, in planet coordinates. It is read at two sizes, the second turned, so no repeat shows.
+ */
+function withRelief(material, uniforms) {
+  applyHorizonBend(material);
+  const bend = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    bend(shader, renderer);
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+varying vec2 vPlanet;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vPlanet = position.xz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform sampler2D uRelief;
+uniform float uReliefTilt;
+uniform float uReliefShade;
+varying vec2 vPlanet;`)
+      .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
+        mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
+        vec3 broad = texture2D(uRelief, vPlanet / 53.0).rgb;
+        vec3 fine = texture2D(uRelief, turn * vPlanet / 19.0 + 0.37).rgb;
+        vec2 slope = (broad.rg - 0.502) * 1.3 + ((fine.rg - 0.502) * turn) * 0.9;
+        float lie = (broad.b - 0.5) * 0.65 + (fine.b - 0.5) * 0.35;
+        diffuseColor.rgb *= 1.0 + lie * uReliefShade * 2.0;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = normalize(normal - mat3(viewMatrix) * vec3(slope.x, 0.0, slope.y) * uReliefTilt);`);
+  };
+  material.customProgramCacheKey = () => 'horizon-bend-relief';
+  material.userData.horizonBent = true;
   return material;
 }
 
@@ -217,9 +253,13 @@ export function createTerrain(game, planet, map) {
   const rockBumps = crags && normalTexture(crags, 9, anisotropy);
   const rockShade = crags && shadeTexture(crags, 1.15, anisotropy);
   const viewDir = { value: new THREE.Vector2(0, 1) };
+  const lie = reliefProfile(planet);
+  const relief = lie && reliefTexture(reliefField(planet), anisotropy);
+  const reliefUniforms = { uRelief: { value: relief }, uReliefTilt: { value: 0 }, uReliefShade: { value: 0 } };
+  const groundMaterial = new THREE.MeshLambertMaterial({ map: ground, normalMap: groundBumps, vertexColors: true });
 
   const materials = {
-    ground: new THREE.MeshLambertMaterial({ map: ground, normalMap: groundBumps, vertexColors: true }),
+    ground: lie ? withRelief(groundMaterial, reliefUniforms) : groundMaterial,
     rock: seeThroughNearPlayer(new THREE.MeshLambertMaterial({
       vertexColors: true, flatShading: true, map: rockShade, normalMap: rockBumps, normalScale: new THREE.Vector2(1.1, 1.1),
       // The shading is about SHADE_MID, so the colour is lifted to keep the rock as bright as before.
@@ -287,6 +327,9 @@ export function createTerrain(game, planet, map) {
     update(player, dt) {
       time += dt;
       setSurfaceDetail([materials.ground, materials.rock], !game.fx?.saver);
+      // Battery saver leaves the relief's tilt off but keeps its cheaper shading.
+      reliefUniforms.uReliefTilt.value = game.fx?.saver ? 0 : lie?.tilt ?? 0;
+      reliefUniforms.uReliefShade.value = lie?.shade ?? 0;
       // Lava creeps; the offset wraps once per texture repeat, so it never jumps.
       liquid.offset.set((time * theme.river.flow) % 1, (time * theme.river.flow * 0.6) % 1);
 
@@ -327,6 +370,7 @@ export function createTerrain(game, planet, map) {
       ground.dispose();
       liquid.dispose();
       groundBumps?.dispose();
+      relief?.dispose();
       rockBumps?.dispose();
       rockShade?.dispose();
     },

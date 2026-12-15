@@ -2,11 +2,13 @@
 // of the beam onto it. Leaving: stand on the pad for HOLD seconds while the portal powers up, then rays of
 // light stretch space and the player upward and they flash out of existence, arriving at the station.
 import * as THREE from 'three';
-import { PAD_RADIUS } from '../core/config.js?v=f796742';
+import { PAD_RADIUS } from '../core/config.js?v=76dae3f';
 
 export const HOLD = 3;          // seconds on the pad before the portal takes you
 const LAUNCH = 1.25;            // the stretch upward
 const FLASH = 0.4;              // the flash out
+const SETTLE_FRAMES = 12;       // beaming down waits this many drawn frames, so the planet is there first
+const UNVEIL = 0.3;             // and the dark over them lifts this quickly
 const ARRIVE_FLASH = 0.35;      // beaming down: the flash in
 const DESCEND = 1.1;            // and the settle onto the pad
 const REARM = PAD_RADIUS + 0.5; // after a visit, step this far off the pad before it works again
@@ -21,6 +23,7 @@ const CSS = `
   font: 700 15px/1.2 system-ui, sans-serif; color: #dff6ff; text-shadow: 0 0 8px #3cc8ff, 0 1px 2px #000; text-align: center; }
 .extract-meter b { display: block; font-size: 30px; }
 .extract-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 30; }
+.extract-veil { position: absolute; inset: 0; background: #05060c; opacity: 0; pointer-events: none; z-index: 29; }
 `;
 
 /** Pure timing, kept apart so it can be tested: what the portal is doing after `charge` seconds on the pad. */
@@ -35,7 +38,9 @@ export function createExtraction(game, { avatar, onArrive }) {
   meter.hidden = true;
   const flashScreen = document.createElement('div');
   flashScreen.className = 'extract-flash';
-  game.uiRoot.append(meter, flashScreen);
+  const veil = document.createElement('div');
+  veil.className = 'extract-veil';
+  game.uiRoot.append(meter, veil, flashScreen);
 
   const additive = (opacity = 1) => new THREE.MeshBasicMaterial({
     color: 0xffffff, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -83,15 +88,18 @@ export function createExtraction(game, { avatar, onArrive }) {
   let stage = 'idle'; // 'idle' | 'launch' | 'arrive'
   let t = 0;          // seconds into the launch
   let clock = 0;
+  let settling = 0;   // frames still to draw before the arrival starts
 
   function reset() {
     charge = 0;
     stage = 'idle';
     armed = false;
     t = 0;
+    settling = 0;
     root.visible = false;
     meter.hidden = true;
     flashScreen.style.opacity = 0;
+    veil.style.opacity = 0;
     avatar.root.visible = true;
     avatar.root.scale.set(1, 1, 1);
     avatar.root.position.y = 0;
@@ -103,9 +111,10 @@ export function createExtraction(game, { avatar, onArrive }) {
     if (game.demo) return;
     stage = 'arrive';
     t = 0;
+    settling = SETTLE_FRAMES;
+    veil.style.opacity = 1;
     avatar.root.visible = false;
     game.pause('extract');
-    game.events.emit('extract:arrive');
   }
   game.events.on('run:reset', beamDown);
 
@@ -188,8 +197,15 @@ export function createExtraction(game, { avatar, onArrive }) {
       clock += dt;
       const { player, map } = game;
       if (stage === 'arrive') {
+        // Terrain, weather and plants are built and drawn under the dark before anything happens.
+        if (settling > 0) {
+          avatar.root.visible = false;
+          if (--settling === 0) game.events.emit('extract:arrive');
+          return;
+        }
         // The reverse of leaving: a flash high up, then the player drops out of the beam, unstretching.
         t += dt;
+        veil.style.opacity = String(Math.max(0, 1 - t / UNVEIL));
         const burst = Math.min(1, t / ARRIVE_FLASH);
         const d = Math.min(1, Math.max(0, (t - ARRIVE_FLASH * 0.5) / DESCEND));
         const l = 1 - d;

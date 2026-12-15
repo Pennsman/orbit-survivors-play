@@ -2,7 +2,7 @@
 // light) and used to shade colour textures, so painted detail and bumps line up. Nothing is downloaded.
 // Height fields wrap at their edges, so every map repeats without seams.
 import * as THREE from 'three';
-import { createRng } from '../core/rng.js?v=f796742';
+import { createRng } from '../core/rng.js?v=76dae3f';
 
 const { PI, floor, sqrt, max, min, abs } = Math;
 
@@ -142,6 +142,42 @@ export function normalPixels(field, strength) {
 /** A repeating normal map texture from a field. */
 export function normalTexture(field, strength, anisotropy = 4) {
   const texture = new THREE.DataTexture(normalPixels(field, strength), field.size, field.size, THREE.RGBAFormat);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = anisotropy;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * A field packed for shading relief in a shader: red and green are its slopes across and down (scaled by
+ * the typical slope, so only the sharpest reach the ends of the range), blue its height. Filtered and mipmapped like any texture.
+ */
+export function reliefTexture(field, anisotropy = 4) {
+  const { size, data } = field;
+  const h = (x, y) => data[((y + size) % size) * size + ((x + size) % size)];
+  const slopes = new Float32Array(size * size * 2);
+  let squares = 0;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 2;
+      slopes[i] = h(x + 1, y) - h(x - 1, y);
+      slopes[i + 1] = h(x, y + 1) - h(x, y - 1);
+      squares += slopes[i] ** 2 + slopes[i + 1] ** 2;
+    }
+  }
+  const full = 2.5 * sqrt(squares / slopes.length) || 1;
+  const encode = (v) => min(1, max(-1, v / full)) * 127 + 128;
+  const out = new Uint8Array(size * size * 4);
+  for (let i = 0; i < data.length; i++) {
+    out[i * 4] = encode(slopes[i * 2]);
+    out[i * 4 + 1] = encode(slopes[i * 2 + 1]);
+    out[i * 4 + 2] = min(255, max(0, data[i] * 255));
+    out[i * 4 + 3] = 255;
+  }
+  const texture = new THREE.DataTexture(out, size, size, THREE.RGBAFormat);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipmapLinearFilter;

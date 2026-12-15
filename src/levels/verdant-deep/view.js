@@ -1,9 +1,9 @@
 // Verdant Deep's looks: jungle creatures, spore blooms, vines and mossy ground.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createBuilder } from '../../combat/creatures.js?v=f796742';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=f796742';
-import { createFlora } from './flora.js?v=f796742';
+import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=76dae3f';
+import { createFlora } from './flora.js?v=76dae3f';
 
 const TAU = Math.PI * 2;
 
@@ -348,7 +348,7 @@ function paintGround(scatter, tone, { disc, crack }) {
   });
   scatter(26, 80, (ctx, size, r) => {
     ctx.lineCap = 'round';
-    crack(ctx, size, r, [[6, tone(-0.12, 0.7)], [2, 'rgba(96, 150, 62, 0.55)']]);
+    crack(ctx, size, r, [[7, tone(-0.05, 0.22)], [2.5, tone(0.05, 0.28)]]);
   });
   scatter(90, 11, (ctx, size, r) => {
     ctx.rotate(r() * Math.PI * 2);

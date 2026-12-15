@@ -1,6 +1,6 @@
 // Looks for Cinder Maw: the throat of a volcano (see src/levels/GUIDE.md, view.js). The scenery is in
 // cinderProps.js; this file paints the ash-choked ground and the crusted lava.
-import { createCinderScenery } from './cinderProps.js?v=f796742';
+import { createCinderScenery } from './cinderProps.js?v=76dae3f';
 
 export default {
   create(game, kit) {

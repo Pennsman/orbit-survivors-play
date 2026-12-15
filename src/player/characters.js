@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {
   createKit, ribbonGeometry, shell, round, limb, plate, fin, box, tube, cone, ball, gem, ring, rod,
-} from './modelKit.js?v=f796742';
+} from './modelKit.js?v=76dae3f';
 
 export const CHARACTERS = Object.freeze({
   astronaut: { name: 'Astro', desc: 'Armoured space ranger: gold visor, winged jetpack, pulse rifle.' },
@@ -750,6 +750,9 @@ export function buildCharacter(kind) {
     },
   };
 }
+
+/** How fast the run cycle turns, in radians per second. Stride length grows with speed, so faster legs never blur. */
+export const strideRate = (speed) => 5.2 + speed * 0.72;
 
 /**
  * The everyday poses. `s`: {time, stride, run 0..1, bank, aim 0..1, aimAngle (relative to the heading),

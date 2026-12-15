@@ -1,10 +1,10 @@
 // Loose rocks hovering over some planets. Pure decoration: the player and weapons fire shove them
 // about, and nothing in the simulation ever notices them.
 import * as THREE from 'three';
-import { PLAYER_RADIUS } from '../core/config.js?v=f796742';
-import { blocksShots, isWalkable } from '../core/map.js?v=f796742';
-import { createRng } from '../core/rng.js?v=f796742';
-import { createInstancer } from '../combat/instancer.js?v=f796742';
+import { PLAYER_RADIUS } from '../core/config.js?v=76dae3f';
+import { blocksShots, isWalkable } from '../core/map.js?v=76dae3f';
+import { createRng } from '../core/rng.js?v=76dae3f';
+import { createInstancer } from '../combat/instancer.js?v=76dae3f';
 
 const SPACING = 11;      // one chance of a rock per square this wide
 const CHANCE = 0.45;

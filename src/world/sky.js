@@ -1,7 +1,7 @@
 // Space backdrop and lights. Stars follow the camera and are deliberately not bent.
 import * as THREE from 'three';
-import { createRng } from '../core/rng.js?v=f796742';
-import { bendUniforms } from '../horizonBend.js?v=f796742';
+import { createRng } from '../core/rng.js?v=76dae3f';
+import { bendUniforms } from '../horizonBend.js?v=76dae3f';
 
 const STAR_DISTANCE = 380;
 
@@ -88,9 +88,9 @@ export function createSky(game) {
   const rng = createRng(77);
   const stars = new THREE.Group();
   stars.add(createStars(1800, 1.5, rng), createStars(220, 3, rng));
-  const hemisphere = new THREE.HemisphereLight(0xffffff, 0x222233, 1.5);
-  const sun = new THREE.DirectionalLight(0xfff2dd, 1.8);
-  sun.position.set(-4, 8, 5);
+  const hemisphere = new THREE.HemisphereLight(0xffffff, 0x222233, 1.15);
+  const sun = new THREE.DirectionalLight(0xffe2b4, 2.6);
+  sun.position.set(-6, 7, 2.5);
   game.scene.add(stars, hemisphere, sun);
   const background = new THREE.Color();
   const nebula = createNebula();
@@ -99,7 +99,7 @@ export function createSky(game) {
   return {
     setPlanet(planet) {
       game.scene.background = background.set(planet.colors.sky);
-      hemisphere.color.set(0xffffff).lerp(new THREE.Color(planet.colors.accent), 0.3);
+      hemisphere.color.set(0xffffff).lerp(new THREE.Color(planet.colors.accent), 0.45);
       hemisphere.groundColor.set(planet.colors.ground).multiplyScalar(0.4);
       const { uSky, uCloud } = nebula.material.uniforms;
       uSky.value.set(planet.colors.sky);

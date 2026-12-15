@@ -1,8 +1,8 @@
 // Where Pale Reach's and Cinder Maw's scenery stands. Pure (no three), deterministic from the map and the
 // planet seed, so it can be tested in node. Positions are MAP coordinates; nothing here is ever collided with.
-import { CELL_SIZE } from '../../core/config.js?v=f796742';
-import { TILE, tileAt, tileAtCell, cellCenterX, cellCenterZ } from '../../core/map.js?v=f796742';
-import { hash2 } from '../../world/noise.js?v=f796742';
+import { CELL_SIZE } from '../../core/config.js?v=76dae3f';
+import { TILE, tileAt, tileAtCell, cellCenterX, cellCenterZ } from '../../core/map.js?v=76dae3f';
+import { hash2, valueNoise } from '../../world/noise.js?v=76dae3f';
 
 const { GROUND } = TILE;
 
@@ -103,6 +103,8 @@ export function placePaleReach(map, planet) {
 
   // Boulder fields: loose clusters and singles on open ground.
   out.boulders = perBlock(map, seed + 30, 15, 0.34, (x, z, h) => {
+    // Boulders gather in some stretches and leave others bare.
+    if (valueNoise(x / 55, z / 55, planet.seed) < -0.1) return null;
     if (!openGround(map, x, z, 1.4, 4) || crowd(x, z, 3)) return null;
     return item(x, z, h * TAU * 7, 0.7 + h * h * 1.4, 0.8 + hash2(x | 0, z | 0, seed) * 0.4, 0, 0.7 + h * 1.1);
   });

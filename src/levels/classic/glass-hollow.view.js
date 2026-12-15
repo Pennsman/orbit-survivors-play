@@ -3,13 +3,14 @@
 // rising from the crevasses, cracked ice with light beneath. Everything is instanced, placed from the map and the
 // planet seed, drawn near the player and bent by the horizon like the rest. 8 draw calls, about 12k triangles.
 import * as THREE from 'three';
-import { TILE, tileAt } from '../../core/map.js?v=f796742';
-import { themeFor } from '../../world/theme.js?v=f796742';
-import { createTerrainBuilder } from '../../world/terrainGeometry.js?v=f796742';
-import { createScatter, openward, standHeight, heightRules, smooth, behindCamera } from './scatter.js?v=f796742';
-import { rigidBend, standingProp } from '../../horizonBend.js?v=f796742';
-import { bentWithWorld, skyRing, softDisc, writeYaw, writeColor, flagUpdate } from './glassIronKit.js?v=f796742';
-import { spireGeometry, geodeGeometry, iceBlockGeometry, relicGeometry } from './glassProps.js?v=f796742';
+import { TILE, tileAt } from '../../core/map.js?v=76dae3f';
+import { themeFor } from '../../world/theme.js?v=76dae3f';
+import { createTerrainBuilder } from '../../world/terrainGeometry.js?v=76dae3f';
+import { createScatter, openward, standHeight, heightRules, smooth, behindCamera } from './scatter.js?v=76dae3f';
+import { rigidBend, standingProp } from '../../horizonBend.js?v=76dae3f';
+import { solidify } from '../../world/solids.js?v=76dae3f';
+import { bentWithWorld, skyRing, softDisc, writeYaw, writeColor, flagUpdate } from './glassIronKit.js?v=76dae3f';
+import { spireGeometry, geodeGeometry, iceBlockGeometry, relicGeometry } from './glassProps.js?v=76dae3f';
 
 const { GROUND, MOUNTAIN, RAVINE, RIVER, WALL } = TILE;
 const SPIRES = 110;
@@ -154,6 +155,7 @@ function create(game, kit) {
   const ice = instanced(iceBlockGeometry(), rigidBend(new THREE.MeshLambertMaterial({
     flatShading: true, vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false, emissive: 0x3a78b8,
   })), RELICS);
+  for (const mesh of [spires, geodes, ice]) solidify(mesh);
   const fog = instanced(softDisc(12, 3, 0.8), new THREE.MeshBasicMaterial({
     vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   }), FOG);

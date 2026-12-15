@@ -1,5 +1,5 @@
 // The prisoners at work: small stylised figures (big head, jumpsuit, headgear), each one merged mesh.
-import { createKit, scaleHex, mixHex } from './interiorKit.js?v=f796742';
+import { createKit, scaleHex, mixHex } from './interiorKit.js?v=76dae3f';
 
 const { PI } = Math;
 

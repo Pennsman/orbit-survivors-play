@@ -1,7 +1,7 @@
 // Glue between the pure simulation, its instanced rendering and the level-up modal.
-import { createSim } from './sim.js?v=f796742';
-import { createView } from './view.js?v=f796742';
-import { createLevelUpModal } from './levelUpModal.js?v=f796742';
+import { createSim } from './sim.js?v=76dae3f';
+import { createView } from './view.js?v=76dae3f';
+import { createLevelUpModal } from './levelUpModal.js?v=76dae3f';
 
 export function createCombat(game) {
   const view = createView(game);
@@ -34,6 +34,10 @@ export function createCombat(game) {
       sim.step(dt);
       view.draw(sim, dt);
       modal.update();
+    },
+    /** Draws without advancing the fight, so the planet is alive while the player beams down. */
+    draw(dt) {
+      view.draw(sim, dt);
     },
     structures: () => sim.structures(),
     rebuild: (id) => sim.rebuildTower(id),

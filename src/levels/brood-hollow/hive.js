@@ -4,8 +4,9 @@
 // allocated per frame. Everything stands on walls or small on open ground and never on a site.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TILE, hash2, TAU, smooth, createMapView, createOverlay } from '../dressing.js?v=f796742';
-import { standingProp } from '../../horizonBend.js?v=f796742';
+import { TILE, hash2, TAU, smooth, createMapView, createOverlay } from '../dressing.js?v=76dae3f';
+import { standingProp } from '../../horizonBend.js?v=76dae3f';
+import { solidify } from '../../world/solids.js?v=76dae3f';
 
 const { GROUND, WALL } = TILE;
 const PILLARS = 26;
@@ -52,6 +53,7 @@ export function createHive(game, kit) {
   const material = (emissive) => standingProp(new THREE.MeshLambertMaterial({ flatShading: true, vertexColors: true, emissive }));
   const pillars = instanced(pillarGeometry(), material(0x3a0c1c), PILLARS);
   const clutches = instanced(clutchGeometry(), material(0x3a2008), CLUTCHES);
+  solidify(clutches);
   const halos = instanced(new THREE.CircleGeometry(1, 18).rotateX(-Math.PI / 2), additive(0.5), CLUTCHES);
   const spores = instanced(new THREE.OctahedronGeometry(1, 0), additive(0.85), SPORES);
   const meshes = [pillars, clutches, halos, spores];

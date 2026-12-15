@@ -1,9 +1,9 @@
 // Storm Spire looks: creatures, the roc, lightning, and painted stone.
 import * as THREE from 'three';
-import { createBuilder } from '../../combat/creatures.js?v=f796742';
-import { globalFields, strikeAt } from '../../combat/hazards.js?v=f796742';
-import { THUNDER, TEMPEST, LIGHTNING } from './level.js?v=f796742';
-import { createRain } from './rain.js?v=f796742';
+import { createBuilder } from '../../combat/creatures.js?v=76dae3f';
+import { globalFields, strikeAt } from '../../combat/hazards.js?v=76dae3f';
+import { THUNDER, TEMPEST, LIGHTNING } from './level.js?v=76dae3f';
+import { createRain } from './rain.js?v=76dae3f';
 
 const BOLT = 0x9fd8ff;
 const CORE = 0xeaf6ff;
@@ -431,4 +431,5 @@ export default {
   effects,
   create,
   paintGround,
+  wetSteps: true, // the ground is running with water: boots leave prints and splashes, not dust
 };

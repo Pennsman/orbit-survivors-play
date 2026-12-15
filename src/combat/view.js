@@ -1,18 +1,18 @@
 // Draws the simulation with instanced meshes.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../core/config.js?v=f796742';
-import { CAPS, WALKER, RUNNER, BRUTE, CARRIER, TOWER, SCATTER, RANK } from './balance.js?v=f796742';
-import { createEffects, missileHeight } from './effectsView.js?v=f796742';
-import { createInstancer } from './instancer.js?v=f796742';
-import { createHazardView } from './hazardView.js?v=f796742';
-import { createBossView } from './bossView.js?v=f796742';
-import { createSignatureView } from './signatureView.js?v=f796742';
-import { createExpansionView } from './expansionView.js?v=f796742';
-import { SPECIAL_MODELS } from './specialModels.js?v=f796742';
-import { ROSTER_MODELS } from './rosters/views.js?v=f796742';
-import { crawler, skitterer, maw, carrier, creatureMaterial } from './creatures.js?v=f796742';
-import { ENEMY_TYPES } from './balance.js?v=f796742';
-import { levelView } from '../levels/views.js?v=f796742';
+import { VIEW_RADIUS } from '../core/config.js?v=76dae3f';
+import { CAPS, WALKER, RUNNER, BRUTE, CARRIER, TOWER, SCATTER, RANK } from './balance.js?v=76dae3f';
+import { createEffects, missileHeight } from './effectsView.js?v=76dae3f';
+import { createInstancer } from './instancer.js?v=76dae3f';
+import { createHazardView } from './hazardView.js?v=76dae3f';
+import { createBossView } from './bossView.js?v=76dae3f';
+import { createSignatureView } from './signatureView.js?v=76dae3f';
+import { createExpansionView } from './expansionView.js?v=76dae3f';
+import { SPECIAL_MODELS } from './specialModels.js?v=76dae3f';
+import { ROSTER_MODELS } from './rosters/views.js?v=76dae3f';
+import { crawler, skitterer, maw, carrier, creatureMaterial } from './creatures.js?v=76dae3f';
+import { ENEMY_TYPES } from './balance.js?v=76dae3f';
+import { levelView } from '../levels/views.js?v=76dae3f';
 
 const WHITE = new THREE.Color(0xffffff);
 const ICE = new THREE.Color(0x8fe8ff);
@@ -463,7 +463,7 @@ export function createView(game) {
       drawPickups(sim, x, z);
       // Boots kick up dust.
       dust -= dt;
-      if (dt > 0 && game.player.moving && dust <= 0) {
+      if (dt > 0 && game.player.moving && dust <= 0 && !levelView(game.planet.id)?.wetSteps) {
         dust = 0.14;
         const { dirX, dirZ } = game.player;
         effects.blasts.puff(x - dirX * 0.8, z - dirZ * 0.8, 0.28, { y: 0.15, life: 0.45, hex: 0x8a8590, spread: 1.5, rise: 0.8 });

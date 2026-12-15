@@ -3,13 +3,13 @@
 // lamps, chasing lights along the conveyor edges and hazard-painted floor plates, under an orange smog glow.
 // Instanced, placed from the map and the planet seed, drawn near the player and bent by the horizon like the rest. 7 draw calls (one is the sky), about 14k triangles in view.
 import * as THREE from 'three';
-import { TILE, BELT_DIRS, cellCenterX, cellCenterZ } from '../../core/map.js?v=f796742';
-import { themeFor } from '../../world/theme.js?v=f796742';
-import { bendUniforms, standingProp } from '../../horizonBend.js?v=f796742';
-import { createTerrainBuilder } from '../../world/terrainGeometry.js?v=f796742';
-import { createScatter, standHeight, heightRules, behindCamera } from './scatter.js?v=f796742';
-import { skyRing, writeYaw, writeColor, flagUpdate } from './glassIronKit.js?v=f796742';
-import { stackGeometry, pipeGeometry, cogGeometry, craneGeometry, puffGeometry } from './ironProps.js?v=f796742';
+import { TILE, BELT_DIRS, cellCenterX, cellCenterZ } from '../../core/map.js?v=76dae3f';
+import { themeFor } from '../../world/theme.js?v=76dae3f';
+import { bendUniforms, standingProp } from '../../horizonBend.js?v=76dae3f';
+import { createTerrainBuilder } from '../../world/terrainGeometry.js?v=76dae3f';
+import { createScatter, standHeight, heightRules, behindCamera } from './scatter.js?v=76dae3f';
+import { skyRing, writeYaw, writeColor, flagUpdate } from './glassIronKit.js?v=76dae3f';
+import { stackGeometry, pipeGeometry, cogGeometry, craneGeometry, puffGeometry } from './ironProps.js?v=76dae3f';
 
 const { WALL, RAVINE } = TILE;
 const STACKS = 12;
@@ -42,23 +42,21 @@ const SKY = /* glsl */ `
 /** Hazard-striped deck plates, painted lanes, drains and oil on a riveted steel floor. */
 function paintGround(scatter, tone, { disc, size }) {
   const step = size / 4;
-  scatter(18, 46, (ctx, s) => disc(ctx, s, tone(-0.14, 0.4)));
-  // Plate seams and rivets on an 8 x 8 unit grid, plus yellow lane lines.
+  // Each plate is its own shade of steel.
   scatter(1, 1, (ctx) => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    for (let i = 0; i <= 4; i++) {
-      ctx.fillStyle = tone(-0.16, 0.85);
-      ctx.fillRect(i * step - 1.5, 0, 3, size);
-      ctx.fillRect(0, i * step - 1.5, size, 3);
-      for (let j = 0; j <= 4; j++) {
-        for (const [dx, dy] of [[8, 8], [-8, 8], [8, -8], [-8, -8]]) {
-          ctx.save();
-          ctx.translate(i * step + dx, j * step + dy);
-          disc(ctx, 2.3, tone(0.2, 0.85));
-          ctx.restore();
-        }
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) {
+        const shade = ((i * 7 + j * 5) % 9) / 8 - 0.5;
+        ctx.fillStyle = tone(shade * 0.09, 0.75);
+        ctx.fillRect(i * step, j * step, step, step);
       }
     }
+  });
+  scatter(18, 46, (ctx, s) => disc(ctx, s, tone(-0.14, 0.4)));
+  // Yellow lane lines.
+  scatter(1, 1, (ctx) => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = 'rgba(240, 190, 40, 0.8)';
     ctx.fillRect(step * 2 - 18, 0, 3, size);
     ctx.fillRect(step * 2 + 15, 0, 3, size);
@@ -80,6 +78,41 @@ function paintGround(scatter, tone, { disc, size }) {
     ctx.lineWidth = 2;
     ctx.strokeStyle = 'rgba(244, 196, 40, 0.95)';
     ctx.strokeRect(-s, -s * 0.28, s * 2, s * 0.56);
+  });
+  // The joints between plates, cut through the paint: a black gap, and a bevel on each plate edge that is
+  // bright where it faces the sun (the west and south sides) and shadowed opposite. Rivets in the corners.
+  scatter(1, 1, (ctx) => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const gap = 3;   // half the black joint, in texture pixels
+    const bevel = 5;
+    const lit = 'rgba(255, 236, 200, 0.34)';
+    const dim = 'rgba(0, 0, 0, 0.5)';
+    for (let i = 0; i <= 4; i++) {
+      const at = i * step;
+      ctx.fillStyle = lit;
+      ctx.fillRect(at + gap, 0, bevel, size);
+      ctx.fillRect(0, at - gap - bevel, size, bevel);
+      ctx.fillStyle = dim;
+      ctx.fillRect(at - gap - bevel, 0, bevel, size);
+      ctx.fillRect(0, at + gap, size, bevel);
+    }
+    ctx.fillStyle = '#000';
+    for (let i = 0; i <= 4; i++) {
+      ctx.fillRect(i * step - gap, 0, gap * 2, size);
+      ctx.fillRect(0, i * step - gap, size, gap * 2);
+    }
+    for (let i = 0; i <= 4; i++) {
+      for (let j = 0; j <= 4; j++) {
+        for (const [dx, dy] of [[15, 15], [-15, 15], [15, -15], [-15, -15]]) {
+          ctx.save();
+          ctx.translate(i * step + dx, j * step + dy);
+          disc(ctx, 3.2, dim);
+          ctx.translate(-0.8, 0.8);
+          disc(ctx, 2.2, tone(0.2, 0.95));
+          ctx.restore();
+        }
+      }
+    }
   });
   // Drain grates with a faint furnace light coming up through them.
   scatter(5, 17, (ctx, s) => {

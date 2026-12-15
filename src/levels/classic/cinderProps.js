@@ -3,10 +3,11 @@
 // like a slow heartbeat; embers rise and ash falls; the sky is a smothering ash cloud lit from below.
 // Eight draw calls: sky, teeth, columns, trees, vents, seams, embers, ash and smoke.
 import * as THREE from 'three';
-import { hash2 } from '../../world/noise.js?v=f796742';
-import { mesher, solid, ramp, createField, createSkyRoot, skyMaterial } from './propKit.js?v=f796742';
-import { placeCinderMaw, FIELDS } from './placement.js?v=f796742';
-import { rigidBend, standingProp } from '../../horizonBend.js?v=f796742';
+import { hash2 } from '../../world/noise.js?v=76dae3f';
+import { mesher, solid, ramp, createField, createSkyRoot, skyMaterial } from './propKit.js?v=76dae3f';
+import { placeCinderMaw, FIELDS } from './placement.js?v=76dae3f';
+import { rigidBend, standingProp } from '../../horizonBend.js?v=76dae3f';
+import { solidify } from '../../world/solids.js?v=76dae3f';
 
 const F = FIELDS.cinder;
 
@@ -155,6 +156,7 @@ export function createCinderScenery(game, kit) {
     vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
   const seamsF = createField(kit, seam(), seamMat, F.cracks);
+  for (const field of [teethF, columnsF, treesF, ventsF]) solidify(field.mesh);
   const embers = kit.instanced(new THREE.OctahedronGeometry(1, 0), kit.additive(0.95), 90);
   const ash = kit.instanced(new THREE.IcosahedronGeometry(1, 0), kit.glow({ transparent: true, opacity: 0.62, depthWrite: false }), 150);
   embers.frustumCulled = false;

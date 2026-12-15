@@ -1,4 +1,4 @@
-import { NEW_IDS } from '../combat/catalog.js?v=f796742';
+import { NEW_IDS } from '../combat/catalog.js?v=76dae3f';
 
 export const CELL_SIZE = 4;              // world units per terrain cell
 export const MAP_CELLS = 240;            // maps are MAP_CELLS x MAP_CELLS cells (960 x 960 units)
@@ -36,7 +36,7 @@ export const BASE_STATS = Object.freeze({
   maxShields: 0,       // shield charges: each blocks one whole hit, and returns after a while
   maxBarrier: 0,       // the barrier absorbs damage before hp
   barrierRegen: 6,     // barrier per second, once unhurt for a long stretch
-  moveSpeed: 7,        // units per second
+  moveSpeed: 7.35,     // units per second
   pickupRadius: 5,     // gems inside this fly to the player
   might: 1,            // damage multiplier for every weapon
   cooldown: 1,         // weapon cooldown multiplier (lower is faster)

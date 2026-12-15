@@ -5,10 +5,10 @@
 // per-cell mask of the map) and a ring buffer of ripple events are all summed in the fragment shader.
 // One more draw call for the spray. Nothing here allocates per frame.
 import * as THREE from 'three';
-import { CELL_SIZE, PAD_RADIUS, VIEW_RADIUS } from '../../core/config.js?v=f796742';
-import { TILE, tileAtCell } from '../../core/map.js?v=f796742';
-import { applyHorizonBend } from '../../horizonBend.js?v=f796742';
-import { CAPS } from '../../combat/balance.js?v=f796742';
+import { CELL_SIZE, PAD_RADIUS, VIEW_RADIUS } from '../../core/config.js?v=76dae3f';
+import { TILE, tileAtCell } from '../../core/map.js?v=76dae3f';
+import { applyHorizonBend } from '../../horizonBend.js?v=76dae3f';
+import { CAPS } from '../../combat/balance.js?v=76dae3f';
 
 export const WATER_Y = 0.6;      // about two feet: the player stands about 2.5 units tall
 const SIZE = 240;                // the sheet covers the view radius all round

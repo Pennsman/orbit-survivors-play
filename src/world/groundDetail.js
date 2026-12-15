@@ -1,7 +1,7 @@
 // Rough, natural ground for the planets: a height field per planet that both shades the ground's colour
 // texture (hollows darker, rises lighter) and becomes its normal map, so pebbles, grit, cracks and
 // ripples catch the sun. The ice planet stays smooth. Rocky walls and mountains get their own craggy map.
-import { createField, addNoise, addPebbles, addCracks, normalise } from '../fx/surface.js?v=f796742';
+import { createField, addNoise, addPebbles, addCracks, normalise } from '../fx/surface.js?v=76dae3f';
 
 /** How each kind of ground is roughened; terrain ids not listed use `rocky`. null: left smooth. */
 const PROFILES = {
@@ -56,6 +56,40 @@ export function groundField(planet, size) {
   addPebbles(field, seed + 3, 3200 * p.grit, 0.6 * k, 1.6 * k, 0.1);
   addNoise(field, seed + 4, [[128, 0.05 * p.grit], [256, 0.035 * p.grit]]);
   if (p.cracks) addCracks(field, seed + 5, Math.round(34 * p.cracks), 45 * k, 2.2 * k, 1);
+  return normalise(field);
+}
+
+/**
+ * The lie of the land: rises and hollows a few units across, shaded by the ground's shader (the ground
+ * itself stays level for play). `tilt` is the steepest slope, `shade` how much hollows darken. Ice is
+ * left level and deck plating nearly so.
+ */
+const RELIEF = {
+  ice: null,
+  rocky: { tilt: 0.75, shade: 0.45, creases: 0.35, mounds: 0, bowls: 0, dunes: 0 },
+  cracked: { tilt: 0.8, shade: 0.45, creases: 0.45, mounds: 0, bowls: 1, dunes: 0 },
+  sand: { tilt: 0.65, shade: 0.35, creases: 0, mounds: 0, bowls: 0, dunes: 1 },
+  flesh: { tilt: 1.0, shade: 0.75, creases: 0, mounds: 1, bowls: 0, dunes: 0 },
+  plated: { tilt: 0.22, shade: 0.15, creases: 0, mounds: 0, bowls: 0, dunes: 0 },
+};
+
+export const reliefProfile = (planet) => RELIEF[TERRAIN_PROFILE[planet.terrain] ?? 'rocky'];
+
+/** The relief's height field, normalised to 0..1. It is sampled at two sizes, so it need not be large. */
+export function reliefField(planet, size = 256) {
+  const p = reliefProfile(planet);
+  if (!p) return null;
+  const seed = planet.seed ^ 0x2e11;
+  const field = createField(size);
+  addNoise(field, seed, [[4, 0.5], [8, 0.3], [16, 0.14], [32, 0.05]]);
+  if (p.creases) addNoise(field, seed + 1, [[6, p.creases * 0.6], [12, p.creases * 0.35]], true);
+  if (p.dunes) {
+    const bend = createField(size);
+    addNoise(bend, seed + 2, [[3, 1], [6, 0.5]]);
+    field.map((h, x, y) => h * 0.45 + Math.sin((y / size) * Math.PI * 2 * 6 + bend.get(x, y) * 4) * 0.35 * p.dunes);
+  }
+  if (p.mounds) addPebbles(field, seed + 3, 70, size / 24, size / 11, 0.45);
+  if (p.bowls) addPebbles(field, seed + 4, 26, size / 28, size / 12, -0.45);
   return normalise(field);
 }
 

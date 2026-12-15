@@ -1,5 +1,5 @@
 // Queries over a bounded terrain grid: collision, shot blocking and enemy pathing. Pure.
-import { CELL_SIZE, BELT_SPEED } from './config.js?v=f796742';
+import { CELL_SIZE, BELT_SPEED } from './config.js?v=76dae3f';
 
 export const TILE = Object.freeze({ GROUND: 0, MOUNTAIN: 1, RAVINE: 2, RIVER: 3, WALL: 4 });
 
@@ -23,10 +23,78 @@ export function tileAtCell(map, col, row) {
 }
 export const tileAt = (map, x, z) => tileAtCell(map, cellX(map, x), cellZ(map, z));
 export const isWalkable = (map, x, z) => tileAt(map, x, z) === TILE.GROUND;
-/** Mountains and walls stop shots; ravines and rivers can be fired across. */
+/** Mountains, walls and solid props stop shots; ravines and rivers can be fired across. */
 export function blocksShots(map, x, z) {
   const tile = tileAt(map, x, z);
-  return tile === TILE.MOUNTAIN || tile === TILE.WALL;
+  return tile === TILE.MOUNTAIN || tile === TILE.WALL || shotHitsSolid(map, x, z);
+}
+
+// ---- Solids: round obstacles standing on the ground (boulders, towers...), on top of the tile grid. ----
+
+const SOLID_BUCKET = 8;
+const bucketKey = (bx, bz) => bx * 4096 + bz;
+
+/** Replaces the map's round obstacles. Each is `{x, z, r, shots}`; `shots: false` blocks walking only. */
+export function setSolids(map, list) {
+  const buckets = new Map();
+  let reach = 0;
+  for (const s of list) {
+    const key = bucketKey(Math.floor(s.x / SOLID_BUCKET), Math.floor(s.z / SOLID_BUCKET));
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(s);
+    reach = Math.max(reach, s.r);
+  }
+  map.solids = { buckets, reach, list };
+}
+
+/** Calls `fn(solid)` for every solid that may come within `radius` of (x, z); stops when it returns true. */
+function nearSolids(map, x, z, radius, fn) {
+  const solids = map.solids;
+  if (!solids?.list.length) return false;
+  const reach = radius + solids.reach;
+  const x1 = Math.floor((x + reach) / SOLID_BUCKET);
+  const z1 = Math.floor((z + reach) / SOLID_BUCKET);
+  for (let bz = Math.floor((z - reach) / SOLID_BUCKET); bz <= z1; bz++) {
+    for (let bx = Math.floor((x - reach) / SOLID_BUCKET); bx <= x1; bx++) {
+      const bucket = solids.buckets.get(bucketKey(bx, bz));
+      if (!bucket) continue;
+      for (const s of bucket) if (fn(s)) return true;
+    }
+  }
+  return false;
+}
+
+const shotHitsSolid = (map, x, z) =>
+  nearSolids(map, x, z, 0, (s) => s.shots !== false && (x - s.x) ** 2 + (z - s.z) ** 2 < s.r * s.r);
+
+/** Pushes a circle that moved by (dx, dz) back out of any solid, so that it slides round it. */
+function leaveSolids(map, pos, dx, dz, radius) {
+  nearSolids(map, pos.x, pos.z, radius, (s) => {
+    if (radius > s.r * 1.6) return false; // big creatures shoulder small rocks aside
+    const ox = pos.x - s.x;
+    const oz = pos.z - s.z;
+    const gap = Math.hypot(ox, oz);
+    const min = s.r + radius;
+    if (gap >= min) return false;
+    let nx = gap > 1e-4 ? ox / gap : 1;
+    let nz = gap > 1e-4 ? oz / gap : 0;
+    // Walking dead centre into it would stick: lean to one side.
+    const length = Math.hypot(dx, dz);
+    if (length > 0 && Math.abs(nx * dz - nz * dx) < length * 0.2) {
+      const lean = (length * 0.6) / min;
+      [nx, nz] = [nx - nz * lean, nz + nx * lean];
+      const n = Math.hypot(nx, nz);
+      nx /= n;
+      nz /= n;
+    }
+    const x = s.x + nx * min;
+    const z = s.z + nz * min;
+    if (isClear(map, x, z, radius)) {
+      pos.x = x;
+      pos.z = z;
+    }
+    return false;
+  });
 }
 
 /** Direction codes in `map.belts` (0 = no belt). */
@@ -74,6 +142,7 @@ export function moveCircle(map, pos, dx, dz, radius) {
   for (let i = 0; i < steps; i++) {
     if (isClear(map, pos.x + dx / steps, pos.z, radius)) pos.x += dx / steps;
     if (isClear(map, pos.x, pos.z + dz / steps, radius)) pos.z += dz / steps;
+    leaveSolids(map, pos, dx / steps, dz / steps, radius);
   }
   return pos;
 }
