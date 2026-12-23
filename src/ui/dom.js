@@ -1,5 +1,5 @@
 // Small helpers shared by the interface modules.
-import { icon } from './icons.js?v=dab3088';
+import { icon } from './icons.js?v=6c0fac6';
 
 export function addStyle(css) {
   const style = document.createElement('style');

@@ -1,7 +1,7 @@
 // The end of a run, won or lost: what happened, what it earned, and where to go next.
-import { WEAPONS, MAX_LEVEL, carried, isDrone } from '../combat/weapons.js?v=dab3088';
-import { addStyle, el, button, formatTime, formatCount } from './dom.js?v=dab3088';
-import { icon, weaponGlyph } from './icons.js?v=dab3088';
+import { WEAPONS, MAX_LEVEL, carried, isDrone } from '../combat/weapons.js?v=6c0fac6';
+import { addStyle, el, button, formatTime, formatCount } from './dom.js?v=6c0fac6';
+import { icon, weaponGlyph } from './icons.js?v=6c0fac6';
 
 const TAP_GUARD_MS = 700; // a thumb that was steering must not skip the screen
 

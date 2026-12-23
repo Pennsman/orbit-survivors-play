@@ -1,9 +1,9 @@
 // Looks for the Wreck Yard.
 import * as THREE from 'three';
-import { createSalvage } from './salvage.js?v=dab3088';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=dab3088';
-import level, { WELL, MAGNET, PURGE } from './level.js?v=dab3088';
-import { scrapbot, phantom, maghulk, dreadnought } from './creatures.js?v=dab3088';
+import { createSalvage } from './salvage.js?v=6c0fac6';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=6c0fac6';
+import level, { WELL, MAGNET, PURGE } from './level.js?v=6c0fac6';
+import { scrapbot, phantom, maghulk, dreadnought } from './creatures.js?v=6c0fac6';
 
 const [SCRAP, GHOST, HULK] = level.enemies.map((e) => e.id);
 const GREEN = 0x7dff4a;

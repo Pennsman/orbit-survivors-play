@@ -1,18 +1,18 @@
 // The combat simulation: ties enemies, weapons, structures, pickups and the player together.
 // Pure: no three, no DOM.
-import { PLAYER_RADIUS, MAX_WEAPONS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=dab3088';
-import { isWalkable } from '../core/map.js?v=dab3088';
-import * as B from './balance.js?v=dab3088';
-import { createPool, stepPickup } from './math.js?v=dab3088';
-import { createEnemies } from './enemies.js?v=dab3088';
-import { createArsenal } from './arsenal.js?v=dab3088';
-import { createStructureList, createStructureAI } from './structures.js?v=dab3088';
-import { createHazards } from './hazards.js?v=dab3088';
-import { createAbilities } from './abilities.js?v=dab3088';
-import { createLevelApi } from './levelApi.js?v=dab3088';
-import { equipStartWeapons } from './weapons.js?v=dab3088';
-import { syncWeaponBarrier, queueEvolutions } from './upgrades.js?v=dab3088';
-import { xpFactor } from '../player/traits.js?v=dab3088';
+import { PLAYER_RADIUS, MAX_WEAPONS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=6c0fac6';
+import { isWalkable } from '../core/map.js?v=6c0fac6';
+import * as B from './balance.js?v=6c0fac6';
+import { createPool, stepPickup } from './math.js?v=6c0fac6';
+import { createEnemies } from './enemies.js?v=6c0fac6';
+import { createArsenal } from './arsenal.js?v=6c0fac6';
+import { createStructureList, createStructureAI } from './structures.js?v=6c0fac6';
+import { createHazards } from './hazards.js?v=6c0fac6';
+import { createAbilities } from './abilities.js?v=6c0fac6';
+import { createLevelApi } from './levelApi.js?v=6c0fac6';
+import { equipStartWeapons } from './weapons.js?v=6c0fac6';
+import { syncWeaponBarrier, queueEvolutions } from './upgrades.js?v=6c0fac6';
+import { xpFactor } from '../player/traits.js?v=6c0fac6';
 
 export function createSim(game, { rng = Math.random, onFx = () => {}, structures = createStructureList(game) } = {}) {
   // `flight` > 0 while a thrown pickup is in the air: from (fromX, fromZ) to (toX, toZ).

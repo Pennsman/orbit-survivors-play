@@ -1,19 +1,19 @@
 // The station: walked about in its own scene. Standing in a room offers to assign a prisoner there or to
 // upgrade it; the ship's bay launches the next run, travels and changes character.
-import { isBeaten } from '../rescue/prisoners.js?v=dab3088';
-import { PLANETS } from '../core/planets.js?v=dab3088';
+import { isBeaten } from '../rescue/prisoners.js?v=6c0fac6';
+import { PLANETS } from '../core/planets.js?v=6c0fac6';
 import {
   DOCK_ID, MAX_NODE_LEVEL, getStation, repairedNodes, nodeStatus, nodeLevel, nextCost, effectsAt, improveNode,
   stationProgress, describeEffects, weaponName, freeCrew,
   capstoneOf, signalSlots, transmitting, isTransmitting, toggleSignal, receivedSignals, getSignalMods,
-} from './station.js?v=dab3088';
-import { SHIP_ID, LOUNGE_ID } from './interior.js?v=dab3088';
-import { createInteriorView } from './interiorView.js?v=dab3088';
-import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=dab3088';
-import { traitOf } from '../player/traits.js?v=dab3088';
-import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=dab3088';
-import { addStyle, el, button, planetDisc, formatCount } from '../ui/dom.js?v=dab3088';
-import { icon, nodeGlyph } from '../ui/icons.js?v=dab3088';
+} from './station.js?v=6c0fac6';
+import { SHIP_ID, LOUNGE_ID } from './interior.js?v=6c0fac6';
+import { createInteriorView } from './interiorView.js?v=6c0fac6';
+import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=6c0fac6';
+import { traitOf } from '../player/traits.js?v=6c0fac6';
+import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=6c0fac6';
+import { addStyle, el, button, planetDisc, formatCount } from '../ui/dom.js?v=6c0fac6';
+import { icon, nodeGlyph } from '../ui/icons.js?v=6c0fac6';
 
 // The pause button sits in the top-right corner, so the header and card keep clear of it.
 const CSS = `

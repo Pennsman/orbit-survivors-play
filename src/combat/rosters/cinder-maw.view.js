@@ -1,8 +1,8 @@
 // Cinder Maw's creatures: a walking vent, a horned fire skate and a ram of basalt columns. Painted models
 // (combat/painted.js). Geometry builders by enemy id.
 import * as THREE from 'three';
-import { createPainter, sway, split } from '../painted.js?v=dab3088';
-import { RAM } from './cinder-maw.js?v=dab3088';
+import { createPainter, sway, split } from '../painted.js?v=6c0fac6';
+import { RAM } from './cinder-maw.js?v=6c0fac6';
 
 const ASH = 0xd8c9bc;
 const ROCK = 0x3a2a30;

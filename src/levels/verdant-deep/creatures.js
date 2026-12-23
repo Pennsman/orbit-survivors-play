@@ -1,7 +1,7 @@
 // Verdant Deep's creatures and the Thornmaw Queen. Painted models (combat/painted.js).
 import * as THREE from 'three';
-import { createPainter, sway, split } from '../../combat/painted.js?v=dab3088';
-import { LEAP, CROUCH, RECOVER, POUNCE } from './level.js?v=dab3088';
+import { createPainter, sway, split } from '../../combat/painted.js?v=6c0fac6';
+import { LEAP, CROUCH, RECOVER, POUNCE } from './level.js?v=6c0fac6';
 
 const TAU = Math.PI * 2;
 const IVORY = 0xf6e7c4;

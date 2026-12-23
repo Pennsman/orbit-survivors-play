@@ -1,6 +1,6 @@
 // Tidal Shelf's reef creatures and the Leviathan. Painted models (combat/painted.js).
 import * as THREE from 'three';
-import { createPainter, sway, split } from '../../combat/painted.js?v=dab3088';
+import { createPainter, sway, split } from '../../combat/painted.js?v=6c0fac6';
 
 const IVORY = 0xf6e7c4;
 const FOAM = 0xd8fbff;

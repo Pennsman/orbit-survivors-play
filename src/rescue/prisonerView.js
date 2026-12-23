@@ -3,8 +3,11 @@
 // 4 a square bunker with a turret on each corner tower and a mortar on the roof; 5 a star fort with five
 // turret towers, the mortar and three glowing blades sweeping around it. Health bars show once it is hit.
 import * as THREE from 'three';
-import { VIEW_RADIUS, MAX_PRISONERS } from '../core/config.js?v=dab3088';
-import { PRISON, PICKUP_RADIUS, hasMortar, hasBlades, gunSpots } from './prisons.js?v=dab3088';
+import { VIEW_RADIUS, MAX_PRISONERS } from '../core/config.js?v=6c0fac6';
+import { bendScene } from '../horizonBend.js?v=6c0fac6';
+import { currentLook } from '../models/figure.js?v=6c0fac6';
+import { buildCaptive, poseCaptive, kindOf } from './captives.js?v=6c0fac6';
+import { PRISON, PICKUP_RADIUS, hasMortar, hasBlades, gunSpots } from './prisons.js?v=6c0fac6';
 
 const SUIT = 0x7dffb0;
 const HOSTILE = 0xff4a3a;
@@ -22,8 +25,6 @@ export function createPrisonerView(game) {
   const concrete = solid(0x6b6f80, { emissive: 0x121420 });
   const dark = solid(0x262a38, { emissive: 0x0a0b12 });
   const warn = solid(0xff8a1f, { emissive: 0x4a2100 });
-  const suit = solid(0xeafff3, { emissive: 0x24503a });
-  const visor = glow(SUIT);
   const ring = glow(SUIT, 0.55);
   const beam = glow(SUIT, 0.22);
   const hostileGlow = glow(HOSTILE);
@@ -42,16 +43,26 @@ export function createPrisonerView(game) {
 
   function person() {
     const object = new THREE.Group();
-    const body = new THREE.Group();
-    mesh(body, new THREE.CylinderGeometry(0.38, 0.5, 1.1, 8), suit, 0, 0.9);
-    mesh(body, new THREE.IcosahedronGeometry(0.42, 1), suit, 0, 1.8);
-    mesh(body, new THREE.BoxGeometry(0.46, 0.18, 0.2), visor, 0, 1.82, 0.36);
-    for (const side of [-1, 1]) mesh(body, new THREE.BoxGeometry(0.24, 0.45, 0.3), suit, side * 0.22, 0.22);
-    object.add(body);
     // Freed and waiting: a pulsing ring shows where to stand to pick them up, and a beacon above.
     const pickup = mesh(object, flatRing(PICKUP_RADIUS - 0.18, PICKUP_RADIUS), ring, 0, 0.1);
     const halo = mesh(object, new THREE.CylinderGeometry(0.16, 0.16, 14, 6, 4, true), beam, 0, 8);
-    return { object, body, pickup, halo };
+    return { object, pickup, halo, rig: null, wears: '' };
+  }
+
+  /** Gives a place in the pool the body of `p`: one of this planet's people. */
+  function dress(who, p) {
+    const kind = kindOf(p.id);
+    const wears = `${game.planet.id} ${kind} ${currentLook()}`;
+    if (who.wears === wears) return;
+    if (who.rig) {
+      who.object.remove(who.rig.model);
+      who.rig.dispose();
+    }
+    who.rig = buildCaptive(game.planet.id, kind);
+    bendScene(who.rig.model);
+    who.rig.paint();
+    who.object.add(who.rig.model);
+    who.wears = wears;
   }
 
   /** A blaster turret: a squat base and a head with twin barrels, turned to face the player. */
@@ -183,7 +194,7 @@ export function createPrisonerView(game) {
   }
 
   const people = Array.from({ length: MAX_PRISONERS }, () => {
-    const slot = { person: person(), last: null };
+    const slot = { person: person(), last: null, run: 0, stride: 0 };
     slot.person.object.visible = false;
     game.addBent(slot.person.object);
     return slot;
@@ -249,25 +260,32 @@ export function createPrisonerView(game) {
           slot.last = null;
           return;
         }
+        dress(who, p);
         game.toRender(p.x, p.z, who.object.position);
-        const moved = slot.last ? Math.hypot(p.x - slot.last.x, p.z - slot.last.z) : 0;
-        if (moved > 0.005) who.object.rotation.y = Math.atan2(p.x - slot.last.x, p.z - slot.last.z);
+        const dx = slot.last ? p.x - slot.last.x : 0;
+        const dz = slot.last ? p.z - slot.last.z : 0;
         slot.last = { x: p.x, z: p.z };
+        const speed = dt > 0 ? Math.hypot(dx, dz) / dt : 0;
+        slot.run += (Math.min(1, speed / 5) - slot.run) * Math.min(1, dt * 10);
+        slot.stride += dt * (4 + Math.min(speed, 12) * 0.9);
         const free = p.state === 'free';
+        const following = p.state === 'following';
         who.pickup.visible = free;
         who.halo.visible = free;
         if (free) {
           who.pickup.scale.setScalar(1 + Math.sin(time * 5) * 0.06);
           who.halo.scale.x = who.halo.scale.z = 1 + Math.sin(time * 6 + i) * 0.4;
         }
-        if (p.state === 'following') {
-          who.body.position.y = moved > 0.005 ? Math.abs(Math.sin(time * 11 + i)) * 0.25 : 0;
-          return;
-        }
-        // Waving for help: eager jumps once freed.
-        who.object.rotation.y = free ? Math.atan2(player.x - p.x, player.z - p.z) + Math.sin(time * 3 + i) * 0.3
-          : Math.sin(time * 1.3 + i * 2) * 0.8;
-        who.body.position.y = Math.max(0, Math.sin(time * (free ? 9 : 5) + i)) * (free ? 0.45 : 0.2);
+        // Runners face where they run; everyone else turns to the hero, or looks about if nobody is near.
+        const toHero = Math.atan2(player.x - p.x, player.z - p.z);
+        const far = Math.hypot(player.x - p.x, player.z - p.z) > 26;
+        let want = following && speed > 0.5 ? Math.atan2(dx, dz) : toHero;
+        if (p.state === 'caged' && far) want = Math.sin(time * 0.5 + i * 2) * 1.4;
+        const turn = Math.atan2(Math.sin(want - who.rig.model.rotation.y), Math.cos(want - who.rig.model.rotation.y));
+        who.rig.model.rotation.y += turn * Math.min(1, dt * (following ? 12 : 5));
+        poseCaptive(who.rig, {
+          mode: following ? 'follow' : free ? 'free' : 'caged', time: time + i * 2.7, run: slot.run, stride: slot.stride,
+        });
       });
     },
   };

@@ -1,7 +1,7 @@
 // Rough, natural ground for the planets: a height field per planet that both shades the ground's colour
 // texture (hollows darker, rises lighter) and becomes its normal map, so pebbles, grit, cracks and
 // ripples catch the sun. The ice planet stays smooth. Rocky walls and mountains get their own craggy map.
-import { createField, addNoise, addPebbles, addCracks, normalise } from '../fx/surface.js?v=dab3088';
+import { createField, addNoise, addPebbles, addCracks, normalise } from '../fx/surface.js?v=6c0fac6';
 
 /** How each kind of ground is roughened; terrain ids not listed use `rocky`. null: left smooth. */
 const PROFILES = {

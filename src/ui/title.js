@@ -1,6 +1,6 @@
 // The title screen, over the live planet. The first tap here also unlocks sound and full screen.
-import { addStyle, el, button, planetDisc, formatCount } from './dom.js?v=dab3088';
-import { icon } from './icons.js?v=dab3088';
+import { addStyle, el, button, planetDisc, formatCount } from './dom.js?v=6c0fac6';
+import { icon } from './icons.js?v=6c0fac6';
 
 const CSS = `
 .overlay.title { z-index: 32; align-items: stretch; justify-content: flex-start; animation: none;

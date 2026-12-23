@@ -1,14 +1,14 @@
 // The planet surface and its barriers: static chunk meshes, built when first needed, that are moved
 // opposite the player and hidden when out of view.
 import * as THREE from 'three';
-import { CELL_SIZE, VIEW_RADIUS } from '../core/config.js?v=dab3088';
-import { createRng } from '../core/rng.js?v=dab3088';
-import { applyHorizonBend } from '../horizonBend.js?v=dab3088';
-import { themeFor } from './theme.js?v=dab3088';
-import { levelView } from '../levels/views.js?v=dab3088';
-import { createTerrainBuilder, CHUNK_CELLS, MARGIN_CELLS } from './terrainGeometry.js?v=dab3088';
-import { normalTexture, reliefTexture, shadeCanvas, shadeTexture, SHADE_MID, setSurfaceDetail, boxUvs } from '../fx/surface.js?v=dab3088';
-import { groundField, groundProfile, reliefField, reliefProfile, rockField, roughRock } from './groundDetail.js?v=dab3088';
+import { CELL_SIZE, VIEW_RADIUS } from '../core/config.js?v=6c0fac6';
+import { createRng } from '../core/rng.js?v=6c0fac6';
+import { applyHorizonBend } from '../horizonBend.js?v=6c0fac6';
+import { themeFor } from './theme.js?v=6c0fac6';
+import { levelView } from '../levels/views.js?v=6c0fac6';
+import { createTerrainBuilder, CHUNK_CELLS, MARGIN_CELLS } from './terrainGeometry.js?v=6c0fac6';
+import { normalTexture, reliefTexture, shadeCanvas, shadeTexture, SHADE_MID, setSurfaceDetail, boxUvs } from '../fx/surface.js?v=6c0fac6';
+import { groundField, groundProfile, reliefField, reliefProfile, rockField, roughRock } from './groundDetail.js?v=6c0fac6';
 
 const ROCK_TILE = 3.2; // world units per repeat of the craggy rock map
 

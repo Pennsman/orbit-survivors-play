@@ -1,6 +1,6 @@
 // The music: one track for each planet and one for the station, written out bar by bar from a few
 // numbers each. Pure.
-import { createRng } from '../core/rng.js?v=dab3088';
+import { createRng } from '../core/rng.js?v=6c0fac6';
 
 export const SCALES = Object.freeze({
   minor: [0, 2, 3, 5, 7, 8, 10],

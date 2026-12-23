@@ -1,8 +1,8 @@
 // Bottom-right map with fog of war. Terrain is painted once per newly explored cell into an
 // offscreen canvas; the visible canvas only blits that and draws a few markers. Tap to enlarge.
-import { CELL_SIZE } from '../core/config.js?v=dab3088';
-import { TILE, BELT_DIRS, tileAtCell } from '../core/map.js?v=dab3088';
-import { icon } from '../ui/icons.js?v=dab3088';
+import { CELL_SIZE } from '../core/config.js?v=6c0fac6';
+import { TILE, BELT_DIRS, tileAtCell } from '../core/map.js?v=6c0fac6';
+import { icon } from '../ui/icons.js?v=6c0fac6';
 
 // What the large map's key explains, in the colours the markers use.
 const KEY = [

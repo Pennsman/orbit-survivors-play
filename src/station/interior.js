@@ -1,5 +1,5 @@
 // The walkable station: one room per node, joined by corridors along the station's links. Pure.
-import { DOCK_ID, getStation } from './station.js?v=dab3088';
+import { DOCK_ID, getStation } from './station.js?v=6c0fac6';
 
 export const SPACING = 14;      // world units per step of a node's `at` coordinates
 export const ROOM_HALF = 4.5;   // rooms are squares

@@ -1,9 +1,9 @@
 // The planet's boss: chases inside its arena and uses telegraphed attacks. It is kept among the
 // structures, so every weapon can target it; this module moves it. Pure.
-import { PLAYER_RADIUS, STRUCTURE_RADIUS } from '../core/config.js?v=dab3088';
-import { moveCircle } from '../core/map.js?v=dab3088';
-import * as B from './balance.js?v=dab3088';
-import { RING } from './arsenal.js?v=dab3088';
+import { PLAYER_RADIUS, STRUCTURE_RADIUS } from '../core/config.js?v=6c0fac6';
+import { moveCircle } from '../core/map.js?v=6c0fac6';
+import * as B from './balance.js?v=6c0fac6';
+import { RING } from './arsenal.js?v=6c0fac6';
 
 const BODY = 2.2;  // terrain collision radius
 const STANDOFF = 7.5; // how close it walks, so its jaws do not swallow the view of the player

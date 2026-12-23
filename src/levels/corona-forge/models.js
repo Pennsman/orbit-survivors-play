@@ -5,8 +5,8 @@
 // flames) and `puff` (the bellows' moving parts). Local frame: y up, standing on y = 0, scale 1 = the
 // size of a nominal giant (a sword is about 17 high). All of it is built once, at load.
 import * as THREE from 'three';
-import { linear } from '../../world/terrainGeometry.js?v=dab3088';
-import { createRng } from '../../core/rng.js?v=dab3088';
+import { linear } from '../../world/terrainGeometry.js?v=6c0fac6';
+import { createRng } from '../../core/rng.js?v=6c0fac6';
 
 const TAU = Math.PI * 2;
 const cache = new Map();

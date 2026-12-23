@@ -1,9 +1,9 @@
 // The pause button (top-right, on the planet and the station) and the menu behind it. The game also pauses
 // itself when the player switches away.
-import { WEAPONS, MAX_LEVEL, carried, isDrone } from '../combat/weapons.js?v=dab3088';
-import { EVOS } from '../combat/catalog.js?v=dab3088';
-import { addStyle, el, button } from './dom.js?v=dab3088';
-import { icon, iconSvg, weaponGlyph } from './icons.js?v=dab3088';
+import { WEAPONS, MAX_LEVEL, carried, isDrone } from '../combat/weapons.js?v=6c0fac6';
+import { EVOS } from '../combat/catalog.js?v=6c0fac6';
+import { addStyle, el, button } from './dom.js?v=6c0fac6';
+import { icon, iconSvg, weaponGlyph } from './icons.js?v=6c0fac6';
 
 const CSS = `
 .menu-open { position: absolute; z-index: 18; right: var(--safe-r); top: var(--safe-t); font-size: 20px;

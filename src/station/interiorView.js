@@ -4,31 +4,31 @@
 import * as THREE from 'three';
 import {
   DOCK_ID, getStation, repairedNodes, nodeLevel, nextCost, freeCrew, nodeStatus, isTransmitting,
-} from './station.js?v=dab3088';
+} from './station.js?v=6c0fac6';
 import {
   SHIP_ID, LOUNGE_ID, CORRIDOR_HALF, interiorLayout, walkableArea, walk, roomAt,
-} from './interior.js?v=dab3088';
-import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS, strideRate } from '../player/characters.js?v=dab3088';
-import { createPad } from '../world/models.js?v=dab3088';
-import { createRng } from '../core/rng.js?v=dab3088';
-import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=dab3088';
-import { setSurfaceDetail } from '../fx/surface.js?v=dab3088';
+} from './interior.js?v=6c0fac6';
+import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS, strideRate } from '../player/characters.js?v=6c0fac6';
+import { currentLook } from '../models/figure.js?v=6c0fac6';
+import { createPad } from '../world/models.js?v=6c0fac6';
+import { createRng } from '../core/rng.js?v=6c0fac6';
+import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=6c0fac6';
+import { setSurfaceDetail } from '../fx/surface.js?v=6c0fac6';
 import {
   consoleBank, weaponRack, missileRack, tankTower, medBed, cryoPod, crates, fabricator, reactorColumn, plant,
   pedestal, holoTable, wallScreen, vent, pylon,
-} from './interiorProps.js?v=dab3088';
+} from './interiorProps.js?v=6c0fac6';
 import {
   EDGES, edgeOf, leaveBox, spansBetween, wallRun, doorFrame, corridor, cornerPylons, floorRim, floorPlates,
   hullEdges, wreckRoom, dockHub, shipBay,
-} from './interiorRooms.js?v=dab3088';
-import { crewGeometry } from './interiorCrew.js?v=dab3088';
-import { createSpace } from './interiorSpace.js?v=dab3088';
-import { drawTableGame, pickTableGame } from './tableGames.js?v=dab3088';
-import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=dab3088';
+} from './interiorRooms.js?v=6c0fac6';
+import { buildCaptive, poseCaptive, kindOf as kinOf } from '../rescue/captives.js?v=6c0fac6';
+import { createSpace } from './interiorSpace.js?v=6c0fac6';
+import { drawTableGame, pickTableGame } from './tableGames.js?v=6c0fac6';
+import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=6c0fac6';
 
 const SPEED = 11.55;
 const CAMERA = new THREE.Vector3(0, 25, 17);
-const CREW_COLORS = [0xff7a1f, 0x3fb6a8, 0xffc23d, 0x8a5cff, 0xff2f5e];
 const CH = CORRIDOR_HALF;
 const { PI } = Math;
 const TALK_RADIUS = 2.4; // walk this close to someone in the lounge to talk to them
@@ -113,7 +113,7 @@ export function createInteriorView(game, labelLayer) {
   let run = 0;
   // Things that move: all small groups.
   let cores = [];     // hologram cores turning over consoles
-  let crew = [];      // {group, phase, face}
+  let crew = [];      // the rescued prisoners at work: {rig, phase, face}
   let markers = [];   // pulsing "open this room" holograms
   let flicker = [];   // [meshA, meshB] sparks
   let drifting = [];  // [groupA, groupB] wreckage
@@ -127,13 +127,13 @@ export function createInteriorView(game, labelLayer) {
   let tableGame = 'chess'; // a different board game on the lounge table each visit
 
   function dress(id = loadCharacter()) {
-    if (rig?.id === id) return;
+    if (rig?.id === id && rig.style === currentLook()) return;
     if (rig) {
       scene.remove(rig.model);
       rig.dispose();
     }
     rig = buildCharacter(id);
-    rig.addRim();
+    rig.paint();
     scene.add(rig.model);
   }
 
@@ -166,7 +166,7 @@ export function createInteriorView(game, labelLayer) {
     idle.forEach((id, i) => {
       const place = loungeSpots[i % loungeSpots.length];
       const lounger = buildCharacter(id);
-      lounger.addRim();
+      lounger.paint();
       const props = [];
       let snore = null;
       lounger.model.scale.setScalar(SCALE);
@@ -206,7 +206,19 @@ export function createInteriorView(game, labelLayer) {
     seatLoungers();
   });
 
+  game.events.on('look:changed', () => {
+    if (!layout || !space) return; // not aboard: it is all rebuilt on arrival
+    dress(rig?.id);
+    signature = '';
+    build();
+  });
+
   function clear() {
+    // Their bodies are shared with the ones in the field, so only what is theirs is freed.
+    for (const { rig: person } of crew) {
+      station.remove(person.model);
+      person.dispose();
+    }
     station.traverse((o) => o.geometry?.dispose());
     station.clear();
     labelLayer.replaceChildren();
@@ -549,14 +561,13 @@ export function createInteriorView(game, labelLayer) {
         // A worker at the console.
         const spot = place(main, wide ? -1.7 : -0.7, 1.95, () => {});
         const index = crew.length;
-        const mesh = new THREE.Mesh(crewGeometry(CREW_COLORS[index % CREW_COLORS.length], index + hashOf(r0.id)), materials.solid);
-        mesh.scale.setScalar(1.15);
-        const person = new THREE.Group();
-        person.add(mesh);
-        person.position.set(spot.x, 0, spot.z);
-        person.rotation.y = spot.ry + PI;
-        station.add(person);
-        crew.push({ group: person, phase: index * 1.7, face: person.rotation.y });
+        const aboard = Object.keys(state.prisoners).filter((id) => state.prisoners[id] === true);
+        const person = buildCaptive(planet.id, kinOf(aboard[index % aboard.length] ?? r0.id));
+        person.paint();
+        person.model.position.set(spot.x, 0, spot.z);
+        person.model.rotation.y = spot.ry + PI;
+        station.add(person.model);
+        crew.push({ rig: person, phase: index * 4.3, face: person.model.rotation.y });
       }
       const items = {
         weapons: [[2.1, (kk) => weaponRack(kk, tint0)], [2.0, (kk) => missileRack(kk, tint0)], [1.2, (kk) => reactorColumn(kk, tint0)]],
@@ -744,12 +755,7 @@ export function createInteriorView(game, labelLayer) {
         core.position.y = core.userData.y + Math.sin(time * 2 + core.userData.y * 3) * 0.1;
       }
       for (const person of crew) {
-        const t = time + person.phase;
-        const lean = Math.max(0, Math.sin(t * 0.9)) ** 4;
-        person.group.position.y = Math.sin(t * 2.4) * 0.02;
-        person.group.rotation.y = person.face + Math.sin(t * 0.55) * 0.3;
-        person.group.rotation.x = lean * 0.12;
-        person.group.scale.y = 1 + Math.sin(t * 2.4) * 0.012;
+        poseCaptive(person.rig, { mode: 'work', time: time + person.phase });
       }
       const pulse = 1 + Math.sin(time * 4) * 0.1;
       for (const marker of markers) {

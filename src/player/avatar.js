@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=dab3088';
-import { ABILITIES } from '../combat/abilities.js?v=dab3088';
-import { bendScene } from '../horizonBend.js?v=dab3088';
-import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=dab3088';
-import { createWetSteps } from './wetSteps.js?v=dab3088';
-import { levelView } from '../levels/views.js?v=dab3088';
+import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=6c0fac6';
+import { ABILITIES } from '../combat/abilities.js?v=6c0fac6';
+import { bendScene } from '../horizonBend.js?v=6c0fac6';
+import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=6c0fac6';
+import { currentLook } from '../models/figure.js?v=6c0fac6';
+import { createWetSteps } from './wetSteps.js?v=6c0fac6';
+import { levelView } from '../levels/views.js?v=6c0fac6';
 
 const GLOW = 0x5ee6ff;
 const HURT = new THREE.Color(0xff1030);
@@ -104,18 +105,19 @@ export function createAvatar(game, combat) {
 
   /** Swaps in the chosen character's model. */
   function dress(id) {
-    if (rig?.id === id) return;
+    if (rig?.id === id && rig.style === currentLook()) return;
     if (rig) {
       root.remove(rig.model);
       rig.dispose();
     }
     rig = buildCharacter(id);
     bendScene(rig.model);
-    rig.addRim();
+    rig.paint();
     root.add(rig.model);
   }
   dress(loadCharacter());
   game.events.on('character:changed', dress);
+  game.events.on('look:changed', () => dress(rig.id));
 
   function kickDust(x, z, spread) {
     const puff = puffs[nextPuff = (nextPuff + 1) % PUFFS];
@@ -259,7 +261,7 @@ export function createAvatar(game, combat) {
       flash.visible = false;
     }
     if (seated) {
-      for (const { hip } of legs) hip.visible = false;
+      for (const { hip } of legs) hip.scale.setScalar(0.001);
       gun.visible = false;
     }
     markers.visible = pickupRing.visible = !seated;

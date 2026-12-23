@@ -1,11 +1,11 @@
 // The planets' own weapons (their numbers are in weapons.js): how each one aims and hurts, the things
 // they leave in the world, and damage over time. Pure: no three, no DOM.
-import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=dab3088';
-import { lineOfSight, blocksShots } from '../core/map.js?v=dab3088';
-import { CAPS } from './balance.js?v=dab3088';
-import { WEAPONS } from './weapons.js?v=dab3088';
-import { createPool, sweptHit } from './math.js?v=dab3088';
-import { SHOT, RING, BEAM } from './kinds.js?v=dab3088';
+import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=6c0fac6';
+import { lineOfSight, blocksShots } from '../core/map.js?v=6c0fac6';
+import { CAPS } from './balance.js?v=6c0fac6';
+import { WEAPONS } from './weapons.js?v=6c0fac6';
+import { createPool, sweptHit } from './math.js?v=6c0fac6';
+import { SHOT, RING, BEAM } from './kinds.js?v=6c0fac6';
 
 export const GADGET = Object.freeze({ MINE: 0, CHAKRAM: 1, SAW: 2, GLOB: 3, SWEEP: 4 });
 export const ZONE = Object.freeze({ VENOM: 0 });

@@ -1,10 +1,10 @@
 // Heads-up display: who you are (top-left), the run's clock and goals (top centre), what you have earned
 // (top-right, beside the pause button), the boss bar, toasts, the arrival banner and the hurt flash.
-import { WEAPON_IDS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=dab3088';
-import { xpForLevel } from './balance.js?v=dab3088';
-import { WEAPONS, MAX_LEVEL, carried, isDrone } from './weapons.js?v=dab3088';
-import { addStyle, el, formatTime, formatCount } from '../ui/dom.js?v=dab3088';
-import { icon, weaponGlyph } from '../ui/icons.js?v=dab3088';
+import { WEAPON_IDS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=6c0fac6';
+import { xpForLevel } from './balance.js?v=6c0fac6';
+import { WEAPONS, MAX_LEVEL, carried, isDrone } from './weapons.js?v=6c0fac6';
+import { addStyle, el, formatTime, formatCount } from '../ui/dom.js?v=6c0fac6';
+import { icon, weaponGlyph } from '../ui/icons.js?v=6c0fac6';
 
 const TOAST_SECONDS = 2.8;
 const MAX_TOASTS = 3;

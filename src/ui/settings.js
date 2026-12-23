@@ -1,7 +1,8 @@
 // The player's settings: sound, comfort and battery, and erasing the save. Opened from the title and pause menus.
-import { addStyle, el, button } from './dom.js?v=dab3088';
-import { icon } from './icons.js?v=dab3088';
-import { saveFx } from '../fx/settings.js?v=dab3088';
+import { addStyle, el, button } from './dom.js?v=6c0fac6';
+import { icon } from './icons.js?v=6c0fac6';
+import { saveFx } from '../fx/settings.js?v=6c0fac6';
+import { LOOKS } from '../models/figure.js?v=6c0fac6';
 
 const CSS = `
 .overlay.settings { z-index: 46; }
@@ -20,6 +21,10 @@ const CSS = `
   background: #aebbe6; transition: transform 0.15s, background 0.15s; }
 .setting input[type=checkbox]:checked { background: #1c89a8; border-color: var(--accent); }
 .setting input[type=checkbox]:checked::after { transform: translateX(19px); background: #fff; }
+.choice { display: flex; flex: none; border: 1px solid var(--line); border-radius: 99px; background: #1a2346; padding: 2px; }
+.choice button { min-width: 64px; min-height: 38px; border: 0; border-radius: 99px; background: none; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.choice button[aria-pressed=true] { background: #1c89a8; color: #fff; }
+.choice button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .setting input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .settings-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .settings-foot p { flex: 1; margin: 0; font-size: 12px; color: #ffb3c0; }
@@ -58,6 +63,20 @@ export function createSettings(game, { onReset }) {
     return box;
   };
 
+  /** Comic or neon: how the heroes and prisoners are drawn. */
+  function looks() {
+    const buttons = Object.entries(LOOKS).map(([id, name]) => el('button', {
+      type: 'button', textContent: name, ariaPressed: String(game.fx.look === id),
+      onclick: () => {
+        game.fx.look = id;
+        for (const b of buttons) b.ariaPressed = String(b.textContent === name);
+        changed();
+      },
+    }));
+    return el('div', { className: 'setting', role: 'group', ariaLabel: 'Character style' }, icon('person'),
+      el('span', {}, 'Character style', el('small', { textContent: 'Heroes and prisoners' })), el('div', { className: 'choice' }, ...buttons));
+  }
+
   function foot() {
     if (!confirming) {
       return el('div', { className: 'settings-foot' },
@@ -84,6 +103,7 @@ export function createSettings(game, { onReset }) {
         slider('music', 'Music', 'music', 1),
         slider('burst', 'Screen shake', 'shake', 2),
         navigator.vibrate && toggle('wave', 'Vibration', '', 'haptics'),
+        looks(),
         toggle('dice', 'Damage numbers', '', 'numbers'),
         toggle('sun', 'Glow and depth blur', 'Turn off if the game stutters', 'post'),
         toggle('air', 'Battery saver', '30 frames a second, cooler phone', 'saver'),

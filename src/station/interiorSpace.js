@@ -2,9 +2,9 @@
 // drifting asteroids and a satellite. It all follows the walker at a fraction of their speed, so it
 // reads as far away.
 import * as THREE from 'three';
-import { createRng } from '../core/rng.js?v=dab3088';
-import { createKit, mixHex, scaleHex } from './interiorKit.js?v=dab3088';
-import { dish, STEEL_L, STEEL_D, PLATE } from './interiorProps.js?v=dab3088';
+import { createRng } from '../core/rng.js?v=6c0fac6';
+import { createKit, mixHex, scaleHex } from './interiorKit.js?v=6c0fac6';
+import { dish, STEEL_L, STEEL_D, PLATE } from './interiorProps.js?v=6c0fac6';
 
 function canvasTexture(size, draw) {
   const canvas = document.createElement('canvas');
