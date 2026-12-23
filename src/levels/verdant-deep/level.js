@@ -1,5 +1,5 @@
 // Verdant Deep: an overgrown jungle moon. Pure rules; the looks are in view.js.
-import { HAZARD_RADIUS } from '../../core/config.js?v=78152c0';
+import { HAZARD_RADIUS } from '../../core/config.js?v=dab3088';
 
 const TAU = Math.PI * 2;
 

@@ -1,11 +1,11 @@
 // Weapon, tower attack and particle visuals.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../core/config.js?v=78152c0';
-import { CAPS } from './balance.js?v=78152c0';
-import { SHOT, RING, BEAM } from './kinds.js?v=78152c0';
-import { createBlasts } from './blasts.js?v=78152c0';
+import { VIEW_RADIUS } from '../core/config.js?v=dab3088';
+import { CAPS } from './balance.js?v=dab3088';
+import { SHOT, RING, BEAM } from './kinds.js?v=dab3088';
+import { createBlasts } from './blasts.js?v=dab3088';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MODELS } from './weaponModels.js?v=78152c0';
+import { MODELS } from './weaponModels.js?v=dab3088';
 
 const SPARK_CAP = 700;
 

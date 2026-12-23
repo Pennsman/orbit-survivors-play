@@ -3,8 +3,8 @@
 // A body's `userData.pose(e)` returns how to hold it this frame: {y, pitch, squash, alt}; `alt` swaps in
 // `userData.alt`, a second body built around its own centre.
 import * as THREE from 'three';
-import { createPainter, sway, still } from '../painted.js?v=78152c0';
-import { HOP, ROLL } from './pale-reach.js?v=78152c0';
+import { createPainter, sway, still } from '../painted.js?v=dab3088';
+import { HOP, ROLL } from './pale-reach.js?v=dab3088';
 
 const IVORY = 0xf6e7c4;
 const IVORY_DARK = 0xb89a72;

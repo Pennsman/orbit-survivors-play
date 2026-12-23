@@ -1,6 +1,6 @@
 // The round button for the planet's ability, above the minimap. Space or E also work.
-import { ABILITIES } from '../combat/abilities.js?v=78152c0';
-import { iconSvg } from './icons.js?v=78152c0';
+import { ABILITIES } from '../combat/abilities.js?v=dab3088';
+import { iconSvg } from './icons.js?v=dab3088';
 
 const GLYPHS = {
   'neon-circuit-stop': 'clock', jet: 'moveSpeed', cloak: 'ghost', sonic: 'wave', turret: 'tower', 'brood-hollow-decoy': 'burst', 'corona-forge-ward': 'shield',

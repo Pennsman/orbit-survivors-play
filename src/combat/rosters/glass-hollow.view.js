@@ -1,5 +1,5 @@
 // Glass Hollow's crystal creatures. Painted models (combat/painted.js). Geometry builders by enemy id.
-import { createPainter, sway } from '../painted.js?v=78152c0';
+import { createPainter, sway } from '../painted.js?v=dab3088';
 
 const DEEP = 0x35407a;
 const TIP = 0xeaf6ff;

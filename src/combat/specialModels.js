@@ -1,8 +1,8 @@
 // Bodies for the planets' extra creatures (specials.js). Each has a silhouette of its own. Painted models
 // (painted.js), in the colour its definition names so its death splash matches.
 import * as THREE from 'three';
-import { createPainter, sway, split } from './painted.js?v=78152c0';
-import { gemMagpie } from './rosters/pale-reach.view.js?v=78152c0';
+import { createPainter, sway, split } from './painted.js?v=dab3088';
+import { gemMagpie } from './rosters/pale-reach.view.js?v=dab3088';
 
 const IVORY = 0xf6e7c4;
 const DARK = 0x1c1828;

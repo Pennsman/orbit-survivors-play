@@ -2,10 +2,10 @@
 // Up to three weapons (each with a level and an evolution) and three dummies at close, medium and long range
 // that never die and never move. Nothing else spawns or attacks. Closing it starts a fresh run.
 // The sim side (no spawns, pinned dummies, no harm) is in combat/sim.js, keyed on `game.demo`.
-import { WEAPON_IDS } from '../core/config.js?v=78152c0';
-import { isWalkable } from '../core/map.js?v=78152c0';
-import { WEAPONS, MAX_LEVEL, isDrone } from '../combat/weapons.js?v=78152c0';
-import { EVOS } from '../combat/catalog.js?v=78152c0';
+import { WEAPON_IDS } from '../core/config.js?v=dab3088';
+import { isWalkable } from '../core/map.js?v=dab3088';
+import { WEAPONS, MAX_LEVEL, isDrone } from '../combat/weapons.js?v=dab3088';
+import { EVOS } from '../combat/catalog.js?v=dab3088';
 
 // Dummies to the player's right (across the wide screen): distance, and angle off due east so none hides another.
 const DUMMIES = [

@@ -2,7 +2,7 @@
 // watches the game while cleaning their blaster. Called after poseCharacter, so each pose only overrides
 // the joints it needs.
 import * as THREE from 'three';
-import { SCALE } from '../player/characters.js?v=78152c0';
+import { SCALE } from '../player/characters.js?v=dab3088';
 
 const { PI, sin, max, min } = Math;
 const mix = (a, b, t) => a + (b - a) * t;

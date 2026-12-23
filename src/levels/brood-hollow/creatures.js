@@ -1,5 +1,5 @@
 // Brood Hollow's creatures and the Brood Mother. Painted models (combat/painted.js).
-import { createPainter, sway, split } from '../../combat/painted.js?v=78152c0';
+import { createPainter, sway, split } from '../../combat/painted.js?v=dab3088';
 
 const IVORY = 0xf6e7c4;
 const EGG = 0xffc84a;
