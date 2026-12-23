@@ -1,7 +1,14 @@
 // Bottom-right map with fog of war. Terrain is painted once per newly explored cell into an
 // offscreen canvas; the visible canvas only blits that and draws a few markers. Tap to enlarge.
-import { CELL_SIZE } from '../core/config.js?v=f47e5cd';
-import { TILE, BELT_DIRS, tileAtCell } from '../core/map.js?v=f47e5cd';
+import { CELL_SIZE } from '../core/config.js?v=960f7a5';
+import { TILE, BELT_DIRS, tileAtCell } from '../core/map.js?v=960f7a5';
+import { icon } from '../ui/icons.js?v=960f7a5';
+
+// What the large map's key explains, in the colours the markers use.
+const KEY = [
+  ['pad', '#5ee6ff', 'Landing pad'], ['person', '#7dffb0', 'Prisoner'], ['lair', '#ff3d5c', 'Lair'], ['tower', '#ffffff', 'Tower'],
+  ['treasure', '#ffd45e', 'Cache'], ['star', '#ff2f55', 'Boss'], ['threat', '#ff9a2e', 'Hazard'],
+];
 
 const PIXELS = 4;          // offscreen pixels per cell
 const SMALL_CELLS = 56;    // width of the zoomed-in small view
@@ -11,12 +18,20 @@ const ARROW_GAP = 13;      // CSS pixels between the arrows along a belt
 
 const CSS = `
 .world-minimap { position: absolute; right: max(8px, env(safe-area-inset-right));
-  bottom: max(8px, env(safe-area-inset-bottom)); width: 124px; height: 124px; box-sizing: border-box; padding: 0;
-  overflow: hidden; pointer-events: auto; cursor: pointer; background: ${FOG}; border: 2px solid var(--line);
-  border-radius: 10px; opacity: 0.92; z-index: 5; touch-action: manipulation; }
+  bottom: max(8px, env(safe-area-inset-bottom)); width: 116px; height: 116px; box-sizing: border-box; padding: 0;
+  overflow: hidden; pointer-events: auto; cursor: pointer; background: ${FOG}; border: 2px solid rgba(110, 140, 215, 0.6);
+  border-radius: 14px; opacity: 0.94; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); z-index: 5; touch-action: manipulation; }
 .world-minimap.large { width: min(560px, calc(100% - 16px), calc(100vh - 16px));
   width: min(560px, calc(100% - 16px), calc(100dvh - 16px)); height: auto; aspect-ratio: 1; opacity: 0.97; z-index: 15; }
+@media (orientation: landscape) { .world-minimap.large { right: calc(var(--safe-r) + 54px); } }
+.world-minimap.large ~ .hint { display: none; }
 .world-minimap canvas { display: block; width: 100%; height: 100%; }
+.map-key { position: absolute; left: var(--safe-l); bottom: var(--safe-b); z-index: 15; display: grid; gap: 5px; padding: 11px 15px; pointer-events: none;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; font-size: 12.5px; font-weight: 600; }
+.map-key[hidden] { display: none; }
+.map-key > span { display: flex; align-items: center; gap: 8px; }
+.map-key .icon-box { color: var(--c); font-size: 16px; }
+@media (max-width: 640px) { .map-key { display: none; } }
 `;
 
 export function createMinimap(game) {
@@ -30,6 +45,16 @@ export function createMinimap(game) {
   const canvas = document.createElement('canvas');
   root.appendChild(canvas);
   game.uiRoot.appendChild(root);
+  const legend = document.createElement('div');
+  legend.className = 'map-key';
+  legend.hidden = true;
+  for (const [glyph, tone, text] of KEY) {
+    const row = document.createElement('span');
+    row.style.setProperty('--c', tone);
+    row.append(icon(glyph), text);
+    legend.append(row);
+  }
+  game.uiRoot.appendChild(legend);
   const ctx = canvas.getContext('2d');
   const base = document.createElement('canvas');
   const baseCtx = base.getContext('2d');
@@ -100,6 +125,7 @@ export function createMinimap(game) {
   const setLarge = (value) => {
     large = value;
     root.classList.toggle('large', large);
+    legend.hidden = !large;
     stale = true;
     wait = 0;
   };

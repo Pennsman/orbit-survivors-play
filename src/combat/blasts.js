@@ -1,8 +1,9 @@
 // Explosions, smoke and the stains left behind. Positions are in map space.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../core/config.js?v=f47e5cd';
+import { VIEW_RADIUS } from '../core/config.js?v=960f7a5';
 
-const CAPS = { flashes: 120, smoke: 260, stains: 140, shocks: 48 };
+const CAPS = { flashes: 120, smoke: 260, stains: 140, shocks: 48, lights: 24 };
+const LIGHT_SIZE = 1.3; // flashes smaller than this cast no light
 
 /** A fixed ring of reusable records: the oldest is overwritten. */
 function ringBuffer(size, make) {
@@ -34,6 +35,20 @@ function blot() {
   return geometry;
 }
 
+/** A soft round falloff: bright in the middle, nothing at the rim. */
+function glowTexture() {
+  const size = 64;
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const d = Math.min(1, Math.hypot((i % size) - 31.5, Math.floor(i / size) - 31.5) / 31.5);
+    data.set([255, 255, 255, Math.round(255 * (1 - d) ** 2)], i * 4);
+  }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.magFilter = texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export function createBlasts(game, { instanced, place, commit, glow, additive }) {
   const limit = VIEW_RADIUS * VIEW_RADIUS;
   const color = new THREE.Color();
@@ -50,6 +65,11 @@ export function createBlasts(game, { instanced, place, commit, glow, additive })
   // Shockwaves: a thin bright ring racing outward over the ground, with a soft inner band.
   const shockMesh = instanced(new THREE.RingGeometry(0.86, 1, 40, 1).rotateX(-Math.PI / 2), additive(1), CAPS.shocks);
   const shockBand = instanced(new THREE.RingGeometry(0.55, 1, 40, 1).rotateX(-Math.PI / 2), additive(0.35), CAPS.shocks);
+
+  // Bigger flashes light up the ground around them.
+  const lightMaterial = additive(0.55);
+  lightMaterial.map = glowTexture();
+  const lightMesh = instanced(new THREE.PlaneGeometry(2, 2, 4, 4).rotateX(-Math.PI / 2), lightMaterial, CAPS.lights);
 
   function emit(buffer, x, y, z, size, life, hex) {
     const p = buffer.take();
@@ -116,7 +136,7 @@ export function createBlasts(game, { instanced, place, commit, glow, additive })
     },
     clear() {
       for (const buffer of [flashes, smoke, stains, shocks]) buffer.clear();
-      for (const mesh of [stainMesh, smokeMesh, coreMesh, shellMesh, shockMesh, shockBand]) mesh.count = 0;
+      for (const mesh of [stainMesh, smokeMesh, coreMesh, shellMesh, shockMesh, shockBand, lightMesh]) mesh.count = 0;
     },
     draw(dt) {
       drawBuffer(stains, stainMesh, dt, (p, n, x, z, left) => {
@@ -130,13 +150,18 @@ export function createBlasts(game, { instanced, place, commit, glow, additive })
         smokeMesh.setColorAt(n, p.color);
       });
       let shells = 0;
+      let lights = 0;
       shells = drawBuffer(flashes, coreMesh, dt, (p, n, x, z, left) => {
         const grow = 1 - left * left;
         place(coreMesh, n, x, p.y, z, grow * 4, p.size * (0.35 + grow * 0.6));
         coreMesh.setColorAt(n, color.copy(p.color).multiplyScalar(left * 1.2));
         place(shellMesh, n, x, p.y, z, 0, p.size * (0.6 + grow * 1.1));
         shellMesh.setColorAt(n, color.copy(p.color).multiplyScalar(left * 0.7));
+        if (p.size < LIGHT_SIZE || lights >= CAPS.lights) return;
+        place(lightMesh, lights, x, 0.13, z, 0, p.size * 3.4);
+        lightMesh.setColorAt(lights++, color.copy(p.color).multiplyScalar(left));
       });
+      commit(lightMesh, lights);
       commit(shellMesh, shells);
       const waves = drawBuffer(shocks, shockMesh, dt, (p, n, x, z, left) => {
         // Fast out, easing to a stop as it fades.

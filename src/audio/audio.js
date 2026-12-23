@@ -1,21 +1,13 @@
 // Ties the sounds and music to the game. Browsers only allow sound after a tap or key press, so
 // everything waits for the first one.
-import { createSynth } from './synth.js?v=f47e5cd';
-import { createMusic, MOODS } from './music.js?v=f47e5cd';
-import { SOUNDS, WEAPON_SOUNDS, soundForFx } from './sounds.js?v=f47e5cd';
-import { saveFx } from '../fx/settings.js?v=f47e5cd';
+import { createSynth } from './synth.js?v=960f7a5';
+import { createMusic, MOODS } from './music.js?v=960f7a5';
+import { SOUNDS, WEAPON_SOUNDS, soundForFx } from './sounds.js?v=960f7a5';
 
 const MAX_VOICES = 64;   // further effects are dropped while this many voices (music's too) are playing
 const HEARING = 55;      // effects fade to a murmur at this distance
 const CROWD = 14;        // enemies near enough to count as a fight
 const CALM_AFTER = 4;    // seconds a fight's music lingers
-
-const CSS = `
-.mute { position: absolute; z-index: 29; pointer-events: auto; width: 38px; min-height: 30px; padding: 4px 0;
-  top: max(8px, env(safe-area-inset-top)); right: calc(max(8px, env(safe-area-inset-right)) + 172px);
-  font-size: 13px; touch-action: manipulation; }
-.mute.off { color: var(--muted); text-decoration: line-through; }
-`;
 
 /** A soft-clipping curve: louder parts round off and thicken instead of cracking. */
 function saturation(amount) {
@@ -207,28 +199,10 @@ export function createAudio(game, { combat, stationMenu }) {
     }
   });
 
-  // A speaker button that is always to hand, even on the station.
-  const style = document.createElement('style');
-  style.textContent = CSS;
-  document.head.appendChild(style);
-  const mute = document.createElement('button');
-  mute.type = 'button';
-  mute.className = 'btn mute';
-  mute.textContent = '♪';
-  const showMute = () => {
-    mute.classList.toggle('off', game.fx.muted);
-    mute.setAttribute('aria-label', game.fx.muted ? 'Turn sound on' : 'Turn sound off');
-    mute.setAttribute('aria-pressed', String(game.fx.muted));
-  };
-  mute.addEventListener('click', () => {
-    game.fx.muted = !game.fx.muted;
-    saveFx(game.fx);
+  game.events.on('settings:changed', () => {
     start();
     levels();
-    showMute();
   });
-  showMute();
-  game.uiRoot.appendChild(mute);
 
   return {
     play,

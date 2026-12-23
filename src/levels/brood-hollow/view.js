@@ -1,8 +1,8 @@
 // Brood Hollow: looks only. Creatures face +Z and stand on y = 0.
 import * as THREE from 'three';
-import level, { TUNING } from './level.js?v=f47e5cd';
-import { createHive } from './hive.js?v=f47e5cd';
-import { larva, eggCarrier, spitter, broodMother } from './creatures.js?v=f47e5cd';
+import level, { TUNING } from './level.js?v=960f7a5';
+import { createHive } from './hive.js?v=960f7a5';
+import { larva, eggCarrier, spitter, broodMother } from './creatures.js?v=960f7a5';
 
 const ACID = 0xa8f020;
 const ACID_PALE = 0xe8ff80;

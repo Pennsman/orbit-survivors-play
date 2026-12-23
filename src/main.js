@@ -1,41 +1,47 @@
 import * as THREE from 'three';
-import './levels/index.js?v=f47e5cd'; // first: adds the extra planets before anything reads the list
-import { bendUniforms, bendScene } from './horizonBend.js?v=f47e5cd';
-import { PAD_RADIUS, PLAYER_RADIUS, MAP_LAYOUT } from './core/config.js?v=f47e5cd';
-import { PLANETS, planetById } from './core/planets.js?v=f47e5cd';
-import { moveCircle, beltVector } from './core/map.js?v=f47e5cd';
-import { createEvents } from './core/events.js?v=f47e5cd';
-import { computeStats } from './core/stats.js?v=f47e5cd';
-import { createJoystick } from './player/joystick.js?v=f47e5cd';
-import { createCameraRig } from './player/cameraRig.js?v=f47e5cd';
-import { createAvatar } from './player/avatar.js?v=f47e5cd';
-import { createToolbar } from './ui/toolbar.js?v=f47e5cd';
-import { createCombat } from './combat/combat.js?v=f47e5cd';
-import { createHud } from './combat/hud.js?v=f47e5cd';
-import { generateMap } from './world/mapgen.js?v=f47e5cd';
-import { createWorld } from './world/world.js?v=f47e5cd';
-import { createSaveStore } from './station/save.js?v=f47e5cd';
-import { getStationMods, getCapstoneMods } from './station/station.js?v=f47e5cd';
-import { createStationMenu } from './station/stationMenu.js?v=f47e5cd';
-import { createOrbitStation } from './station/orbitStation.js?v=f47e5cd';
-import { createPost } from './fx/post.js?v=f47e5cd';
-import { loadFx } from './fx/settings.js?v=f47e5cd';
-import { createPrisoners, isUnlocked } from './rescue/prisoners.js?v=f47e5cd';
-import { createPrisonerView } from './rescue/prisonerView.js?v=f47e5cd';
-import { createFloaters } from './world/floaters.js?v=f47e5cd';
-import { createBelts } from './world/belts.js?v=f47e5cd';
-import { createTurretView } from './player/turretView.js?v=f47e5cd';
-import { createAbilityButton } from './ui/abilityButton.js?v=f47e5cd';
-import { createOrientationGuard } from './ui/orientation.js?v=f47e5cd';
-import { createDebugMenu } from './ui/debugMenu.js?v=f47e5cd';
-import { createWeaponDemo } from './ui/weaponDemo.js?v=f47e5cd';
-import { createPace, pixelRatio } from './fx/pace.js?v=f47e5cd';
-import { createAudio } from './audio/audio.js?v=f47e5cd';
-import { loadCharacter } from './player/characters.js?v=f47e5cd';
-import { traitOf } from './player/traits.js?v=f47e5cd';
-import { createExtraction } from './world/extraction.js?v=f47e5cd';
+import './levels/index.js?v=960f7a5'; // first: adds the extra planets before anything reads the list
+import { bendUniforms, bendScene } from './horizonBend.js?v=960f7a5';
+import { PAD_RADIUS, PLAYER_RADIUS, MAP_LAYOUT } from './core/config.js?v=960f7a5';
+import { PLANETS, planetById } from './core/planets.js?v=960f7a5';
+import { moveCircle, beltVector } from './core/map.js?v=960f7a5';
+import { createEvents } from './core/events.js?v=960f7a5';
+import { computeStats } from './core/stats.js?v=960f7a5';
+import { createJoystick } from './player/joystick.js?v=960f7a5';
+import { createCameraRig } from './player/cameraRig.js?v=960f7a5';
+import { createAvatar } from './player/avatar.js?v=960f7a5';
+import { createToolbar } from './ui/toolbar.js?v=960f7a5';
+import { createCombat } from './combat/combat.js?v=960f7a5';
+import { createHud } from './combat/hud.js?v=960f7a5';
+import { generateMap } from './world/mapgen.js?v=960f7a5';
+import { createWorld } from './world/world.js?v=960f7a5';
+import { createSaveStore } from './station/save.js?v=960f7a5';
+import { getStationMods, getCapstoneMods } from './station/station.js?v=960f7a5';
+import { createStationMenu } from './station/stationMenu.js?v=960f7a5';
+import { createOrbitStation } from './station/orbitStation.js?v=960f7a5';
+import { createPost } from './fx/post.js?v=960f7a5';
+import { loadFx } from './fx/settings.js?v=960f7a5';
+import { createPrisoners, isUnlocked } from './rescue/prisoners.js?v=960f7a5';
+import { createPrisonerView } from './rescue/prisonerView.js?v=960f7a5';
+import { createFloaters } from './world/floaters.js?v=960f7a5';
+import { createBelts } from './world/belts.js?v=960f7a5';
+import { createTurretView } from './player/turretView.js?v=960f7a5';
+import { createPauseMenu } from './ui/pauseMenu.js?v=960f7a5';
+import { createSettings } from './ui/settings.js?v=960f7a5';
+import { createTitle } from './ui/title.js?v=960f7a5';
+import { createResults } from './ui/results.js?v=960f7a5';
+import { createHints } from './ui/hints.js?v=960f7a5';
+import { createHaptics } from './ui/haptics.js?v=960f7a5';
+import { createAbilityButton } from './ui/abilityButton.js?v=960f7a5';
+import { createOrientationGuard } from './ui/orientation.js?v=960f7a5';
+import { createDebugMenu } from './ui/debugMenu.js?v=960f7a5';
+import { createWeaponDemo } from './ui/weaponDemo.js?v=960f7a5';
+import { createPace, createQuality, pixelRatio } from './fx/pace.js?v=960f7a5';
+import { createAudio } from './audio/audio.js?v=960f7a5';
+import { loadCharacter } from './player/characters.js?v=960f7a5';
+import { traitOf } from './player/traits.js?v=960f7a5';
+import { createExtraction } from './world/extraction.js?v=960f7a5';
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
@@ -123,7 +129,6 @@ const game = {
     world.loadPlanet();
     game.resetRun();
     game.events.emit('planet:changed', game.planet);
-    game.events.emit('toast', { text: `Arrived at ${game.planet.name}` });
   },
 };
 
@@ -156,23 +161,74 @@ const weaponDemo = createWeaponDemo(game, { combat });
 createDebugMenu(game, { combat, stationMenu, weaponDemo });
 game.sound = createAudio(game, { combat, stationMenu });
 const extraction = createExtraction(game, { avatar, onArrive: () => stationMenu.arrive() });
+game.haptics = createHaptics(game);
+const hints = createHints(game);
+const results = createResults(game);
+
+/** The station without flying there: from the title screen or after a run ends. */
+function visitStation() {
+  extraction.skip();
+  stationMenu.open();
+}
+const settings = createSettings(game, {
+  onReset() {
+    save.reset();
+    game.travel(PLANETS[0].id);
+    openTitle();
+  },
+});
+const title = createTitle(game, { onPlay: () => game.resetRun(), onStation: visitStation, onSettings: () => settings.open() });
+createPauseMenu(game, {
+  atStation: () => stationMenu.isOpen(),
+  onSettings: () => settings.open(),
+  onEndRun: () => {
+    game.resetRun();
+    openTitle();
+  },
+  onTitle: () => {
+    game.resetRun(); // leaves the station
+    openTitle();
+  },
+});
+function openTitle() {
+  extraction.skip();
+  Object.assign(game.player, { dirX: 0.25, dirZ: 0.97 }); // facing the camera
+  title.open();
+}
+game.events.on('run:complete', ({ bonus, level }) => results.show({
+  won: true, title: 'Beamed up', bonus,
+  note: bonus ? `Safe aboard. Reaching level ${level} adds ${level}% to what you earned.` : 'Safe aboard.',
+  actions: [{ text: 'To the station', glyph: 'home', main: true }],
+}));
 save.useLayout(game.planet.id, MAP_LAYOUT);
 world.loadPlanet();
 game.resetRun();
+openTitle();
 
 let escorted = 0;
 game.events.on('player:died', ({ cause } = {}) => {
   game.pause('dead');
   joystick.reset();
-  hud.showGameOver(() => game.resetRun(), { cause, recaptured: escorted });
+  results.show({
+    title: cause === 'air' ? 'Out of oxygen' : 'Overrun',
+    note: escorted ? `${escorted > 1 ? `${escorted} prisoners were` : 'Your prisoner was'} recaptured where you fell.`
+      : cause === 'air' ? 'Get back to the landing pad before the air runs out.' : 'The swarm got you this time.',
+    actions: [
+      { text: 'Station', glyph: 'home', run: () => { game.resetRun(); visitStation(); } },
+      { text: 'Try again', glyph: 'retry', main: true, run: () => game.resetRun() },
+    ],
+  });
 });
 
 addEventListener('resize', () => {
+  if (!innerWidth || !innerHeight) return;
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
 
+let loading = document.getElementById('loading');
+let drawn = 0;
 const move = { x: 0, z: 0 };
 const belt = { x: 0, z: 0 };
 function step(dt) {
@@ -212,21 +268,41 @@ function step(dt) {
     combat.draw(dt);
   }
   // The world still redraws while paused; it must only advance gameplay when unpaused.
-  avatar.update(dt);
+  avatar.update(dt, title.isOpen());
   extraction.update(dt);
   turretView.update(dt);
   abilityButton.update();
   const ability = combat.ability();
-  rig.update(dt, ability.id === 'turret' && ability.active > 0 && player.alive);
+  if (title.isOpen()) titleCamera(dt);
+  else rig.update(dt, ability.id === 'turret' && ability.active > 0 && player.alive);
   world.update(dt);
   belts.update(dt);
   floaters.update(dt);
   prisonerView.update(dt);
   orbit.update(dt);
   hud.update(dt);
+  hints.update(dt);
 }
 
+// Behind the title screen the camera drifts low around the astronaut, who stands to the right of the menu.
+let drift = 0;
+function titleCamera(dt) {
+  drift += dt;
+  const angle = 0.5 + Math.sin(drift * 0.06) * 0.35;
+  camera.position.set(Math.sin(angle) * 13, 5.2, Math.cos(angle) * 13);
+  const wide = innerWidth > innerHeight;
+  camera.lookAt(0, wide ? 2.6 : 0.5, 0);
+  if (wide) camera.translateX(-3.6);
+  if (camera.fov !== 44) {
+    camera.fov = 44;
+    camera.updateProjectionMatrix();
+  }
+  bendUniforms.uBendForward.value.set(-Math.sin(angle), -Math.cos(angle));
+}
+
+game.lively = () => title.isOpen() || extraction.arriving || extraction.launching; // paused, but worth drawing smoothly
 const pace = createPace(game);
+const quality = createQuality(game, (share) => renderer.setPixelRatio(pixelRatio() * share));
 const clock = new THREE.Clock();
 // Hit-stop: big impacts freeze the action for a few frames, so they land with weight.
 let hitstop = 0;
@@ -239,7 +315,9 @@ game.events.on('hitstop', (seconds) => {
 game.events.on('run:reset', () => { hitstop = hitstopCooldown = 0; });
 renderer.setAnimationLoop((now) => {
   if (!pace.due(now)) return; // faster screens only make the phone hotter
-  const real = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.getDelta();
+  quality.frame(elapsed);
+  const real = Math.min(elapsed, 0.05);
   hitstopCooldown = Math.max(0, hitstopCooldown - real);
   let dt = real;
   if (hitstop > 0) {
@@ -250,11 +328,23 @@ renderer.setAnimationLoop((now) => {
   if (orientation.upright()) return; // covered by the turn-your-phone screen
   if (stationMenu.isOpen()) stationMenu.render(renderer);
   else post.render(dt);
+  if (loading && ++drawn > 3) { // the first frames compile shaders; keep them behind the loading screen
+    const cover = loading;
+    loading = null;
+    cover.classList.add('done');
+    setTimeout(() => cover.remove(), 500);
+  }
 });
 
-document.getElementById('loading')?.remove();
+// A phone short of memory can drop the graphics; three.js rebuilds them once the browser hands them back.
+renderer.domElement.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault();
+  game.pause('graphics');
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => game.resume('graphics'));
+
 document.getElementById('load-error')?.remove(); // a slow load that got there in the end
 
 // Handle for debugging from the console.
-game.debug = { step, combat, extraction, station: stationMenu, world, rig, joystick, post, floaters, planets: PLANETS };
+game.debug = { step, combat, extraction, station: stationMenu, title, results, settings, quality, world, rig, joystick, post, floaters, planets: PLANETS };
 window.game = game;

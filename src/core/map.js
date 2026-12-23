@@ -1,5 +1,5 @@
 // Queries over a bounded terrain grid: collision, shot blocking and enemy pathing. Pure.
-import { CELL_SIZE, BELT_SPEED } from './config.js?v=f47e5cd';
+import { CELL_SIZE, BELT_SPEED } from './config.js?v=960f7a5';
 
 export const TILE = Object.freeze({ GROUND: 0, MOUNTAIN: 1, RAVINE: 2, RIVER: 3, WALL: 4 });
 

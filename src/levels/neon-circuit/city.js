@@ -4,8 +4,8 @@
 // Five draw calls and three CSS layers; no lights, no textures, nothing allocated per frame.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TILE, hash2, TAU, smooth, createMapView, createOverlay } from '../dressing.js?v=f47e5cd';
-import { standingProp } from '../../horizonBend.js?v=f47e5cd';
+import { TILE, hash2, TAU, smooth, createMapView, createOverlay } from '../dressing.js?v=960f7a5';
+import { standingProp } from '../../horizonBend.js?v=960f7a5';
 
 const { GROUND, WALL } = TILE;
 const LANE = 12;          // distance between the lanes of the floor grid

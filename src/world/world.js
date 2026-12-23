@@ -1,19 +1,18 @@
 // Draws the current planet (sky, terrain, pad, sites), loots caches, and keeps the minimap and its fog.
-import { PAD_RADIUS, REVEAL_RADIUS, TOWER_REVEAL_RADIUS, VIEW_RADIUS } from '../core/config.js?v=f47e5cd';
-import { createRebuildPrompt } from './rebuildPrompt.js?v=f47e5cd';
-import { createTerrain } from './terrain.js?v=f47e5cd';
-import { createSky } from './sky.js?v=f47e5cd';
-import { createPad, createSiteModel, disposeModel } from './models.js?v=f47e5cd';
-import { createPointers } from './pointers.js?v=f47e5cd';
-import { createMinimap } from './minimap.js?v=f47e5cd';
-import { createFog } from './fog.js?v=f47e5cd';
-import { createFeatures } from './features.js?v=f47e5cd';
-import { createSolids } from './solids.js?v=f47e5cd';
-import { themeFor } from './theme.js?v=f47e5cd';
-import { HAZARDS, hazardKind } from '../combat/hazards.js?v=f47e5cd';
-import { cacheReward, nearestPerType, LOOT_RADIUS, CACHE_COINS } from './sites.js?v=f47e5cd';
+import { PAD_RADIUS, REVEAL_RADIUS, TOWER_REVEAL_RADIUS, VIEW_RADIUS } from '../core/config.js?v=960f7a5';
+import { createRebuildPrompt } from './rebuildPrompt.js?v=960f7a5';
+import { createTerrain } from './terrain.js?v=960f7a5';
+import { createSky } from './sky.js?v=960f7a5';
+import { createPad, createSiteModel, disposeModel } from './models.js?v=960f7a5';
+import { createPointers } from './pointers.js?v=960f7a5';
+import { createMinimap } from './minimap.js?v=960f7a5';
+import { createFog } from './fog.js?v=960f7a5';
+import { createFeatures } from './features.js?v=960f7a5';
+import { createSolids } from './solids.js?v=960f7a5';
+import { themeFor } from './theme.js?v=960f7a5';
+import { HAZARDS, hazardKind } from '../combat/hazards.js?v=960f7a5';
+import { cacheReward, nearestPerType, LOOT_RADIUS, CACHE_COINS } from './sites.js?v=960f7a5';
 
-const LABELS = { lair: 'Lair', tower: 'Tower', treasure: 'Cache' };
 const SIGNAL_RANGE = 180;  // a caged prisoner's distress call carries this far
 const ROAR_RANGE = 220;    // and a boss can be heard this far off
 const MODELLED = ['lair', 'tower', 'treasure'];
@@ -174,11 +173,11 @@ export function createWorld(game, combat) {
     }
 
     const colors = { lair: hex(planet.colors.enemy), tower: hex(planet.colors.accent), treasure: '#ffd45e' };
-    const target = (key, at, distance, label, color) => ({
-      key, x: at.x - player.x, z: at.z - player.z, distance, label, color,
+    const target = (key, at, distance, glyph, color) => ({
+      key, x: at.x - player.x, z: at.z - player.z, distance, glyph, color,
     });
     const targets = nearestPerType(discovered.filter((s) => !s.done))
-      .map((s) => target(s.id, s, s.distance, LABELS[s.type], colors[s.type]));
+      .map((s) => target(s.id, s, s.distance, s.type, colors[s.type]));
     // Caged prisoners show once seen on the map or once their signal is in range.
     const cages = (game.prisoners?.list() ?? [])
       .filter((p) => p.state === 'caged' || p.state === 'free') // freed but not yet picked up still need you
@@ -189,7 +188,7 @@ export function createWorld(game, combat) {
       .filter((p) => p.seen || p.distance <= SIGNAL_RANGE);
     const nearest = [...cages].sort((a, b) => a.distance - b.distance)[0];
     if (nearest) {
-      targets.push(target(nearest.id, nearest, nearest.distance, nearest.seen ? 'Prisoner' : 'Signal', CAGE_COLOR));
+      targets.push(target(nearest.id, nearest, nearest.distance, 'person', CAGE_COLOR));
     }
     discovered.push(...cages);
     // A hazard that is everywhere (global) has no fields to mark.
@@ -204,13 +203,14 @@ export function createWorld(game, combat) {
       const done = save.isSiteDone(planet.id, site.id);
       if (!seen && distance > ROAR_RANGE) continue;
       discovered.push({ id: site.id, type: 'boss', x: site.x, z: site.z, done, distance });
-      if (!done && distance > BAR_RANGE) targets.push(target(site.id, site, distance, seen ? 'Boss' : 'Roar', '#ff2f55'));
+      if (!done && distance > BAR_RANGE) targets.push(target(site.id, site, distance, 'star', '#ff2f55'));
     }
     const escorting = game.prisoners?.followers().length ?? 0;
     if (padDistance > PAD_RADIUS) {
-      targets.push(target('pad', map.start, padDistance, escorting ? 'Ship' : 'Pad', escorting ? CAGE_COLOR : '#e8edff'));
+      targets.push(target('pad', map.start, padDistance, 'pad', escorting ? CAGE_COLOR : '#e8edff'));
     }
-    pointers.update(targets);
+    const fighting = combat.structures().some((s) => s.type === 'boss' && s.engaged && !s.destroyed);
+    pointers.update(targets, fighting);
     minimap.update(dt, player, discovered, sighted(watchers));
   }
 

@@ -1,7 +1,7 @@
 // Draws the hazard fields from the same clock the simulation uses.
 import * as THREE from 'three';
-import { HAZARDS, hazardKind, strikeAt } from './hazards.js?v=f47e5cd';
-import { levelView } from '../levels/views.js?v=f47e5cd';
+import { HAZARDS, hazardKind, strikeAt } from './hazards.js?v=960f7a5';
+import { levelView } from '../levels/views.js?v=960f7a5';
 
 const FIELDS = 6;               // fields drawn at once
 const CAP = 480;               // room for about five of each shape per strike

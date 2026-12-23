@@ -1,11 +1,11 @@
 // Dune Sea looks: creatures, the wyrm, sand whirls, burrow mounds and the rippled ground.
 import * as THREE from 'three';
-import { ENEMY_TYPES, CAPS } from '../../combat/balance.js?v=f47e5cd';
-import { VIEW_RADIUS } from '../../core/config.js?v=f47e5cd';
-import level, { BURROW } from './level.js?v=f47e5cd';
-import { createDust } from './dust.js?v=f47e5cd';
-import { forceStorm, forcedStorm } from './storm.js?v=f47e5cd';
-import { scarab, borer, stinger, wyrm } from './creatures.js?v=f47e5cd';
+import { ENEMY_TYPES, CAPS } from '../../combat/balance.js?v=960f7a5';
+import { VIEW_RADIUS } from '../../core/config.js?v=960f7a5';
+import level, { BURROW } from './level.js?v=960f7a5';
+import { createDust } from './dust.js?v=960f7a5';
+import { forceStorm, forcedStorm } from './storm.js?v=960f7a5';
+import { scarab, borer, stinger, wyrm } from './creatures.js?v=960f7a5';
 
 const SAND = 0xc9914a;
 const SAND_DARK = 0x8a5a28;

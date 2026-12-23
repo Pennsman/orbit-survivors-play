@@ -47,7 +47,9 @@ export function loadView(text, camera, bend) {
     return;
   }
   applyValid(camera, data?.camera, CAMERA_RANGES);
-  applyValid(bend, data?.bend, BEND_RANGES);
+  // Saves hold every slider, so the old default bend (flat round the player) would otherwise stick for good.
+  const outdated = data?.bend?.down === 0.0071 && data.bend.flatRadius === 13;
+  applyValid(bend, outdated ? { side: data.bend.side, sideCurve: data.bend.sideCurve } : data?.bend, BEND_RANGES);
 }
 
 export function serializeView(camera, bend, indent) {

@@ -1,10 +1,10 @@
 // The boss: a huge crowned creature, with warnings on the ground for each of its attacks.
 import * as THREE from 'three';
-import { STRUCTURE_RADIUS, VIEW_RADIUS } from '../core/config.js?v=f47e5cd';
-import * as B from './balance.js?v=f47e5cd';
-import { maw, creatureMaterial } from './creatures.js?v=f47e5cd';
-import { paintedMaterial } from './painted.js?v=f47e5cd';
-import { levelView } from '../levels/views.js?v=f47e5cd';
+import { STRUCTURE_RADIUS, VIEW_RADIUS } from '../core/config.js?v=960f7a5';
+import * as B from './balance.js?v=960f7a5';
+import { maw, creatureMaterial } from './creatures.js?v=960f7a5';
+import { paintedMaterial } from './painted.js?v=960f7a5';
+import { levelView } from '../levels/views.js?v=960f7a5';
 
 const SIZE = 2.7;
 

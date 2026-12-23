@@ -1,92 +1,100 @@
 // The station: walked about in its own scene. Standing in a room offers to assign a prisoner there or to
 // upgrade it; the ship's bay launches the next run, travels and changes character.
-import { isBeaten } from '../rescue/prisoners.js?v=f47e5cd';
-import { PLANETS } from '../core/planets.js?v=f47e5cd';
+import { isBeaten } from '../rescue/prisoners.js?v=960f7a5';
+import { PLANETS } from '../core/planets.js?v=960f7a5';
 import {
   DOCK_ID, MAX_NODE_LEVEL, getStation, repairedNodes, nodeStatus, nodeLevel, nextCost, effectsAt, improveNode,
   stationProgress, describeEffects, weaponName, freeCrew,
   capstoneOf, capstoneCost, hasCapstone, buyCapstone, ownedCapstones, getCapstoneMods, shipReturnGold,
-} from './station.js?v=f47e5cd';
-import { SHIP_ID, LOUNGE_ID } from './interior.js?v=f47e5cd';
-import { createInteriorView } from './interiorView.js?v=f47e5cd';
-import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=f47e5cd';
-import { traitOf } from '../player/traits.js?v=f47e5cd';
-import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=f47e5cd';
+} from './station.js?v=960f7a5';
+import { SHIP_ID, LOUNGE_ID } from './interior.js?v=960f7a5';
+import { createInteriorView } from './interiorView.js?v=960f7a5';
+import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=960f7a5';
+import { traitOf } from '../player/traits.js?v=960f7a5';
+import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=960f7a5';
+import { addStyle, el, button, planetDisc, formatCount } from '../ui/dom.js?v=960f7a5';
+import { icon, nodeGlyph } from '../ui/icons.js?v=960f7a5';
 
-// The View toolbar sits over the top-right corner, so the header keeps that corner empty.
+// The pause button sits in the top-right corner, so the header and card keep clear of it.
 const CSS = `
-#ui.at-station .hud, #ui.at-station .hud-hurt, #ui.at-station .hud-boss, #ui.at-station .world-minimap,
+#ui.at-station .hud, #ui.at-station .hud-hurt, #ui.at-station .world-minimap, #ui.at-station .map-key,
 #ui.at-station .world-pointers, #ui.at-station .ability, #ui.at-station .ability-hint,
 #ui.at-station .world-rebuild, #ui.at-station .view-tool { display: none; }
 .stn { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .stn[hidden] { display: none; }
 .stn-tags { position: absolute; inset: 0; overflow: hidden; }
-.stn-tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center;
-  white-space: nowrap; font-size: 11px; line-height: 1.25; text-shadow: 0 1px 3px #000, 0 0 4px #000; }
+.stn-tag { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; padding: 2px 9px 3px; border-radius: 9px;
+  white-space: nowrap; font-size: 12px; line-height: 1.25; background: rgba(6, 9, 22, 0.62); text-shadow: 0 1px 2px #000; }
 .stn-tag[hidden] { display: none; }
-.stn-tag span { color: var(--muted); font-size: 10px; }
-.stn-tag.ready span { color: #7dffb0; font-weight: 700; }
-.stn-tag.locked { opacity: 0.55; }
-.stn-head { position: absolute; left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top));
-  padding: 6px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-.stn-head h2 { margin: 0; font-size: 15px; line-height: 1.2; }
-.stn-sub { display: flex; flex-wrap: wrap; gap: 0 14px; max-width: 46vw; font-size: 14px; font-weight: 700; color: var(--text, #fff); }
-.stn-credits { color: var(--credit); font-weight: 700; }
-.stn-cap { color: #ffd34d; }
-.stn-detail .stn-cap-list { color: #ffd34d; }
-.stn-capsum { margin: 0 0 8px; padding: 8px 10px; border: 1px solid #6b5a1e; border-radius: 10px; font-size: 12px; }
-.stn-capsum strong { color: #ffd34d; }
-.stn-capsum ul { margin: 3px 0 0; padding-left: 18px; color: #ffd34d; }
-.stn-card { position: absolute; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom));
-  width: min(270px, 42vw); max-height: calc(100% - 66px); display: flex; flex-direction: column; gap: 8px;
-  padding: 10px; box-sizing: border-box; pointer-events: auto; background: var(--panel); border: 1px solid var(--line);
-  border-radius: 12px; }
+.stn-tag span { color: #b3c0ea; font-size: 10.5px; }
+.stn-tag.ready { background: rgba(8, 48, 34, 0.82); box-shadow: 0 0 0 1.5px var(--good); }
+.stn-tag.ready span { color: var(--good); font-weight: 700; }
+.stn-tag.locked { opacity: 0.6; }
+.stn-head { position: absolute; left: var(--safe-l); top: var(--safe-t); display: flex; align-items: center; gap: 11px; padding: 6px 16px 6px 7px;
+  background: rgba(9, 14, 32, 0.82); border: 1px solid var(--line-soft); border-radius: 99px; }
+.stn-head .planet-disc { width: 34px; height: 34px; }
+.stn-head h2 { margin: 0; font-size: 14px; line-height: 1.1; }
+.stn-sub { display: flex; gap: 0 13px; font-size: 13px; font-weight: 700; }
+.stn-sub > span { display: inline-flex; align-items: center; gap: 4px; }
+.stn-credits { color: var(--credit); }
+.stn-crew { color: var(--good); }
+.stn-card { position: absolute; right: var(--safe-r); bottom: var(--safe-b);
+  width: min(280px, 39vw); max-height: calc(100% - 70px); display: flex; flex-direction: column; gap: 9px; padding: 13px; animation: card-up 0.2s ease-out; }
+@keyframes card-up { from { transform: translateY(12px); opacity: 0; } }
 .stn-card[hidden] { display: none; }
 .stn-detail { min-height: 0; overflow: auto; overscroll-behavior: contain; font-size: 13px; }
-.stn-detail h3 { margin: 0; font-size: 15px; }
-.stn-detail ul { margin: 3px 0; padding-left: 18px; color: var(--accent); }
+.stn-title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.stn-title-row > .icon-box { width: 38px; height: 38px; place-content: center; display: grid; border-radius: 11px; font-size: 23px; color: var(--accent);
+  background: rgba(94, 230, 255, 0.13); box-shadow: 0 0 0 1px rgba(94, 230, 255, 0.35); }
+.stn-detail h3 { margin: 0; font-size: 16px; line-height: 1.15; }
+.stn-pips { display: flex; gap: 4px; margin-top: 4px; }
+.stn-pips i { width: 22px; height: 5px; border-radius: 3px; background: rgba(140, 165, 230, 0.24); }
+.stn-pips i.on { background: var(--accent); box-shadow: 0 0 8px rgba(94, 230, 255, 0.6); }
+.stn-pips i.cap { width: 5px; border-radius: 50%; }
+.stn-pips i.cap.on { background: var(--credit); box-shadow: 0 0 8px var(--credit); }
+.stn-detail ul { list-style: none; margin: 2px 0 7px; padding: 0; font-weight: 650; color: #d9e4ff; }
+.stn-detail ul.next { color: var(--accent); }
 .stn-detail p { margin: 2px 0; color: var(--muted); font-size: 12px; }
-.stn .btn, .stn-sheet .btn { flex: none; min-height: 44px; touch-action: manipulation; }
-.stn-card .stn-main { border-color: var(--credit); color: var(--credit); font-weight: 700; }
-.stn-card .stn-main.crew { border-color: #7dffb0; color: #7dffb0; }
-.stn-card .stn-main:disabled { border-color: var(--line); color: var(--text); }
+.stn-detail p.stn-cap, .stn-detail .stn-cap-list { color: var(--credit); }
+.stn-detail .stn-cap-list { font-size: 12px; font-weight: 500; }
+.stn-capsum { margin: 0 0 12px; padding: 10px 14px; border: 1px solid #6b5a1e; border-radius: 13px; font-size: 12px; background: rgba(90, 70, 16, 0.2); }
+.stn-capsum strong { color: var(--credit); }
+.stn-capsum ul { margin: 3px 0 0; padding-left: 18px; color: var(--credit); columns: 2; }
+.stn .btn, .stn-sheet .btn { flex: none; min-height: 46px; touch-action: manipulation; }
 .stn-row { display: flex; gap: 8px; }
 .stn-row .btn { flex: 1; padding: 6px 8px; }
-#ui .overlay.stn-sheet { flex-direction: column; align-items: stretch; justify-content: flex-start; padding-bottom: 0;
-  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); background: rgba(3, 4, 10, 0.94); }
-.stn-title { flex: none; margin: 0 0 4px; text-align: center; font-size: 16px; }
-.stn-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px 12px; }
-.stn-list > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+#ui .overlay.stn-sheet { flex-direction: column; align-items: stretch; justify-content: flex-start; padding-bottom: 0; background: rgba(4, 6, 17, 0.96); }
+.stn-sheet .sheet-head { flex: none; width: min(980px, 100%); margin: 0 auto 6px; }
+.stn-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-bottom: calc(var(--safe-b) + 8px); }
+.stn-list > * { max-width: 980px; margin-left: auto; margin-right: auto; }
 .stn-note { margin-top: 0; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
-.stn-planet { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #202845; }
+.stn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(350px, 100%), 1fr)); gap: 10px; }
+.stn-planet { display: flex; gap: 13px; align-items: center; padding: 12px; border-radius: 15px; border: 1px solid var(--line-soft); background: rgba(110, 140, 225, 0.08); }
+.stn-planet.here { border-color: var(--accent); background: rgba(94, 230, 255, 0.09); }
+.stn-planet.locked .planet-disc { filter: grayscale(0.85) brightness(0.5); }
+.stn-planet.locked strong { color: var(--muted); }
 .stn-planet > div { flex: 1; min-width: 0; }
-.stn-planet small { display: block; color: var(--muted); font-size: 12px; }
-.stn-planet .btn { min-width: 92px; }
-.stn-planet small.stn-trait { color: #ffd45e; margin-top: 2px; }
-.stn-bar { height: 6px; margin-top: 4px; border-radius: 3px; background: #0a0e1e; overflow: hidden; }
-.stn-bar i { display: block; height: 100%; background: var(--accent); }
-.stn-list .stn-row { margin-top: 16px; }
-.stn-danger { color: var(--danger) !important; }
-.stn-foot { flex: none; padding: 8px 10px 10px; border-top: 1px solid var(--line); }
-.stn-foot .stn-row { max-width: 560px; margin: 0 auto; }
+.stn-planet strong { font-size: 16px; }
+.stn-planet .planet-disc { width: 58px; height: 58px; }
+.stn-planet small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+.stn-planet .facts { display: flex; flex-wrap: wrap; gap: 0 11px; margin-top: 2px; color: #d5dffc; font-weight: 650; }
+.stn-planet .facts > span { display: inline-flex; align-items: center; gap: 3px; }
+.stn-planet .facts .icon-box { font-size: 13px; color: var(--accent); }
+.stn-planet .facts .beaten { color: var(--good); }
+.stn-planet > .icon-box { font-size: 24px; color: var(--muted); margin-right: 14px; }
+.stn-planet .btn { min-width: 88px; padding: 8px 10px; }
+.stn-planet small.stn-trait, .stn-detail p.stn-trait { color: var(--credit); margin-top: 2px; }
+.stn-bar { height: 5px; margin-top: 6px; border-radius: 3px; background: rgba(5, 8, 20, 0.9); overflow: hidden; }
+.stn-bar i { display: block; height: 100%; background: linear-gradient(90deg, #35b8dd, var(--accent)); }
+.stn-danger { color: #ff9db0 !important; }
 `;
 
-
-function el(tag, props = {}, ...children) {
-  const element = Object.assign(document.createElement(tag), props);
-  element.append(...children);
-  return element;
-}
-
-const button = (text, onclick, props = {}) =>
-  el('button', { type: 'button', className: 'btn', textContent: text, onclick, ...props });
-
 export function createStationMenu(game, { joystick }) {
-  document.head.appendChild(el('style', { textContent: CSS }));
+  addStyle(CSS);
   const root = el('div', { className: 'stn', hidden: true });
   const tags = el('div', { className: 'stn-tags' });
   const head = el('div', { className: 'stn-head' });
-  const card = el('div', { className: 'stn-card', hidden: true });
+  const card = el('div', { className: 'stn-card panel', hidden: true });
   root.append(tags, head, card);
   const sheet = el('div', { className: 'overlay stn-sheet', hidden: true });
   game.uiRoot.append(root, sheet);
@@ -95,17 +103,18 @@ export function createStationMenu(game, { joystick }) {
   let view = null;       // sheet shown: 'travel', 'character' or none
   let shown = null;      // room whose card is shown
   let shownNearby = null; // lounge character whose card is shown
-  let confirming = null; // 'reset' or a planet id awaiting a second tap
+  let confirming = null; // a planet id awaiting a second tap
 
   const planetState = () => game.save.getPlanet(game.planet.id);
 
   /** Just what matters at a glance: credits to spend and prisoners free to assign. */
   function header() {
     const free = freeCrew(game.planet.id, planetState());
-    head.replaceChildren(
+    head.replaceChildren(planetDisc(game.planet), el('div', {},
+      el('h2', { className: 'display', textContent: getStation(game.planet.id).name }),
       el('div', { className: 'stn-sub' },
-        el('span', { className: 'stn-credits', textContent: `${game.save.credits} cr` }),
-        el('span', { textContent: `Available prisoners ${free}` })));
+        el('span', { className: 'stn-credits' }, icon('coin'), formatCount(game.save.credits)),
+        el('span', { className: free ? 'stn-crew' : '' }, icon('person'), `${free} ready to assign`))));
   }
 
   /** What every capstone owned gives, on every planet: shown on the travel sheet. */
@@ -134,14 +143,17 @@ export function createStationMenu(game, { joystick }) {
     const opening = !level;
     const capped = hasCapstone(planetState(), n.id);
     const box = el('div', { className: 'stn-detail' },
-      el('h3', { textContent: `${n.name} · Lv ${level}/${MAX_NODE_LEVEL}${capped ? ' ★' : ''}` }));
+      el('div', { className: 'stn-title-row' }, icon(nodeGlyph(n)), el('div', {}, el('h3', { textContent: n.name }),
+        el('div', { className: 'stn-pips', ariaLabel: `Level ${level} of ${MAX_NODE_LEVEL}` },
+          ...Array.from({ length: MAX_NODE_LEVEL }, (_, i) => el('i', { className: i < level ? 'on' : '' })),
+          el('i', { className: capped ? 'cap on' : 'cap' })))));
     const list = (lines, className = '') => el('ul', { className }, ...lines.map((text) => el('li', { textContent: text })));
     const now = describeEffects(effectsAt(n, level));
     if (now.length) box.append(list(now));
     if (cost !== null) {
       // Show the totals the next level would give.
       box.append(el('p', { textContent: level ? `At level ${level + 1}:` : 'With a prisoner aboard:' }));
-      box.append(list(describeEffects(effectsAt(n, level + 1))));
+      box.append(list(describeEffects(effectsAt(n, level + 1)), 'next'));
     }
     // The capstone: bought after the last level, works on every planet.
     const capLines = describeEffects(capstoneOf(n)).map((line) => `${line} on every planet`);
@@ -160,7 +172,7 @@ export function createStationMenu(game, { joystick }) {
     if (cost === null) {
       const capShort = capCost - game.save.credits;
       const capText = capped ? 'Capstone owned' : capShort > 0 ? `Capstone: need ${capShort} more cr` : `Buy capstone for ${capCost} cr`;
-      return [box, button(capText, () => capstone(n.id), { className: 'btn stn-main', disabled: capped || capShort > 0 })];
+      return [box, button(capText, () => capstone(n.id), { className: 'btn gold', glyph: 'star', disabled: capped || capShort > 0 })];
     }
     const short = cost - game.save.credits;
     let text = `Upgrade for ${cost} cr`;
@@ -168,7 +180,8 @@ export function createStationMenu(game, { joystick }) {
     else if (opening) text = free ? 'Assign a prisoner' : 'Needs a prisoner';
     else if (short > 0) text = `Need ${short} more cr`;
     const action = button(text, () => improve(n.id), {
-      className: opening ? 'btn stn-main crew' : 'btn stn-main',
+      className: opening ? 'btn green' : 'btn gold',
+      glyph: status === 'locked' ? 'lock' : opening ? 'person' : 'coin',
       disabled: status === 'locked' || (opening ? !free : short > 0),
     });
     return [box, action];
@@ -176,10 +189,10 @@ export function createStationMenu(game, { joystick }) {
 
   function shipCard() {
     return [
-      el('div', { className: 'stn-detail' }, el('h3', { textContent: 'Your ship' }),
-        el('p', { textContent: 'Walk into a room to assign prisoners and upgrade it. Visit the crew lounge off the docking port to change character. Launch when you are ready.' })),
-      button('Launch new run', newRun, { className: 'btn stn-main' }),
-      el('div', { className: 'stn-row' }, button('Travel', () => show('travel'))),
+      el('div', { className: 'stn-detail' }, el('div', { className: 'stn-title-row' }, icon('ship'), el('h3', { textContent: 'Your ship' })),
+        el('p', { textContent: 'Walk into a room to assign prisoners and upgrade it. Change character in the crew lounge.' })),
+      button('Launch', newRun, { className: 'btn primary', glyph: 'play' }),
+      el('div', { className: 'stn-row' }, button('Travel', () => show('travel'), { glyph: 'globe' })),
     ];
   }
 
@@ -201,7 +214,7 @@ export function createStationMenu(game, { joystick }) {
         game.events.emit('character:changed', id);
         game.events.emit('toast', { text: `${c.name} suits up. ${current.name} takes a break in the lounge` });
         renderCard();
-      }, { className: 'btn stn-main' }),
+      }, { className: 'btn primary', glyph: 'check' }),
     ];
   }
 
@@ -249,51 +262,31 @@ export function createStationMenu(game, { joystick }) {
   function planetRow(planet) {
     const state = game.save.getPlanet(planet.id);
     const { repaired, total } = stationProgress(planet.id, state);
-    const sites = Object.keys(state.sites).length;
     const here = planet.id === game.planet.id;
-    const locked = !game.canTravel(planet.id);
+    const locked = !here && !game.canTravel(planet.id);
     const rescued = game.save.rescuedCount(planet.id);
-    let control;
+    const beaten = isBeaten(game.save, planet.id);
+    let control = null;
     if (here) control = button('Here', null, { disabled: true });
-    else if (locked) control = button('Locked', null, { disabled: true });
-    else if (confirming === planet.id) control = button('Confirm', () => travel(planet.id), { className: 'btn stn-danger' });
+    else if (locked) control = icon('lock');
+    else if (confirming === planet.id) control = button('Confirm', () => travel(planet.id), { className: 'btn primary' });
     else control = button('Travel', () => { confirming = planet.id; renderSheet(); });
     const bar = el('i');
-    bar.style.width = `${(100 * repaired) / total}%`;
-    const info = el('div', {},
-      el('strong', { textContent: planet.name }),
-      el('small', { textContent: `${getStation(planet.id).name} · ${weaponName(planet.focus)} focus · Threat x${planet.threat}` }),
-      el('small', { textContent: `Prisoners ${rescued}/${planet.prisoners} · Station ${repaired}/${total} · Sites cleared: ${sites}` }),
-      el('small', { textContent: `Boss: ${planet.boss} (${isBeaten(game.save, planet.id) ? 'defeated' : 'undefeated'})` }),
-      el('small', { textContent: `Weapon: ${WEAPONS[planetWeapon(planet.id)].name}${locked && !here ? ' (reach this planet to find it)' : ''}` }),
-      el('div', { className: 'stn-bar' }, bar));
-    if (locked && !here) {
+    bar.style.width = `${(50 * rescued) / planet.prisoners + (50 * repaired) / total}%`;
+    const fact = (glyph, text, className = '') => el('span', { className }, icon(glyph), text);
+    const info = el('div', {}, el('strong', { textContent: planet.name }));
+    if (locked) {
       const before = PLANETS[PLANETS.indexOf(planet) - 1];
-      info.append(el('small', { textContent: `Locked: defeat ${before.boss} on ${before.name}.` }));
+      info.append(el('small', { textContent: `Defeat ${before.boss} on ${before.name} to unlock` }));
+    } else {
+      info.append(
+        el('small', { className: 'facts' },
+          fact('threat', `x${planet.threat}`), fact('person', `${rescued}/${planet.prisoners}`),
+          fact('home', `${repaired}/${total}`), fact(beaten ? 'check' : 'skull', planet.boss, beaten ? 'beaten' : '')),
+        el('small', { textContent: `${weaponName(planet.focus)} station · home of the ${WEAPONS[planetWeapon(planet.id)].name}` }),
+        el('div', { className: 'stn-bar' }, bar));
     }
-    if (confirming === planet.id) {
-      info.append(el('small', { className: 'stn-danger', textContent: 'Tap Confirm to fly there.' }));
-    }
-    return el('div', { className: 'stn-planet' }, info, control);
-  }
-
-  function resetSection() {
-    if (confirming !== 'reset') {
-      return el('div', { className: 'stn-row' },
-        button('Reset save…', () => { confirming = 'reset'; renderSheet(); }, { className: 'btn stn-danger' }));
-    }
-    return el('div', {},
-      el('p', {
-        className: 'stn-danger',
-        textContent: 'Erase all credits, station nodes, rescued prisoners, cleared sites and explored maps on every planet? This cannot be undone.',
-      }),
-      el('div', { className: 'stn-row' },
-        button('Cancel', () => { confirming = null; renderSheet(); }),
-        button('Erase everything', () => {
-          close();
-          game.save.reset();
-          game.travel(PLANETS[0].id);
-        }, { className: 'btn stn-danger' })));
+    return el('div', { className: `stn-planet${here ? ' here' : ''}${locked ? ' locked' : ''}` }, planetDisc(planet), info, control);
   }
 
   function characterRows() {
@@ -317,12 +310,14 @@ export function createStationMenu(game, { joystick }) {
       ? [el('p', {
         className: 'stn-note',
         textContent: 'Credits are shared. Each planet has its own station and prisoners, and they only help on that planet. Capstones help everywhere.',
-      }), capstoneSummary(), ...PLANETS.map(planetRow), resetSection()]
+      }), capstoneSummary(), el('div', { className: 'stn-grid' }, ...PLANETS.map(planetRow))]
       : characterRows()));
     sheet.replaceChildren(
-      el('h2', { className: 'stn-title', textContent: travelling ? 'Travel' : 'Character' }),
-      list,
-      el('div', { className: 'stn-foot' }, el('div', { className: 'stn-row' }, button('Back to station', () => show(null)))));
+      el('div', { className: 'sheet-head' },
+        button('', () => show(null), { glyph: 'back', className: 'btn round', ariaLabel: 'Back to station' }),
+        el('h2', { className: 'display', textContent: travelling ? 'Travel' : 'Character' }),
+        el('span', { className: 'stn-credits' }, `${formatCount(game.save.credits)} cr`)),
+      list);
     list.scrollTop = scroll;
   }
 
@@ -362,7 +357,7 @@ export function createStationMenu(game, { joystick }) {
     const bonus = Math.round(earned * 0.01 * level);
     if (bonus) game.save.addCredits(bonus);
     open();
-    game.events.emit('toast', { text: `Level ${level} reached: +${level}% on ${earned} cr = +${bonus} cr` });
+    game.events.emit('run:complete', { bonus, level });
   }
 
   /** The only way off the station without travelling: the last run ended on reaching the ship. */
@@ -380,7 +375,9 @@ export function createStationMenu(game, { joystick }) {
   game.events.on('run:reset', close);
   game.events.on('save:changed', render); // the debug menu hands out credits and unlocks
   addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && view) show(null);
+    if (event.key !== 'Escape' || !view) return;
+    event.preventDefault();
+    show(null);
   });
 
   return {

@@ -1,6 +1,6 @@
 // Minimap fog of war: one explored flag per map cell, saved as a short run-length string. Pure.
-import { CELL_SIZE } from '../core/config.js?v=f47e5cd';
-import { cellX, cellZ, cellCenterX, cellCenterZ } from '../core/map.js?v=f47e5cd';
+import { CELL_SIZE } from '../core/config.js?v=960f7a5';
+import { cellX, cellZ, cellCenterX, cellCenterZ } from '../core/map.js?v=960f7a5';
 
 const VERSION = 'f1';
 

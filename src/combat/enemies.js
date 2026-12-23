@@ -1,10 +1,10 @@
 // Enemy spawning, pathing and damage. Pure: no three, no DOM.
-import { PLAYER_RADIUS, CELL_SIZE } from '../core/config.js?v=f47e5cd';
-import { createFlowField, reachableCells, moveCircle, isClear, cellX, cellZ, cellCenterX, cellCenterZ, beltVector } from '../core/map.js?v=f47e5cd';
-import * as B from './balance.js?v=f47e5cd';
-import { createPool, walkLine } from './math.js?v=f47e5cd';
-import { SPECIAL, specialFor } from './specials.js?v=f47e5cd';
-import './rosters/index.js?v=f47e5cd';
+import { PLAYER_RADIUS, CELL_SIZE } from '../core/config.js?v=960f7a5';
+import { createFlowField, reachableCells, moveCircle, isClear, cellX, cellZ, cellCenterX, cellCenterZ, beltVector } from '../core/map.js?v=960f7a5';
+import * as B from './balance.js?v=960f7a5';
+import { createPool, walkLine } from './math.js?v=960f7a5';
+import { SPECIAL, specialFor } from './specials.js?v=960f7a5';
+import './rosters/index.js?v=960f7a5';
 
 const FLOW_STEPS = 34;
 const DIRECT_RANGE = 28;
@@ -428,7 +428,9 @@ export function createEnemies(ctx) {
     const def = B.ENEMY_TYPES[e.type];
     // A creature on our side only takes hurt from its own kind.
     if (e.ally > 0 && !api.allyHit) return false;
-    e.hp -= amount * e.armor * (e.guarded > 0 ? 0.5 : 1) * (1 + (e.vuln > 0 ? e.vulnAmt : 0) + e.shred);
+    e.lastHit = amount * e.armor * (e.guarded > 0 ? 0.5 : 1) * (1 + (e.vuln > 0 ? e.vulnAmt : 0) + e.shred);
+    e.hp -= e.lastHit;
+    ctx.fx('damage', e.x, e.z, e);
     e.flash = 0.12;
     if (e.rankKind === B.WALKER) e.rankT = 0; // regrowth waits
     e.kx += dirX * force * def.knockback;

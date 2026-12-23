@@ -41,11 +41,13 @@ const isTyping = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELE
 const CSS = `
 .stick { position: absolute; width: ${STICK_RADIUS * 2}px; height: ${STICK_RADIUS * 2}px;
   margin: -${STICK_RADIUS}px 0 0 -${STICK_RADIUS}px; box-sizing: border-box; border-radius: 50%;
-  border: 2px solid rgba(232, 237, 255, 0.45); background: rgba(12, 16, 32, 0.3); pointer-events: none; z-index: 5; }
+  border: 2px solid rgba(200, 225, 255, 0.4); background: radial-gradient(circle, rgba(94, 230, 255, 0.05) 35%, rgba(94, 230, 255, 0.2));
+  box-shadow: 0 0 0 5px rgba(8, 12, 28, 0.22), 0 0 20px rgba(0, 0, 0, 0.3); pointer-events: none; z-index: 5; animation: fade-in 0.1s; }
 .stick[hidden] { display: none; }
-.stick-knob { position: absolute; left: 50%; top: 50%; box-sizing: border-box; width: 52px; height: 52px;
-  margin: -26px 0 0 -26px; border: 2px solid #fff; border-radius: 50%; background: rgba(94, 230, 255, 0.7);
-  pointer-events: none; }
+.stick-knob { position: absolute; left: 50%; top: 50%; box-sizing: border-box; width: 54px; height: 54px;
+  margin: -27px 0 0 -27px; border: 2px solid rgba(255, 255, 255, 0.9); border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #c9f7ff, rgba(62, 190, 230, 0.85) 60%); box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none; will-change: transform; }
 `;
 
 /** Floating touch/mouse joystick plus WASD and arrow keys. */

@@ -1,20 +1,22 @@
 // Draws the simulation with instanced meshes.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../core/config.js?v=f47e5cd';
-import { CAPS, WALKER, RUNNER, BRUTE, CARRIER, TOWER, SCATTER, RANK } from './balance.js?v=f47e5cd';
-import { createEffects, missileHeight } from './effectsView.js?v=f47e5cd';
-import { createInstancer } from './instancer.js?v=f47e5cd';
-import { createHazardView } from './hazardView.js?v=f47e5cd';
-import { createBossView } from './bossView.js?v=f47e5cd';
-import { createSignatureView } from './signatureView.js?v=f47e5cd';
-import { createExpansionView } from './expansionView.js?v=f47e5cd';
-import { SPECIAL_MODELS } from './specialModels.js?v=f47e5cd';
-import { ROSTER_MODELS } from './rosters/views.js?v=f47e5cd';
-import { crawler, skitterer, maw, creatureMaterial } from './creatures.js?v=f47e5cd';
-import { moonJelly } from './rosters/pale-reach.view.js?v=f47e5cd';
-import { ENEMY_TYPES } from './balance.js?v=f47e5cd';
-import { paintedMaterial } from './painted.js?v=f47e5cd';
-import { levelView } from '../levels/views.js?v=f47e5cd';
+import { VIEW_RADIUS } from '../core/config.js?v=960f7a5';
+import { CAPS, WALKER, RUNNER, BRUTE, CARRIER, TOWER, SCATTER, RANK } from './balance.js?v=960f7a5';
+import { createDamageNumbers } from './damageNumbers.js?v=960f7a5';
+import { createEffects, missileHeight } from './effectsView.js?v=960f7a5';
+import { createInstancer } from './instancer.js?v=960f7a5';
+import { createHazardView } from './hazardView.js?v=960f7a5';
+import { createBossView } from './bossView.js?v=960f7a5';
+import { createSignatureView } from './signatureView.js?v=960f7a5';
+import { createExpansionView } from './expansionView.js?v=960f7a5';
+import { SPECIAL_MODELS } from './specialModels.js?v=960f7a5';
+import { ROSTER_MODELS } from './rosters/views.js?v=960f7a5';
+import { crawler, skitterer, maw, creatureMaterial } from './creatures.js?v=960f7a5';
+import { moonJelly } from './rosters/pale-reach.view.js?v=960f7a5';
+import { ENEMY_TYPES } from './balance.js?v=960f7a5';
+import { paintedMaterial } from './painted.js?v=960f7a5';
+import { levelView } from '../levels/views.js?v=960f7a5';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const WHITE = new THREE.Color(0xffffff);
 const ICE = new THREE.Color(0x8fe8ff);
@@ -36,6 +38,7 @@ export function createView(game) {
   const kit = createInstancer(game);
   const { instanced, place, pose, commit, lambert, glow } = kit;
   const effects = createEffects(game, kit);
+  const numbers = createDamageNumbers(game);
   const hazards = createHazardView(game, kit);
   const boss = createBossView(game, kit);
   const signature = createSignatureView(game, kit);
@@ -108,8 +111,29 @@ export function createView(game) {
   );
   const iceBlocks = instanced(new THREE.OctahedronGeometry(1.15).translate(0, 0.9, 0), glow({ transparent: true, opacity: 0.4, depthWrite: false }), 80);
 
-  const gems = instanced(new THREE.OctahedronGeometry(0.42), glow(), CAPS.gems);
-  const coins = instanced(new THREE.CylinderGeometry(0.5, 0.5, 0.16, 10).rotateX(Math.PI / 2), glow(), CAPS.credits);
+  /** Bakes a light from above-left into flat-shaded vertex colours, so unlit pickups still look cut and solid. */
+  function faceted(geometry, dark, lightest) {
+    const g = geometry.index ? geometry.toNonIndexed() : geometry;
+    g.computeVertexNormals();
+    const normal = g.getAttribute('normal');
+    const shade = new Float32Array(normal.count * 3);
+    for (let i = 0; i < normal.count; i++) {
+      const lit = Math.max(0, normal.getX(i) * -0.35 + normal.getY(i) * 0.75 + normal.getZ(i) * 0.55);
+      shade.fill(dark + (lightest - dark) * lit, i * 3, i * 3 + 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(shade, 3));
+    return g;
+  }
+  const gems = instanced(faceted(new THREE.OctahedronGeometry(0.42), 0.42, 1.7), glow({ vertexColors: true }), CAPS.gems);
+  // A struck coin: a bevelled rim round a raised face.
+  const coins = instanced(mergeGeometries([
+    faceted(new THREE.CylinderGeometry(0.52, 0.52, 0.12, 14).rotateX(Math.PI / 2), 0.4, 1),
+    faceted(new THREE.CylinderGeometry(0.36, 0.42, 0.2, 14).rotateX(Math.PI / 2), 0.62, 1.55),
+  ]), glow({ vertexColors: true }), CAPS.credits);
+  // A pool of the pickup's own light on the ground beneath it.
+  const pools = instanced(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
+    map: blobMap, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending,
+  }), CAPS.gems + CAPS.credits + CAPS.air);
   const sacs = instanced(new THREE.IcosahedronGeometry(0.75, 1), glow({ transparent: true, opacity: 0.75 }), CAPS.air);
 
   // The carrier stays pale cyan everywhere, so it is easy to pick out.
@@ -237,6 +261,11 @@ export function createView(game) {
 
   function drawPickups(sim, px, pz) {
     let n = 0;
+    let lit = 0;
+    const pool = (x, z, size, tone, strength) => {
+      place(pools, lit, x, 0.1, z, 0, size);
+      pools.setColorAt(lit++, color.copy(tone).multiplyScalar(strength));
+    };
     for (let i = 0; i < sim.gems.count; i++) {
       const gem = sim.gems.items[i];
       const x = gem.x - px;
@@ -246,6 +275,7 @@ export function createView(game) {
       const bob = Math.sin(time * 4 + i) * 0.12;
       place(gems, n, x, 0.65 + bob, z, time * 2 + i, tier.scale, tier.scale * 1.3, tier.scale);
       gems.setColorAt(n++, tier.color);
+      pool(x, z, tier.scale * 0.8, tier.color, 0.55);
     }
     commit(gems, n);
 
@@ -259,6 +289,7 @@ export function createView(game) {
       const height = coin.flight > 0 ? Math.sin((coin.flight / SCATTER.flight) * Math.PI) * 4 : 0;
       place(coins, n, x, 0.8 + height, z, time * (coin.flight > 0 ? 18 : 4) + i, 1);
       coins.setColorAt(n++, GOLD);
+      if (!(coin.flight > 0)) pool(x, z, 0.85, GOLD, 0.5);
     }
     commit(coins, n);
 
@@ -270,8 +301,10 @@ export function createView(game) {
       if (x * x + z * z > limit) continue;
       place(sacs, n, x, 1.1 + Math.sin(time * 3 + i) * 0.25, z, time + i, 1 + Math.sin(time * 6 + i) * 0.1);
       sacs.setColorAt(n++, AIR);
+      pool(x, z, 1.4, AIR, 0.6);
     }
     commit(sacs, n);
+    commit(pools, lit);
   }
 
   /** Shakes the camera, more for things close to the player. */
@@ -288,6 +321,10 @@ export function createView(game) {
 
   /** Turns simulation notifications into particles and camera shake. */
   function fx(kind, x, z, subject) {
+    if (kind === 'damage') {
+      numbers.add(subject, subject.lastHit, x, z, subject.type === undefined || typeof subject.type === 'string' ? 4.5 : 1.3 + subject.radius);
+      return;
+    }
     updatePalette();
     extras.get(game.planet.id)?.fx?.(kind, x, z, subject); // a planet may ripple its own water, etc.
     const { burst, blasts } = effects;
@@ -511,13 +548,24 @@ export function createView(game) {
     }
   }
 
+  // Choosing an upgrade lands with a surge of power around the player.
+  game.events.on('level:pick', () => {
+    const { x, z } = game.player;
+    effects.burst(x, z, 0xffe28a, 26, 13, 1.1, 1.2);
+    effects.blasts.shock(x, z, 7, 0xffd45e, 0.45);
+    effects.blasts.shock(x, z, 4, 0xffffff, 0.3);
+    effects.blasts.flash(x, z, 2.4, 0x5ee6ff, 1.2, 0.35);
+    flare(0.2);
+  });
+
   return {
     fx,
     clear() {
+      numbers.clear();
       effects.clear();
       hazards.clear();
       boss.clear();
-      for (const mesh of [...enemyMeshes.values(), eyes, shadows, iceBlocks, gems, coins, sacs]) mesh.count = 0;
+      for (const mesh of [...enemyMeshes.values(), eyes, shadows, iceBlocks, gems, coins, sacs, pools]) mesh.count = 0;
       signature.clear();
       expansion.clear();
       for (const extra of extras.values()) extra?.clear?.();
@@ -538,6 +586,7 @@ export function createView(game) {
         effects.blasts.puff(x - dirX * 0.8, z - dirZ * 0.8, 0.28, { y: 0.15, life: 0.45, hex: 0x8a8590, spread: 1.5, rise: 0.8 });
       }
       effects.draw(sim, dt, time, TOWER);
+      numbers.draw(dt);
       hazards.draw(sim, dt);
       boss.draw(sim, dt);
       signature.draw(sim, dt);

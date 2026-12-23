@@ -2,7 +2,7 @@
 // of the beam onto it. Leaving: stand on the pad for HOLD seconds while the portal powers up, then rays of
 // light stretch space and the player upward and they flash out of existence, arriving at the station.
 import * as THREE from 'three';
-import { PAD_RADIUS } from '../core/config.js?v=f47e5cd';
+import { PAD_RADIUS } from '../core/config.js?v=960f7a5';
 
 export const HOLD = 3;          // seconds on the pad before the portal takes you
 const LAUNCH = 1.25;            // the stretch upward
@@ -19,9 +19,11 @@ const WHITE = new THREE.Color(0xffffff);
 const fract = (v) => v - Math.floor(v);
 
 const CSS = `
-.extract-meter { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); pointer-events: none;
-  font: 700 15px/1.2 system-ui, sans-serif; color: #dff6ff; text-shadow: 0 0 8px #3cc8ff, 0 1px 2px #000; text-align: center; }
-.extract-meter b { display: block; font-size: 30px; }
+.extract-meter { position: absolute; left: 50%; top: 27%; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; pointer-events: none;
+  display: grid; place-content: center; text-align: center; font: 700 11px/1.1 system-ui, sans-serif; letter-spacing: 0.06em; color: #dff6ff;
+  text-shadow: 0 0 8px #3cc8ff, 0 1px 3px #000; }
+.extract-meter[hidden] { display: none; }
+.extract-meter b { display: block; font: 800 34px/1 var(--display); }
 .extract-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 30; }
 .extract-veil { position: absolute; inset: 0; background: #05060c; opacity: 0; pointer-events: none; z-index: 29; }
 `;
@@ -192,6 +194,8 @@ export function createExtraction(game, { avatar, onArrive }) {
   }
 
   return {
+    /** Drops any beaming at once (the station was opened straight from a menu). */
+    skip: reset,
     /** Call every frame on the planet (not on the station). */
     update(dt) {
       clock += dt;

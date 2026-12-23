@@ -11,13 +11,45 @@ export const FPS = 60;
 export const SAVER_FPS = 30;
 export const IDLE_FPS = 15; // while a menu holds the game
 
+const STEPS = [1, 0.86, 0.74, 0.62]; // shares of the usual resolution
+const WINDOW = 90;        // frames judged at a time
+const SLOW = 1.3;         // this much over the frame budget counts as struggling
+
+/**
+ * Lowers the drawing resolution when a phone cannot keep up. `frame(seconds)` takes the time of each frame of
+ * play and calls `apply(share)` when the resolution should drop. It never climbs back in the same visit, so the
+ * picture does not flicker between two sizes.
+ */
+export function createQuality(game, apply) {
+  let step = 0;
+  let frames = 0;
+  let total = 0;
+  let slowWindows = 0;
+  const clear = () => { frames = total = 0; };
+  return {
+    frame(seconds) {
+      // Menus idle on purpose, and a long gap is a stall or a switched-away page, not slow drawing.
+      if (game.inputBlocked() || seconds > 0.2) return clear();
+      total += seconds;
+      if (++frames < WINDOW) return;
+      const budget = 1 / (game.fx.saver ? SAVER_FPS : FPS);
+      slowWindows = total / frames > budget * SLOW ? slowWindows + 1 : 0;
+      clear();
+      if (slowWindows < 2 || step >= STEPS.length - 1) return;
+      slowWindows = 0;
+      apply(STEPS[++step]);
+    },
+    get share() { return STEPS[step]; },
+  };
+}
+
 /** `due(now)` says whether to draw this screen refresh; `now` is in milliseconds. */
 export function createPace(game) {
   let next = 0;
   return {
     due(now) {
       const idle = game.inputBlocked();
-      const fps = idle ? IDLE_FPS : game.fx.saver ? SAVER_FPS : FPS;
+      const fps = idle ? (game.lively?.() ? SAVER_FPS : IDLE_FPS) : game.fx.saver ? SAVER_FPS : FPS;
       const frame = 1000 / fps;
       // A little early is on time: screen refreshes never land exactly.
       if (now < next - 3) return false;

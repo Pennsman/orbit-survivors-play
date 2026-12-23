@@ -1,11 +1,34 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <style>.view-tool, .debug-open { display: none !important; }</style>
+  <style>.view-tool, .debug-open, .dev-only { display: none !important; }</style>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Orbit Survivors</title>
-  <link rel="stylesheet" href="./src/style.css?v=f47e5cd">
+  <meta name="description" content="Fight off alien swarms, free the prisoners and rebuild your station, one planet at a time.">
+  <meta name="theme-color" content="#03040a">
+  <!-- Added to a home screen, the game opens full screen, on its side and without browser bars. -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Orbit">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="./src/style.css?v=960f7a5">
+  <style>
+    #loading { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      color: #eef2ff; background: radial-gradient(circle at 50% 42%, #14204a, #03040a 62%); font: 14px system-ui, sans-serif; transition: opacity 0.45s; }
+    #loading.done { opacity: 0; pointer-events: none; }
+    #loading i { position: relative; width: 62px; height: 62px; margin-bottom: 18px; border-radius: 50%;
+      background: radial-gradient(circle at 34% 28%, #d8f7ff, #3fa9cf 42%, #10304f 78%); box-shadow: 0 0 34px rgba(94, 230, 255, 0.4); }
+    #loading i::before { content: ''; position: absolute; inset: -17px; border-radius: 50%; border: 2px solid rgba(94, 230, 255, 0.25);
+      border-top-color: #ffd45e; animation: loading-orbit 1.1s linear infinite; }
+    #loading b { font-size: 21px; letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase; }
+    #loading span { color: #9dabd6; }
+    @keyframes loading-orbit { to { transform: rotate(360deg); } }
+  </style>
   <script type="importmap">
     {
       "imports": {
@@ -14,10 +37,193 @@
       }
     }
   </script>
+  <link rel="modulepreload" href="./src/audio/audio.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/audio/music.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/audio/sounds.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/audio/synth.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/audio/tracks.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/abilities.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/arsenal.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/balance.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/blasts.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/boss.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/bossView.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/catalog.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/combat.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/creatures.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/damageNumbers.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/effectsView.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/enemies.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/expansion.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/expansionView.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/hazards.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/hazardView.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/hud.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/instancer.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/kinds.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/levelApi.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/levelUpModal.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/math.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/painted.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/rosters/cinder-maw.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/rosters/cinder-maw.view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/rosters/glass-hollow.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/rosters/glass-hollow.view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/rosters/index.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/rosters/iron-works.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/rosters/iron-works.view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/rosters/pale-reach.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/rosters/pale-reach.view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/rosters/views.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/signature.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/signatureView.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/sim.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/specialModels.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/specials.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/structures.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/upgrades.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/weaponModels.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/combat/weapons.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/core/config.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/core/events.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/core/map.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/core/planets.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/core/rng.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/core/stats.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/fx/pace.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/fx/post.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/fx/settings.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/fx/surface.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/horizonBend.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/api.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/brood-hollow/creatures.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/brood-hollow/hive.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/brood-hollow/level.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/brood-hollow/view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/bosses.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/cinder-maw.view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/cinderProps.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/glass-hollow.view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/glassIronKit.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/glassProps.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/index.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/iron-works.view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/ironProps.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/pale-reach.view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/paleProps.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/paleTyrant.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/placement.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/propKit.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/classic/scatter.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/corona-forge/creatures.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/corona-forge/forge.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/corona-forge/layout.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/corona-forge/level.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/corona-forge/models.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/corona-forge/view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/dressing.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/dune-sea/creatures.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/dune-sea/dust.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/dune-sea/level.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/dune-sea/storm.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/dune-sea/view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/index-rules.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/index.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/neon-circuit/city.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/neon-circuit/creatures.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/neon-circuit/level.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/neon-circuit/view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/storm-spire/creatures.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/storm-spire/level.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/storm-spire/rain.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/storm-spire/view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/tidal-shelf/creatures.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/tidal-shelf/level.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/tidal-shelf/view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/tidal-shelf/water.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/verdant-deep/creatures.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/verdant-deep/flora.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/verdant-deep/level.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/verdant-deep/view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/views.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/wreck-yard/creatures.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/wreck-yard/level.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/wreck-yard/salvage.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/levels/wreck-yard/view.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/main.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/player/avatar.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/player/cameraRig.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/player/characters.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/player/joystick.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/player/modelKit.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/player/traits.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/player/turretView.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/player/viewSettings.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/player/wetSteps.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/rescue/guardianModel.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/rescue/prisoners.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/rescue/prisonerView.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/rescue/prisons.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/interior.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/interiorCrew.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/interiorKit.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/interiorLounge.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/interiorProps.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/interiorRooms.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/interiorSpace.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/interiorView.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/layout.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/orbitStation.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/save.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/station.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/stationMenu.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/stationParts.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/station/tableGames.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/abilityButton.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/debugMenu.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/dom.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/haptics.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/hints.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/icons.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/orientation.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/pauseMenu.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/results.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/settings.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/title.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/toolbar.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/ui/weaponDemo.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/belts.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/extraction.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/features.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/floaters.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/fog.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/ground.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/groundDetail.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/mapgen.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/minimap.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/models.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/noise.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/patches.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/pointerLayout.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/pointers.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/rebuildPrompt.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/ship.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/sites.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/sky.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/solids.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/terrain.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/terrainGeometry.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/theme.js?v=960f7a5">
+  <link rel="modulepreload" href="./src/world/world.js?v=960f7a5">
 </head>
 <body>
   <div id="ui"></div>
-  <p id="loading" style="position:fixed;left:0;right:0;top:45%;margin:0;text-align:center;color:#e8edff;font:16px system-ui,sans-serif">Loading Orbit Survivors…</p>
+  <div id="loading" role="status">
+    <i></i>
+    <b>Orbit Survivors</b>
+    <span>Loading…</span>
+  </div>
   <script>
     // If the game cannot start, say why instead of leaving a black screen.
     (function () {
@@ -37,6 +243,12 @@
       }, 20000);
     })();
   </script>
-  <script type="module" src="./src/main.js?v=f47e5cd"></script>
+  <script type="module" src="./src/main.js?v=960f7a5"></script>
+  <script>
+    // On the published site (never while developing), keep a copy so the game starts fast and works offline.
+    if ('serviceWorker' in navigator && location.protocol === 'https:' && !/^(localhost|127\.|\[::1\])/.test(location.host)) {
+      addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () {}); });
+    }
+  </script>
 </body>
 </html>

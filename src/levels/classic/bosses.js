@@ -1,7 +1,7 @@
 // The other first planets' bosses: the Magma Matriarch, the Glass Colossus and the Foundry Overlord.
 // Painted models (combat/painted.js), built at the ordinary boss's size before the boss view scales them up.
 import * as THREE from 'three';
-import { createPainter, sway, split } from '../../combat/painted.js?v=f47e5cd';
+import { createPainter, sway, split } from '../../combat/painted.js?v=960f7a5';
 
 const LAVA = 0xff6a14;
 const HOT = 0xffc436;

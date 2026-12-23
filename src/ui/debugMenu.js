@@ -1,5 +1,5 @@
 // Play-testing shortcuts, behind a small button beside the View toolbar.
-import { PLANETS } from '../core/planets.js?v=f47e5cd';
+import { PLANETS } from '../core/planets.js?v=960f7a5';
 
 const CREDITS = 250;
 const LEVELS = 5;
@@ -7,8 +7,9 @@ const LEVELS = 5;
 // The button sits under an opened View toolbar (z 30); the panel sits over every other screen.
 const CSS = `
 .debug-open { position: absolute; z-index: 29; pointer-events: auto; min-height: 30px; padding: 4px 10px;
-  top: max(8px, env(safe-area-inset-top)); right: calc(max(8px, env(safe-area-inset-right)) + 104px);
+  top: max(8px, env(safe-area-inset-top)); right: calc(var(--safe-r) + 254px);
   font-size: 12px; touch-action: manipulation; }
+#ui:not(.dev-tools) .debug-open { display: none; }
 #ui .overlay.debug { z-index: 40; padding-top: 8px; }
 .debug > .panel { width: min(360px, 100%); display: flex; flex-direction: column; gap: 8px; padding: 12px;
   max-height: 100%; box-sizing: border-box; overflow: auto; }
@@ -115,7 +116,9 @@ export function createDebugMenu(game, { combat, stationMenu, weaponDemo }) {
 
   game.events.on('run:reset', close);
   addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') close();
+    if (event.key !== 'Escape' || !overlay) return;
+    event.preventDefault();
+    close();
   });
 
   return { open, close };

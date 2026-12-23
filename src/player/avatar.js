@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=f47e5cd';
-import { ABILITIES } from '../combat/abilities.js?v=f47e5cd';
-import { bendScene } from '../horizonBend.js?v=f47e5cd';
-import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=f47e5cd';
-import { createWetSteps } from './wetSteps.js?v=f47e5cd';
-import { levelView } from '../levels/views.js?v=f47e5cd';
+import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=960f7a5';
+import { ABILITIES } from '../combat/abilities.js?v=960f7a5';
+import { bendScene } from '../horizonBend.js?v=960f7a5';
+import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=960f7a5';
+import { createWetSteps } from './wetSteps.js?v=960f7a5';
+import { levelView } from '../levels/views.js?v=960f7a5';
 
 const GLOW = 0x5ee6ff;
 const HURT = new THREE.Color(0xff1030);
@@ -67,7 +67,7 @@ export function createAvatar(game, combat) {
   shadow.position.y = 0.05;
   shadow.renderOrder = -1;
 
-  const pickupRing = lie(new THREE.Mesh(new THREE.BufferGeometry(), flat(GLOW, 0.4)));
+  const pickupRing = lie(new THREE.Mesh(new THREE.BufferGeometry(), flat(GLOW, 0.24)));
   pickupRing.position.y = 0.06;
 
   // Overhead pointer drawn over everything, so a crowd cannot hide the player.
@@ -295,7 +295,8 @@ export function createAvatar(game, combat) {
   return {
     /** The whole figure and its ground markers, for effects that carry the player off. */
     root,
-    update(dt) {
+    /** `portrait`: posed for the title screen, breathing, with none of the ground markers. */
+    update(dt, portrait = false) {
       const { player, stats } = game;
       if (stats.pickupRadius !== ringRadius) {
         ringRadius = stats.pickupRadius;
@@ -304,7 +305,8 @@ export function createAvatar(game, combat) {
       }
 
       // Frozen while paused, except that a fall always plays out.
-      animate(!game.isPaused() || !player.alive ? dt : 0);
+      animate(portrait || !game.isPaused() || !player.alive ? dt : 0);
+      if (portrait) markers.visible = pickupRing.visible = beacon.visible = false;
       rig.flash.updateWorldMatrix(true, false);
       rig.flash.getWorldPosition(muzzleSpot);
       Object.assign(game.muzzle, { x: muzzleSpot.x, y: muzzleSpot.y, z: muzzleSpot.z, ready: player.alive && rig.gun.visible });

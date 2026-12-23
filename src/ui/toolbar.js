@@ -1,12 +1,12 @@
 import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
-import { STORAGE_KEY, BEND_RANGES, CAMERA_RANGES, loadView, serializeView } from '../player/viewSettings.js?v=f47e5cd';
-import { FX_DEFAULTS, FX_RANGES, saveFx } from '../fx/settings.js?v=f47e5cd';
+import { STORAGE_KEY, BEND_RANGES, CAMERA_RANGES, loadView, serializeView } from '../player/viewSettings.js?v=960f7a5';
+import { FX_DEFAULTS, FX_RANGES, saveFx } from '../fx/settings.js?v=960f7a5';
 
 // Above .overlay (z 20) so settings stay usable while paused. Modals get extra top
 // padding so the collapsed title bar never sits on top of their panel.
 const CSS = `
 .view-tool { position: absolute; z-index: 30; pointer-events: auto; width: 96px;
-  top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+  top: max(8px, env(safe-area-inset-top)); right: calc(var(--safe-r) + 152px);
   max-height: calc(100% - 16px); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .view-tool.open { width: min(290px, calc(100% - 16px)); }
 .view-tool .lil-gui { width: 100%; }
@@ -15,7 +15,7 @@ const CSS = `
 .view-tool .view-copy[hidden], .view-tool:not(.open) .view-copy { display: none; }
 .view-tool textarea { display: block; box-sizing: border-box; width: 100%; height: 180px; margin: 6px 0;
   font: 12px/1.3 ui-monospace, monospace; color: var(--text); background: #03040a; border: 1px solid var(--line); }
-#ui .overlay { padding-top: 52px; }
+#ui:not(.dev-tools) .view-tool { display: none; }
 `;
 
 const readStored = () => {
@@ -123,6 +123,13 @@ export function createToolbar(game, { rig, bendUniforms }) {
       localStorage.setItem(STORAGE_KEY, serializeView(rig.settings, bend));
     } catch { /* storage unavailable: settings last for this visit only */ }
   });
+
+  const showTools = () => game.uiRoot.classList.toggle('dev-tools', game.fx.dev);
+  game.events.on('settings:changed', () => {
+    showTools();
+    for (const controller of gui.controllersRecursive()) controller.updateDisplay();
+  });
+  showTools();
 
   const small = () => innerWidth < 700 || innerHeight < 500;
   if (small()) gui.close();

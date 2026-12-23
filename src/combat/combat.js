@@ -1,7 +1,7 @@
 // Glue between the pure simulation, its instanced rendering and the level-up modal.
-import { createSim } from './sim.js?v=f47e5cd';
-import { createView } from './view.js?v=f47e5cd';
-import { createLevelUpModal } from './levelUpModal.js?v=f47e5cd';
+import { createSim } from './sim.js?v=960f7a5';
+import { createView } from './view.js?v=960f7a5';
+import { createLevelUpModal } from './levelUpModal.js?v=960f7a5';
 
 export function createCombat(game) {
   const view = createView(game);
@@ -9,7 +9,9 @@ export function createCombat(game) {
   const sim = createSim(game, {
     onFx(kind, x, z, subject) {
       view.fx(kind, x, z, subject);
+      if (kind === 'damage') return; // shown, not heard
       game.sound?.fx(kind, x, z, subject);
+      game.haptics?.fx(kind);
     },
   });
   const modal = createLevelUpModal(game, sim);

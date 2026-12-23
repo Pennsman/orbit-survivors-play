@@ -2,9 +2,11 @@ import * as THREE from 'three';
 
 // Shared by every patched material, so changing a value updates the whole scene.
 export const bendUniforms = {
-  uBendDown: { value: 0.0071 },  // vertical curvature (positive = horizon drops away)
+  uBendDown: { value: 0.004 },   // vertical curvature (positive = horizon drops away)
   uBendSide: { value: 0.0 },    // sideways curvature ahead of the camera (positive = curves right)
-  uBendStart: { value: 13.0 },   // radius around the bend center that stays flat
+  // Radius around the bend centre that stays flat. Keep it 0: the curve is then the same everywhere, so the ground
+  // rolls steadily underfoot. Any flat patch shows as a seam that travels with the player.
+  uBendStart: { value: 0.0 },
   uBendCenter: { value: new THREE.Vector2(0, 0) }, // world XZ the curve is centred on (the player)
   uBendForward: { value: new THREE.Vector2(0, -1) }, // unit world XZ direction treated as "ahead"
   uBendWrap: { value: 0.8 },    // how much the sides (and behind) curve too: 0 = only ahead, 1 = all round

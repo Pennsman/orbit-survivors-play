@@ -6,13 +6,13 @@
 // position, so the matrices are written rarely. Nothing here collides with anything.
 // Eight draw calls: walls, willows, three vine shapes, ferns, mushrooms, spores.
 import * as THREE from 'three';
-import { applyHorizonBend, rigidBend } from '../../horizonBend.js?v=f47e5cd';
-import { CELL_SIZE } from '../../core/config.js?v=f47e5cd';
-import { TILE, tileAtCell } from '../../core/map.js?v=f47e5cd';
-import { createRng } from '../../core/rng.js?v=f47e5cd';
-import { hash2 } from '../../world/noise.js?v=f47e5cd';
-import { solidify } from '../../world/solids.js?v=f47e5cd';
-import { linear } from '../../world/terrainGeometry.js?v=f47e5cd';
+import { applyHorizonBend, rigidBend } from '../../horizonBend.js?v=960f7a5';
+import { CELL_SIZE } from '../../core/config.js?v=960f7a5';
+import { TILE, tileAtCell } from '../../core/map.js?v=960f7a5';
+import { createRng } from '../../core/rng.js?v=960f7a5';
+import { hash2 } from '../../world/noise.js?v=960f7a5';
+import { solidify } from '../../world/solids.js?v=960f7a5';
+import { linear } from '../../world/terrainGeometry.js?v=960f7a5';
 
 const { GROUND, RAVINE, RIVER, WALL } = TILE;
 const TAU = Math.PI * 2;
