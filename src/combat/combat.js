@@ -1,7 +1,7 @@
 // Glue between the pure simulation, its instanced rendering and the level-up modal.
-import { createSim } from './sim.js?v=960f7a5';
-import { createView } from './view.js?v=960f7a5';
-import { createLevelUpModal } from './levelUpModal.js?v=960f7a5';
+import { createSim } from './sim.js?v=78152c0';
+import { createView } from './view.js?v=78152c0';
+import { createLevelUpModal } from './levelUpModal.js?v=78152c0';
 
 export function createCombat(game) {
   const view = createView(game);
@@ -44,6 +44,8 @@ export function createCombat(game) {
     structures: () => sim.structures(),
     rebuild: (id) => sim.rebuildTower(id),
     enemies: () => sim.enemies,
+    /** Coins lying on the ground, for the minimap. */
+    coins: () => sim.credits.items.slice(0, sim.credits.count),
     /** The planet ability's live state. */
     ability: () => sim.ability.state,
     useAbility: () => sim.useAbility(),

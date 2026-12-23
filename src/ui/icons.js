@@ -1,6 +1,6 @@
 // Every icon in the interface, drawn as small inline SVGs so nothing has to be fetched.
 // Paths sit on a 24x24 grid. `f:` before a path fills it; the rest are stroked in the current colour.
-import { TAGS } from '../combat/catalog.js?v=960f7a5';
+import { TAGS } from '../combat/catalog.js?v=78152c0';
 
 const GLYPHS = {
   // Status

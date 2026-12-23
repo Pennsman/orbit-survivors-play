@@ -8,7 +8,7 @@ export const CAPS = Object.freeze({
   ambient: 200,        // the rest of the enemy pool is left for lairs
   projectiles: 220,
   gems: 320,
-  credits: 60,
+  credits: 160,        // coins left lying stay between runs, so there can be a lot of them
   beams: 64,
   missiles: 24,
   strikes: 24,
@@ -136,19 +136,16 @@ export function xpForLevel(level) {
   return Math.round(3 + n * 1.5 + n * n * 0.45);
 }
 
-/** Ambient enemies spawned per second. `threat` is the planet's, `calm` the lair multiplier (0..1]. */
-export function spawnRate(time, threat = 1, calm = 1) {
+/** Ambient enemies spawned per second. `threat` is the planet's, `anger` the multiplier from destroyed lairs (1 or more). */
+export function spawnRate(time, threat = 1, anger = 1) {
   const base = 0.9 + time * 0.01 + (time / 170) ** 2;
-  return Math.min(14, base * (1 + (threat - 1) * 0.35)) * calm;
+  return Math.min(14, base * (1 + (threat - 1) * 0.35)) * anger;
 }
 
 /** Most ambient enemies alive at once. */
-export function maxAmbient(time, threat = 1, calm = 1) {
-  return Math.min(CAPS.ambient, Math.floor((14 + time * 0.45) * (1 + (threat - 1) * 0.35) * calm));
+export function maxAmbient(time, threat = 1, anger = 1) {
+  return Math.min(CAPS.ambient, Math.floor((14 + time * 0.45) * (1 + (threat - 1) * 0.35) * anger));
 }
-
-/** Enemy toughness multiplier from destroyed lairs: 1 with all alive, lower as `calm` drops. */
-export const calmToughness = (calm) => 0.5 + 0.5 * calm;
 
 /**
  * Ranked-up walkers, runners and brutes: the same creature, bigger, tougher and harder-hitting, with a
@@ -191,12 +188,12 @@ export const levelPower = (level) => 1 + 0.25 * Math.min(level - 1, 4);
 
 // Enemies do not grow over a run: a walker at 10 minutes is the walker of the first second. Runs get harder
 // through how many come and what kinds (spawnRate, maxAmbient, pickEnemyType), and planets through threat.
-export function hpScale(threat = 1, calm = 1) {
-  return ENEMY_HEALTH * (1 + (threat - 1) * 0.5) * calmToughness(calm);
+export function hpScale(threat = 1) {
+  return ENEMY_HEALTH * (1 + (threat - 1) * 0.5);
 }
 
-export function damageScale(threat = 1, calm = 1) {
-  return (1 + (threat - 1) * 0.4) * calmToughness(calm);
+export function damageScale(threat = 1) {
+  return 1 + (threat - 1) * 0.4;
 }
 
 /** Dangerous planets have quicker enemies. */
@@ -219,5 +216,6 @@ export const structureHp = (type, threat = 1) => {
   return Math.round(base * (1 + (threat - 1) * (type === 'boss' ? 0.4 : 0.7)));
 };
 
-/** Ambient threat multiplier: 1 with every lair alive, 0.4 with all destroyed. */
-export const threatFromLairs = (destroyed, total) => (total ? 1 - 0.6 * (destroyed / total) : 1);
+/** Spawn multiplier: every destroyed lair stirs up the planet, bringing enemies this much faster. */
+export const LAIR_ANGER = 0.1;
+export const threatFromLairs = (destroyed) => 1 + LAIR_ANGER * destroyed;

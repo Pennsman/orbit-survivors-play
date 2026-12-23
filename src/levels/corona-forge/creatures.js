@@ -1,7 +1,7 @@
 // Corona Forge's slag crawlers, ember sprites, hammer golems and the Forge Colossus. Painted models
 // (combat/painted.js).
-import { createPainter, sway } from '../../combat/painted.js?v=960f7a5';
-import { MOTH } from './level.js?v=960f7a5';
+import { createPainter, sway } from '../../combat/painted.js?v=78152c0';
+import { MOTH } from './level.js?v=78152c0';
 
 const IRON = 0x3a4660;
 const STEEL = 0x8a9ab8;

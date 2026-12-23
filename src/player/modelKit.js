@@ -103,7 +103,8 @@ export function createKit(palette) {
   const names = Object.keys(palette);
   const map = swatches(names.map((name) => new THREE.Color(palette[name][0])));
   const emissiveMap = swatches(names.map((name) => new THREE.Color(palette[name][0]).multiplyScalar(palette[name][1])));
-  const material = () => new THREE.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap });
+  /** `shaded` uses the soft top-to-bottom shading that add() paints into each part. */
+  const material = (shaded = false) => new THREE.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap, vertexColors: shaded });
   const pending = new Map();
   const matrix = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();
@@ -132,6 +133,16 @@ export function createKit(palette) {
       uv[i + 1] = 0.5;
     }
     loose.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    // Each part is a little darker underneath, as if painted that way: it gives round forms more depth.
+    loose.computeBoundingBox();
+    const { min, max } = loose.boundingBox;
+    const tall = max.y - min.y || 1;
+    const depth = 0.5 * Math.min(1, tall / 0.3);
+    const shades = new Float32Array(loose.attributes.position.count * 3);
+    for (let i = 0; i < shades.length; i += 3) {
+      shades.fill(1 + ((loose.attributes.position.getY(i / 3) - min.y) / tall - 0.6) * depth, i, i + 3);
+    }
+    loose.setAttribute('color', new THREE.BufferAttribute(shades, 3));
     if (!pending.has(joint)) pending.set(joint, []);
     pending.get(joint).push(loose);
   }

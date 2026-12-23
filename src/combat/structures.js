@@ -1,12 +1,12 @@
 // Lairs and towers: state, spawning, tower attacks, destruction. Pure: no three, no DOM.
-import { STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=960f7a5';
-import { lineOfSight, blocksShots, isWalkable } from '../core/map.js?v=960f7a5';
-import * as B from './balance.js?v=960f7a5';
-import { RING, SHOT } from './arsenal.js?v=960f7a5';
-import { createPool, sweptHit } from './math.js?v=960f7a5';
-import { createBossAI, resetBoss } from './boss.js?v=960f7a5';
-import { LAIR_CREDITS, LAIR_COINS } from '../world/sites.js?v=960f7a5';
-import { PRISON, GUARDIAN, hasGuardian, hasMortar, hasBlades } from '../rescue/prisons.js?v=960f7a5';
+import { STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=78152c0';
+import { lineOfSight, blocksShots, isWalkable } from '../core/map.js?v=78152c0';
+import * as B from './balance.js?v=78152c0';
+import { RING, SHOT } from './arsenal.js?v=78152c0';
+import { createPool, sweptHit } from './math.js?v=78152c0';
+import { createBossAI, resetBoss } from './boss.js?v=78152c0';
+import { LAIR_CREDITS, LAIR_COINS } from '../world/sites.js?v=78152c0';
+import { PRISON, GUARDIAN, hasGuardian, hasMortar, hasBlades } from '../rescue/prisons.js?v=78152c0';
 
 /**
  * Structure records for the current map. The array and its objects keep their identity
@@ -71,13 +71,8 @@ export function createStructureList(game) {
     },
     threat() {
       let destroyed = 0;
-      let total = 0;
-      for (const s of sync()) {
-        if (s.type !== 'lair') continue;
-        total++;
-        if (s.destroyed) destroyed++;
-      }
-      return B.threatFromLairs(destroyed, total);
+      for (const s of sync()) if (s.type === 'lair' && s.destroyed) destroyed++;
+      return B.threatFromLairs(destroyed);
     },
   };
 }
@@ -174,13 +169,13 @@ export function createStructureAI(ctx) {
     }
     s.friendly = false;
     if (game.save.completeSite(game.planet.id, s.id)) {
-      // A lair holds a little money, paid once.
+      // A lair holds more money than a cache, paid once.
       if (s.type === 'lair') ctx.scatterCredits(s.x, s.z, Math.round(LAIR_CREDITS * (game.planet.threat ?? 1)), LAIR_COINS);
       const text = boss
         ? `${game.planet.boss ?? 'The boss'} is defeated! The way onward is open`
         : tower
-          ? 'Tower destroyed! Rebuild it to see from it'
-          : `Lair destroyed! Threat now ${Math.round(ctx.threat() * 100)}%`;
+          ? 'Tower destroyed! Rebuild it as a signal tower'
+          : `Lair destroyed! Grab the gold: enemies now come ${Math.round((ctx.threat() - 1) * 100)}% faster`;
       ctx.queue('toast', { text });
     }
     ctx.queue('structure:destroyed', { id: s.id, type: s.type, x: s.x, z: s.z });

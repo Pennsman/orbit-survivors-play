@@ -1,45 +1,45 @@
 import * as THREE from 'three';
-import './levels/index.js?v=960f7a5'; // first: adds the extra planets before anything reads the list
-import { bendUniforms, bendScene } from './horizonBend.js?v=960f7a5';
-import { PAD_RADIUS, PLAYER_RADIUS, MAP_LAYOUT } from './core/config.js?v=960f7a5';
-import { PLANETS, planetById } from './core/planets.js?v=960f7a5';
-import { moveCircle, beltVector } from './core/map.js?v=960f7a5';
-import { createEvents } from './core/events.js?v=960f7a5';
-import { computeStats } from './core/stats.js?v=960f7a5';
-import { createJoystick } from './player/joystick.js?v=960f7a5';
-import { createCameraRig } from './player/cameraRig.js?v=960f7a5';
-import { createAvatar } from './player/avatar.js?v=960f7a5';
-import { createToolbar } from './ui/toolbar.js?v=960f7a5';
-import { createCombat } from './combat/combat.js?v=960f7a5';
-import { createHud } from './combat/hud.js?v=960f7a5';
-import { generateMap } from './world/mapgen.js?v=960f7a5';
-import { createWorld } from './world/world.js?v=960f7a5';
-import { createSaveStore } from './station/save.js?v=960f7a5';
-import { getStationMods, getCapstoneMods } from './station/station.js?v=960f7a5';
-import { createStationMenu } from './station/stationMenu.js?v=960f7a5';
-import { createOrbitStation } from './station/orbitStation.js?v=960f7a5';
-import { createPost } from './fx/post.js?v=960f7a5';
-import { loadFx } from './fx/settings.js?v=960f7a5';
-import { createPrisoners, isUnlocked } from './rescue/prisoners.js?v=960f7a5';
-import { createPrisonerView } from './rescue/prisonerView.js?v=960f7a5';
-import { createFloaters } from './world/floaters.js?v=960f7a5';
-import { createBelts } from './world/belts.js?v=960f7a5';
-import { createTurretView } from './player/turretView.js?v=960f7a5';
-import { createPauseMenu } from './ui/pauseMenu.js?v=960f7a5';
-import { createSettings } from './ui/settings.js?v=960f7a5';
-import { createTitle } from './ui/title.js?v=960f7a5';
-import { createResults } from './ui/results.js?v=960f7a5';
-import { createHints } from './ui/hints.js?v=960f7a5';
-import { createHaptics } from './ui/haptics.js?v=960f7a5';
-import { createAbilityButton } from './ui/abilityButton.js?v=960f7a5';
-import { createOrientationGuard } from './ui/orientation.js?v=960f7a5';
-import { createDebugMenu } from './ui/debugMenu.js?v=960f7a5';
-import { createWeaponDemo } from './ui/weaponDemo.js?v=960f7a5';
-import { createPace, createQuality, pixelRatio } from './fx/pace.js?v=960f7a5';
-import { createAudio } from './audio/audio.js?v=960f7a5';
-import { loadCharacter } from './player/characters.js?v=960f7a5';
-import { traitOf } from './player/traits.js?v=960f7a5';
-import { createExtraction } from './world/extraction.js?v=960f7a5';
+import './levels/index.js?v=78152c0'; // first: adds the extra planets before anything reads the list
+import { bendUniforms, bendScene } from './horizonBend.js?v=78152c0';
+import { PAD_RADIUS, PLAYER_RADIUS, MAP_LAYOUT } from './core/config.js?v=78152c0';
+import { PLANETS, planetById } from './core/planets.js?v=78152c0';
+import { moveCircle, beltVector } from './core/map.js?v=78152c0';
+import { createEvents } from './core/events.js?v=78152c0';
+import { computeStats } from './core/stats.js?v=78152c0';
+import { createJoystick } from './player/joystick.js?v=78152c0';
+import { createCameraRig } from './player/cameraRig.js?v=78152c0';
+import { createAvatar } from './player/avatar.js?v=78152c0';
+import { createToolbar } from './ui/toolbar.js?v=78152c0';
+import { createCombat } from './combat/combat.js?v=78152c0';
+import { createHud } from './combat/hud.js?v=78152c0';
+import { generateMap } from './world/mapgen.js?v=78152c0';
+import { createWorld } from './world/world.js?v=78152c0';
+import { createSaveStore } from './station/save.js?v=78152c0';
+import { getStationMods, getSignalMods, refundCapstones } from './station/station.js?v=78152c0';
+import { createStationMenu } from './station/stationMenu.js?v=78152c0';
+import { createOrbitStation } from './station/orbitStation.js?v=78152c0';
+import { createPost } from './fx/post.js?v=78152c0';
+import { loadFx } from './fx/settings.js?v=78152c0';
+import { createPrisoners, isUnlocked } from './rescue/prisoners.js?v=78152c0';
+import { createPrisonerView } from './rescue/prisonerView.js?v=78152c0';
+import { createFloaters } from './world/floaters.js?v=78152c0';
+import { createBelts } from './world/belts.js?v=78152c0';
+import { createTurretView } from './player/turretView.js?v=78152c0';
+import { createPauseMenu } from './ui/pauseMenu.js?v=78152c0';
+import { createSettings } from './ui/settings.js?v=78152c0';
+import { createTitle } from './ui/title.js?v=78152c0';
+import { createResults } from './ui/results.js?v=78152c0';
+import { createHints } from './ui/hints.js?v=78152c0';
+import { createHaptics } from './ui/haptics.js?v=78152c0';
+import { createAbilityButton } from './ui/abilityButton.js?v=78152c0';
+import { createOrientationGuard } from './ui/orientation.js?v=78152c0';
+import { createDebugMenu } from './ui/debugMenu.js?v=78152c0';
+import { createWeaponDemo } from './ui/weaponDemo.js?v=78152c0';
+import { createPace, createQuality, pixelRatio } from './fx/pace.js?v=78152c0';
+import { createAudio } from './audio/audio.js?v=78152c0';
+import { loadCharacter } from './player/characters.js?v=78152c0';
+import { traitOf } from './player/traits.js?v=78152c0';
+import { createExtraction } from './world/extraction.js?v=78152c0';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(pixelRatio());
@@ -49,6 +49,7 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 600);
 const save = createSaveStore();
+const refunded = refundCapstones(save);
 // Add ?unlock to the address to travel anywhere while play testing.
 const unlockAll = new URLSearchParams(location.search).has('unlock');
 const pauses = new Set();
@@ -94,8 +95,8 @@ const game = {
   refreshStats() {
     const stationMods = getStationMods(game.planet.id, save.getPlanet(game.planet.id));
     const previousMax = game.stats?.maxHp;
-    // Capstones bought on any planet's station work everywhere.
-    game.stats = computeStats(stationMods, getCapstoneMods(save.planetStates()), traitOf(game.character).mods, ...game.run.mods);
+    // Signal towers on the other planets send their bonuses here.
+    game.stats = computeStats(stationMods, getSignalMods(save.planetStates(), game.planet.id), traitOf(game.character).mods, ...game.run.mods);
     const { player, stats } = game;
     // Gaining max hp also grants that hp.
     if (previousMax !== undefined && stats.maxHp > previousMax) player.hp += stats.maxHp - previousMax;
@@ -204,6 +205,7 @@ save.useLayout(game.planet.id, MAP_LAYOUT);
 world.loadPlanet();
 game.resetRun();
 openTitle();
+if (refunded) game.events.emit('toast', { text: `Signal towers now carry capstones: ${refunded} credits returned` });
 
 let escorted = 0;
 game.events.on('player:died', ({ cause } = {}) => {

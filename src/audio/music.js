@@ -1,6 +1,6 @@
 // Plays tracks.js through the synthesizer, a bar at a time, a little ahead of the clock.
-import { barNotes, tempoFor, trackFor, MOODS } from './tracks.js?v=960f7a5';
-import { midiHz } from './synth.js?v=960f7a5';
+import { barNotes, tempoFor, trackFor, MOODS } from './tracks.js?v=78152c0';
+import { midiHz } from './synth.js?v=78152c0';
 
 const AHEAD = 0.35; // seconds of music scheduled in advance
 

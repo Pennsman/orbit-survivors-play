@@ -2,11 +2,11 @@
 // Colossus; molten channels and slag-crust ground; the heat sink; and (forge.js) the colossal swords,
 // anvils, ingots, crucibles and braziers that make it a giant's workshop.
 import * as THREE from 'three';
-import { VIEW_RADIUS } from '../../core/config.js?v=960f7a5';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=960f7a5';
-import { MOTH, GOLEM, novaRadius } from './level.js?v=960f7a5';
-import { createForge } from './forge.js?v=960f7a5';
-import { crawler, sprite, golem, colossus } from './creatures.js?v=960f7a5';
+import { VIEW_RADIUS } from '../../core/config.js?v=78152c0';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=78152c0';
+import { MOTH, GOLEM, novaRadius } from './level.js?v=78152c0';
+import { createForge } from './forge.js?v=78152c0';
+import { crawler, sprite, golem, colossus } from './creatures.js?v=78152c0';
 
 /** Molten splash: a ladle's worth of metal flung out, hissing where it lands, then cooling to slag. */
 function drawSplash(art, s) {

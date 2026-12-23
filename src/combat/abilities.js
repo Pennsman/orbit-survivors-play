@@ -1,8 +1,8 @@
 // Each planet's special ability. Pure: no three, no DOM.
-import { PLAYER_RADIUS } from '../core/config.js?v=960f7a5';
-import { moveCircle } from '../core/map.js?v=960f7a5';
-import * as B from './balance.js?v=960f7a5';
-import { RING, SHOT } from './arsenal.js?v=960f7a5';
+import { PLAYER_RADIUS } from '../core/config.js?v=78152c0';
+import { moveCircle } from '../core/map.js?v=78152c0';
+import * as B from './balance.js?v=78152c0';
+import { RING, SHOT } from './arsenal.js?v=78152c0';
 
 // A planet can add its own with registerAbility: see src/levels/GUIDE.md.
 export const ABILITIES = {
@@ -17,11 +17,11 @@ export const ABILITIES = {
 
 /**
  * Share of the full cooldown at each level of the station's ability room, times `capstones`
- * (stats.abilityCooldown: every ability-room capstone, on any planet, takes off 5%).
+ * (stats.abilityCooldown: every ability-room signal from another planet takes off 5%).
  */
 export const abilityRecharge = (level, capstones = 1) => (1 - 0.17 * Math.max(0, Math.min(3, level) - 1)) * capstones;
 
-/** Every ability's listed cooldown is doubled in play; Astro's trait halves it back. */
+/** Every ability's listed cooldown is doubled in play; Nova's trait halves it back. */
 export const ABILITY_COOLDOWN_SCALE = 2;
 
 export function registerAbility(id, spec) {

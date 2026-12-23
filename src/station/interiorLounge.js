@@ -2,7 +2,7 @@
 // watches the game while cleaning their blaster. Called after poseCharacter, so each pose only overrides
 // the joints it needs.
 import * as THREE from 'three';
-import { SCALE } from '../player/characters.js?v=960f7a5';
+import { SCALE } from '../player/characters.js?v=78152c0';
 
 const { PI, sin, max, min } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -171,6 +171,7 @@ export function poseActivity(rig, activity, t, look = 0) {
       elbow.rotation.x = -1.7;
     }
     rig.head.rotation.set(-0.15 + breath * 0.03, look ? 0.2 : 0.55, 0);
+    if (!look) rig.eyes.scale.y = 0.08; // peeks when someone walks up
     return;
   }
 

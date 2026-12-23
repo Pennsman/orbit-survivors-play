@@ -1,14 +1,14 @@
 // The weapons: targeting, firing and hit detection (the planets' own are in signature.js). Pure.
-import { WEAPON_IDS, STRUCTURE_RADIUS } from '../core/config.js?v=960f7a5';
-import { lineOfSight, blocksShots } from '../core/map.js?v=960f7a5';
-import { CAPS, levelPower, ENEMY_TYPES } from './balance.js?v=960f7a5';
-import { GUARD } from '../rescue/prisons.js?v=960f7a5';
-import { WEAPONS } from './weapons.js?v=960f7a5';
-import { createPool, sweptHit } from './math.js?v=960f7a5';
-import { SHOT, RING, BEAM } from './kinds.js?v=960f7a5';
-import { createSignature } from './signature.js?v=960f7a5';
-import { createExpansion } from './expansion.js?v=960f7a5';
-import { DRONE_IDS } from './catalog.js?v=960f7a5';
+import { WEAPON_IDS, STRUCTURE_RADIUS } from '../core/config.js?v=78152c0';
+import { lineOfSight, blocksShots } from '../core/map.js?v=78152c0';
+import { CAPS, levelPower, ENEMY_TYPES } from './balance.js?v=78152c0';
+import { GUARD } from '../rescue/prisons.js?v=78152c0';
+import { WEAPONS } from './weapons.js?v=78152c0';
+import { createPool, sweptHit } from './math.js?v=78152c0';
+import { SHOT, RING, BEAM } from './kinds.js?v=78152c0';
+import { createSignature } from './signature.js?v=78152c0';
+import { createExpansion } from './expansion.js?v=78152c0';
+import { DRONE_IDS } from './catalog.js?v=78152c0';
 
 export { SHOT, RING };
 const SHOT_RADIUS = [0.35, 0.3, 0.55, 0.5, 0.25];
@@ -85,7 +85,7 @@ export function createArsenal(ctx) {
   const isDrone = (id) => DRONE_IDS.includes(id);
   // Levelling up makes every weapon stronger (levelPower).
   const power = (id) => game.stats.might * levelPower(game.run.level) * game.stats[`power_${id}`] * (isDrone(id) ? game.stats.power_drones : 1) * (1 + (ctx.aura?.might ?? 0)) * (1 + (game.run.bonusMight ?? 0));
-  // With a weapon id, its own cooldown stat (station capstones) applies too.
+  // With a weapon id, its own cooldown stat (station signals) applies too.
   const cooldown = (id) => Math.max(MIN_COOLDOWN, game.stats.cooldown * (id ? game.stats[`cooldown_${id}`] ?? 1 : 1));
 
   function nearestStructure(x, z, range) {

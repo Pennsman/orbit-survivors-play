@@ -2,7 +2,7 @@
 // z = 0, the room is towards +z, x runs along the wall and y is up. Callers push a transform first.
 // Thin lit details are flat quads rather than boxes, to keep the triangle count down.
 import * as THREE from 'three';
-import { mixHex, scaleHex } from './interiorKit.js?v=960f7a5';
+import { mixHex, scaleHex } from './interiorKit.js?v=78152c0';
 
 const { PI } = Math;
 
@@ -37,8 +37,8 @@ export function vent(k, x, y) {
   for (let i = 0; i < 3; i++) k.quad('glow', 0x3a4468, 0.8, 0.06, x, y - 0.18 + i * 0.18, 0.1, 0);
 }
 
-/** The room's control desk, wall screens, and the lit level gauge (a 4th gold bar: capstone). About 4.2 along the wall. */
-export function consoleBank(k, tint, level, capstone = false) {
+/** The room's control desk, wall screens, and the lit level gauge (a 4th gold bar: transmitting). About 4.2 along the wall. */
+export function consoleBank(k, tint, level, transmitting = false) {
   wallScreen(k, tint, -1.0, 1.85, 1.1, 0.75, 1);
   wallScreen(k, tint, 0.45, 2.0, 1.4, 0.95, 2);
   if (level >= 2) wallScreen(k, tint, 1.7, 1.85, 0.9, 0.75, 3);
@@ -59,7 +59,7 @@ export function consoleBank(k, tint, level, capstone = false) {
     k.box(lit ? 'glow' : 'solid', lit ? tint : 0x2b3253, 0.22, h, 0.22, 1.5 + i * 0.26, 0.4 + h / 2, 0.85);
   }
   if (level >= 3) k.octa('glow', 0xffe27a, 0.2, 1.76, 2.05, 0.85, 1.4);
-  if (capstone) k.box('glow', 0xffc21a, 0.22, 1.95, 0.22, 2.28, 0.4 + 1.95 / 2, 0.85);
+  if (transmitting) k.box('glow', 0xffc21a, 0.22, 1.95, 0.22, 2.28, 0.4 + 1.95 / 2, 0.85);
 }
 
 export function weaponRack(k, tint) {

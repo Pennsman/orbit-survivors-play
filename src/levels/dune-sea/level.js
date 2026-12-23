@@ -1,7 +1,7 @@
 // Dune Sea: ochre sand, sandstone mesas, sunken ruins and chasms. Pure rules.
-import { PLAYER_RADIUS } from '../../core/config.js?v=960f7a5';
-import { isClear } from '../../core/map.js?v=960f7a5';
-import { stormAt, twisterExists } from './storm.js?v=960f7a5';
+import { PLAYER_RADIUS } from '../../core/config.js?v=78152c0';
+import { isClear } from '../../core/map.js?v=78152c0';
+import { stormAt, twisterExists } from './storm.js?v=78152c0';
 
 export const BURROW = Object.freeze({ radius: 11, damage: 65, force: 85, stun: 0.9, trail: 0.12 });
 export const SCARAB = Object.freeze({ crawl: 0.7, burst: 3, windup: 0.45, dash: 0.6, range: 22 });

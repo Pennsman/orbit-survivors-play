@@ -1,18 +1,18 @@
 // The combat simulation: ties enemies, weapons, structures, pickups and the player together.
 // Pure: no three, no DOM.
-import { PLAYER_RADIUS, MAX_WEAPONS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=960f7a5';
-import { isWalkable } from '../core/map.js?v=960f7a5';
-import * as B from './balance.js?v=960f7a5';
-import { createPool, stepPickup } from './math.js?v=960f7a5';
-import { createEnemies } from './enemies.js?v=960f7a5';
-import { createArsenal } from './arsenal.js?v=960f7a5';
-import { createStructureList, createStructureAI } from './structures.js?v=960f7a5';
-import { createHazards } from './hazards.js?v=960f7a5';
-import { createAbilities } from './abilities.js?v=960f7a5';
-import { createLevelApi } from './levelApi.js?v=960f7a5';
-import { equipStartWeapons } from './weapons.js?v=960f7a5';
-import { syncWeaponBarrier, queueEvolutions } from './upgrades.js?v=960f7a5';
-import { xpFactor } from '../player/traits.js?v=960f7a5';
+import { PLAYER_RADIUS, MAX_WEAPONS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=78152c0';
+import { isWalkable } from '../core/map.js?v=78152c0';
+import * as B from './balance.js?v=78152c0';
+import { createPool, stepPickup } from './math.js?v=78152c0';
+import { createEnemies } from './enemies.js?v=78152c0';
+import { createArsenal } from './arsenal.js?v=78152c0';
+import { createStructureList, createStructureAI } from './structures.js?v=78152c0';
+import { createHazards } from './hazards.js?v=78152c0';
+import { createAbilities } from './abilities.js?v=78152c0';
+import { createLevelApi } from './levelApi.js?v=78152c0';
+import { equipStartWeapons } from './weapons.js?v=78152c0';
+import { syncWeaponBarrier, queueEvolutions } from './upgrades.js?v=78152c0';
+import { xpFactor } from '../player/traits.js?v=78152c0';
 
 export function createSim(game, { rng = Math.random, onFx = () => {}, structures = createStructureList(game) } = {}) {
   // `flight` > 0 while a thrown pickup is in the air: from (fromX, fromZ) to (toX, toZ).
@@ -30,6 +30,32 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
   const shieldLimit = () => Math.min(MAX_SHIELDS, Math.floor(game.stats.maxShields));
   let stillTime = 0;
   let carrierTimer = B.AIR.carrierFirst;
+
+  // Coins left on the ground stay there between runs. The save always holds the current ones; writing it to
+  // storage happens with the next payment, or every few seconds.
+  const COIN_SAVE_SECONDS = 4;
+  let coinsChanged = false;
+  let coinsUnsaved = 0;
+  function storeCoins(commit) {
+    if (game.demo || !game.save.setCoins) return;
+    const list = [];
+    for (let i = 0; i < credits.count; i++) {
+      const c = credits.items[i];
+      const flying = c.flight > 0;
+      list.push([flying ? c.toX : c.x, flying ? c.toZ : c.z, c.value]);
+    }
+    game.save.setCoins(game.planet.id, list, commit);
+    coinsChanged = false;
+    coinsUnsaved = commit ? 0 : Math.max(coinsUnsaved, 0.001);
+  }
+  function layCoins() {
+    credits.clear();
+    coinsChanged = false;
+    coinsUnsaved = 0;
+    if (game.demo) return;
+    for (const [x, z, value] of game.save.getCoins?.(game.planet.id) ?? []) drop(credits, x, z, value);
+    coinsChanged = false;
+  }
 
   const airLeft = () => Math.max(0, game.stats.oxygen - (game.run.airUsed ?? 0));
   const restoreAir = (seconds) => {
@@ -190,6 +216,7 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
 
   /** Adds a pickup; when the pool is full its value joins the nearest existing one. */
   function drop(pool, x, z, value) {
+    if (pool === credits) coinsChanged = true;
     const item = pool.add();
     if (item) {
       item.x = x;
@@ -240,6 +267,7 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
       coin.toX = tx;
       coin.toZ = tz;
     }
+    storeCoins(true); // the cache or lair is already marked as emptied
   }
 
   function contactDamage() {
@@ -300,6 +328,7 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
     }
     if (money) {
       const gained = Math.round(money * stats.creditGain);
+      storeCoins(false); // stored together with the payment, so no coin pays twice
       game.save.addCredits(gained);
       game.run.earned = (game.run.earned ?? 0) + gained; // the level bonus is paid on this at the ship
     }
@@ -391,7 +420,7 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
       arsenal.clear();
       ai.clear();
       gems.clear();
-      credits.clear();
+      layCoins();
       air.clear();
       rings.clear();
       structures.reset();
@@ -463,6 +492,8 @@ export function createSim(game, { rng = Math.random, onFx = () => {}, structures
       lastWords();
       breathe(dt);
       collect(dt);
+      if (coinsChanged) storeCoins(false);
+      if (coinsUnsaved && ((coinsUnsaved += dt) > COIN_SAVE_SECONDS || player.hp <= 0)) storeCoins(true);
       for (let i = rings.count - 1; i >= 0; i--) {
         rings.items[i].life -= dt;
         if (rings.items[i].life <= 0) rings.remove(i);

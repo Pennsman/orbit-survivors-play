@@ -1,6 +1,6 @@
 // The Iron Works machines. Painted models (combat/painted.js). Geometry builders by enemy id.
 import * as THREE from 'three';
-import { createPainter, sway } from '../painted.js?v=960f7a5';
+import { createPainter, sway } from '../painted.js?v=78152c0';
 
 const STEEL = 0xb9c2d4;
 const IRON = 0x3a3d4a;

@@ -1,6 +1,6 @@
 // Weapon definitions: what each level of each weapon does. Pure.
-import { WEAPON_IDS } from '../core/config.js?v=960f7a5';
-import { NEW_WEAPONS, NEW_DRONES, DRONE_IDS } from './catalog.js?v=960f7a5';
+import { WEAPON_IDS } from '../core/config.js?v=78152c0';
+import { NEW_WEAPONS, NEW_DRONES, DRONE_IDS } from './catalog.js?v=78152c0';
 
 export const MAX_LEVEL = 8;
 

@@ -1,8 +1,8 @@
 // Screen-edge arrows towards the landing pad and discovered sites. Never intercepts touches.
 import * as THREE from 'three';
-import { bendUniforms, bendDistance } from '../horizonBend.js?v=960f7a5';
-import { iconSvg } from '../ui/icons.js?v=960f7a5';
-import { layoutPointers } from './pointerLayout.js?v=960f7a5';
+import { bendUniforms, bendDistance } from '../horizonBend.js?v=78152c0';
+import { iconSvg } from '../ui/icons.js?v=78152c0';
+import { layoutPointers } from './pointerLayout.js?v=78152c0';
 
 const CSS = `
 .world-pointers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }

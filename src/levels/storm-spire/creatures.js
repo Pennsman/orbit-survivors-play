@@ -1,6 +1,6 @@
 // Storm Spire's creatures and the Tempest Roc. Painted models (combat/painted.js).
 import * as THREE from 'three';
-import { createPainter, sway, split, still } from '../../combat/painted.js?v=960f7a5';
+import { createPainter, sway, split, still } from '../../combat/painted.js?v=78152c0';
 
 const CORE = 0xeaf6ff;
 const BOLT = 0x7fe8ff;

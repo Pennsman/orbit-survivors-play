@@ -1,10 +1,10 @@
 // Heads-up display: who you are (top-left), the run's clock and goals (top centre), what you have earned
 // (top-right, beside the pause button), the boss bar, toasts, the arrival banner and the hurt flash.
-import { WEAPON_IDS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=960f7a5';
-import { xpForLevel } from './balance.js?v=960f7a5';
-import { WEAPONS, MAX_LEVEL, carried, isDrone } from './weapons.js?v=960f7a5';
-import { addStyle, el, formatTime, formatCount } from '../ui/dom.js?v=960f7a5';
-import { icon, weaponGlyph } from '../ui/icons.js?v=960f7a5';
+import { WEAPON_IDS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=78152c0';
+import { xpForLevel } from './balance.js?v=78152c0';
+import { WEAPONS, MAX_LEVEL, carried, isDrone } from './weapons.js?v=78152c0';
+import { addStyle, el, formatTime, formatCount } from '../ui/dom.js?v=78152c0';
+import { icon, weaponGlyph } from '../ui/icons.js?v=78152c0';
 
 const TOAST_SECONDS = 2.8;
 const MAX_TOASTS = 3;
@@ -69,7 +69,8 @@ const CSS = `
 .hud-crew .icon-box { color: var(--good); }
 .hud-crew.leading { color: var(--good); }
 .hud-lairs .icon-box, .hud-threat .icon-box { color: #ff8095; }
-.hud-threat.lower .icon-box { color: #55e072; }
+.hud-threat.higher { color: #ffb14a; }
+.hud-threat.higher .icon-box { color: #ff5a3c; }
 
 .hud-chips { position: absolute; right: calc(var(--safe-r) + 54px); top: calc(var(--safe-t) + 5px); display: flex; flex-direction: column;
   align-items: flex-end; gap: 2px; font: 700 14px/1.2 system-ui, sans-serif; }
@@ -324,7 +325,7 @@ export function createHud(game) {
         setText(lairs.label, `${alive}/${total}`);
         const value = combat.threat();
         setText(threat.label, `${Math.round(value * 100)}%`);
-        if (changed('calmer', value < 0.999)) threat.box.classList.toggle('lower', value < 0.999);
+        if (changed('angrier', value > 1.001)) threat.box.classList.toggle('higher', value > 1.001);
       }
       updateWeapons(now.weapons);
 

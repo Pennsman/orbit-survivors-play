@@ -1,6 +1,6 @@
 // The offer to rebuild a ruined tower, shown while the player stands beside one.
-import { REBUILD_RADIUS } from '../core/config.js?v=960f7a5';
-import { rebuildCost } from '../combat/balance.js?v=960f7a5';
+import { REBUILD_RADIUS } from '../core/config.js?v=78152c0';
+import { rebuildCost } from '../combat/balance.js?v=78152c0';
 
 const CSS = `
 .world-rebuild { position: absolute; left: 50%; transform: translateX(-50%); z-index: 12; pointer-events: auto;
@@ -14,7 +14,7 @@ const CSS = `
 
 /** What a rebuilt tower will do here, given the station's tower components. */
 function benefits(stats) {
-  const list = ['Sight'];
+  const list = ['Station link', 'sight'];
   if (stats.towerGun > 0) list.push(stats.towerChill > 0 ? 'frost gun' : 'gun');
   if (stats.towerHeal > 0) list.push('healing');
   if (stats.towerMight > 0) list.push('damage boost');
@@ -60,7 +60,7 @@ export function createRebuildPrompt(game, combat) {
       const cost = rebuildCost(game.planet.threat ?? 1);
       const short = cost - game.save.credits;
       const text = [
-        short > 0 ? `Rebuild tower: need ${short} more cr` : `Rebuild tower: ${cost} cr`,
+        short > 0 ? `Signal tower: need ${short} more cr` : `Build signal tower: ${cost} cr`,
         benefits(game.stats),
       ];
       if (text.join() === shown) return;

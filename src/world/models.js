@@ -2,9 +2,9 @@
 // every child and material exists up front so game.addBent can patch them all.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAD_RADIUS, STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=960f7a5';
-import { createRng } from '../core/rng.js?v=960f7a5';
-import { buildShip, between } from './ship.js?v=960f7a5';
+import { PAD_RADIUS, STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=78152c0';
+import { createRng } from '../core/rng.js?v=78152c0';
+import { buildShip, between } from './ship.js?v=78152c0';
 
 const FRIENDLY = 0x4fe3ff;
 
@@ -377,6 +377,19 @@ function createTower(planet) {
   const reach = mesh(object, groundRing(TOWER_AURA_RADIUS - 0.4, TOWER_AURA_RADIUS), glow(FRIENDLY, 0.35), 0, 0.12, 0);
   const beacon = mesh(object, new THREE.CylinderGeometry(0.35, 0.35, 24, 8, 8, true), glow(FRIENDLY, 0.3), 0, 22, 0);
 
+  // A rebuilt tower is a signal tower: a dish sweeping the sky, and pulses climbing the beam to the other planets.
+  const antenna = new THREE.Group();
+  antenna.position.y = 9.9; // on top of the squashed tower
+  const dish = createKit();
+  dish.add(trim, new THREE.CylinderGeometry(0.22, 0.3, 1.4, 6), 0, -0.6, 0);
+  dish.add(armour, new THREE.SphereGeometry(2.6, 14, 5, 0, Math.PI * 2, 0, 1.05).scale(1, 0.75, 1).rotateX(Math.PI).translate(0, 1.95, 0), 0, 0, 0, 0.6, 0, 0);
+  dish.add(plate, new THREE.SphereGeometry(2.5, 14, 5, 0, Math.PI * 2, 0, 1.05).scale(1, -0.75, 1).rotateX(Math.PI).scale(1, -1, 1).translate(0, 2.05, 0), 0, 0, 0, 0.6, 0, 0);
+  dish.add(trim, new THREE.CylinderGeometry(0.07, 0.07, 2.2, 5), 0, 1.0, 0.7, 0.6, 0, 0);
+  dish.add(eye, new THREE.SphereGeometry(0.34, 8, 6), 0, 1.95, 1.35);
+  dish.build(antenna);
+  object.add(antenna);
+  const pulses = Array.from({ length: 3 }, () => mesh(object, new THREE.TorusGeometry(1.6, 0.13, 5, 24).rotateX(Math.PI / 2), glow(FRIENDLY, 0.8), 0, 11, 0));
+
   const faded = [armour, plate, trim, eye];
   let fade = 1;
   let lastHp = null;
@@ -394,7 +407,16 @@ function createTower(planet) {
       ruin.visible = destroyed && !friendly;
       warning.visible = !destroyed || friendly;
       warning.color.setHex(friendly ? FRIENDLY : planet.colors.enemy);
-      reach.visible = beacon.visible = friendly;
+      reach.visible = beacon.visible = antenna.visible = friendly;
+      turret.visible = !friendly;
+      antenna.rotation.y = time * 0.5;
+      pulses.forEach((pulse, i) => {
+        const t = (time * 0.35 + i / pulses.length) % 1;
+        pulse.visible = friendly;
+        pulse.position.y = 11 + t * 20;
+        pulse.scale.setScalar(0.7 + t * 1.7);
+        pulse.material.opacity = 0.8 * (1 - t);
+      });
       reach.material.opacity = 0.25 + Math.sin(time * 2) * 0.1;
       bar.object.visible = !destroyed && (engaged || near || hp < maxHp);
       bar.set(hp / maxHp, yaw);

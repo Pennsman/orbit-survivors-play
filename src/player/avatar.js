@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=960f7a5';
-import { ABILITIES } from '../combat/abilities.js?v=960f7a5';
-import { bendScene } from '../horizonBend.js?v=960f7a5';
-import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=960f7a5';
-import { createWetSteps } from './wetSteps.js?v=960f7a5';
-import { levelView } from '../levels/views.js?v=960f7a5';
+import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=78152c0';
+import { ABILITIES } from '../combat/abilities.js?v=78152c0';
+import { bendScene } from '../horizonBend.js?v=78152c0';
+import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=78152c0';
+import { createWetSteps } from './wetSteps.js?v=78152c0';
+import { levelView } from '../levels/views.js?v=78152c0';
 
 const GLOW = 0x5ee6ff;
 const HURT = new THREE.Color(0xff1030);
@@ -111,6 +111,7 @@ export function createAvatar(game, combat) {
     }
     rig = buildCharacter(id);
     bendScene(rig.model);
+    rig.addRim();
     root.add(rig.model);
   }
   dress(loadCharacter());
@@ -137,10 +138,11 @@ export function createAvatar(game, combat) {
   let fallen = 0;   // 0 standing .. 1 flat on the ground
   let veil = 0;     // 0 solid .. 1 cloaked
   let health = null;
+  let cheer = 0;    // 1 -> 0: a jump for joy, once it is safe to look
 
   function reset() {
     heading = Math.atan2(game.player.dirX, game.player.dirZ);
-    stride = step = run = bank = aim = aimAngle = recoil = hurt = fallen = 0;
+    stride = step = run = bank = aim = aimAngle = recoil = hurt = fallen = cheer = 0;
     health = null;
     wet.clear();
     for (const puff of puffs) {
@@ -149,6 +151,7 @@ export function createAvatar(game, combat) {
     }
   }
   game.events.on('run:reset', reset);
+  for (const name of ['level:up', 'prisoner:rescued']) game.events.on(name, () => { cheer = 1; });
   // Only guns kick: auras, satellites, traps and drones fire without the arm.
   game.events.on('weapon:fired', ({ recoil: kick }) => { if (kick) recoil = 1; });
   // Where the gun's muzzle is, relative to the player, so shots can leave from it (effectsView).
@@ -197,6 +200,7 @@ export function createAvatar(game, combat) {
     const relative = target === null ? 0 : clamp(wrap(target - heading), -2.2, 2.2);
     aimAngle += (relative - aimAngle) * ease(14, dt);
     recoil = Math.max(0, recoil - dt * 7);
+    cheer = Math.max(0, cheer - dt * 1.5);
 
     const now = player.hp + player.barrier;
     if (health !== null && now < health - 0.5) hurt = 1;
@@ -212,7 +216,7 @@ export function createAvatar(game, combat) {
     const bounce = fallen > 0 ? Math.abs(Math.sin(fallen * Math.PI * 2)) * (1 - fallen) : 0;
 
     const bob = poseCharacter(rig, {
-      time, stride, run, bank, aim, aimAngle, recoil, hurt, fallen, alive: player.alive, armed: true,
+      time, stride, run, bank, aim, aimAngle, recoil, hurt, fallen, cheer, alive: player.alive, armed: true,
     });
     const { model, torso, head, legs, arms, flames, flash, gun, veiled } = rig;
 

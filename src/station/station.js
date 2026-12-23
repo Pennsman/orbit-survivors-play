@@ -1,8 +1,8 @@
 // Orbital station graphs, opening and upgrade rules, and stat modifiers. Pure.
 // A crew member (one per rescued prisoner) opens a node at level 1; credits upgrade it.
-import { planetById } from '../core/planets.js?v=960f7a5';
-import { ABILITIES, abilityRecharge } from '../combat/abilities.js?v=960f7a5';
-import { WEAPONS } from '../combat/weapons.js?v=960f7a5';
+import { planetById } from '../core/planets.js?v=78152c0';
+import { ABILITIES, abilityRecharge } from '../combat/abilities.js?v=78152c0';
+import { WEAPONS } from '../combat/weapons.js?v=78152c0';
 
 export const DOCK_ID = 'dock';
 export const ABILITY_ID = 'ability';   // the room that gives the planet's special ability
@@ -263,10 +263,11 @@ export function improveNode(save, planetId, nodeId) {
   return { ok: true, level: level + 1 };
 }
 
-// Capstones: after a node's last level, one more purchase unlocks a small bonus that works on EVERY planet.
+// Capstones: a fully upgraded node has a small bonus that a signal tower can send to every OTHER planet, one
+// node for each tower rebuilt on the node's own planet.
 // It is CAPSTONE_SHARE of the node's per-level effect, derived from the definition, so every station has them.
 export const CAPSTONE_SHARE = 0.3;      // 30%: inside the 25-33% band at two significant figures
-export const CAPSTONE_COST = 1.75;      // times the price of the node's level-3 upgrade
+const OLD_CAPSTONE_COST = 1.75;         // capstones were once sold, for this many times the level-3 upgrade
 export const CAPSTONE_COOLDOWN = 0.95;  // a starting weapon's capstone: 5% shorter cooldown for that weapon
 export const ABILITY_CAPSTONE = 0.95;   // an ability room's capstone: 5% shorter ability recharge
 export const OXYGEN_CAPSTONE = 5;       // an air room's capstone: 5 more seconds of air, not a share of the room
@@ -291,54 +292,71 @@ export function capstoneOf(n) {
   return result;
 }
 
-/** Credits for a node's capstone: CAPSTONE_COST times its level-3 upgrade. Null for the dock. */
-export function capstoneCost(n) {
-  if (!n || n.id === DOCK_ID) return null;
-  return Math.round((nextCost(n, MAX_NODE_LEVEL - 1) * CAPSTONE_COST) / 10) * 10;
+/** How many nodes a planet can transmit: one for each signal tower rebuilt there. */
+export const signalSlots = (planetState) => Object.values(planetState?.rebuilt ?? {}).filter((v) => v === true).length;
+
+/** Nodes of a planet being transmitted: fully upgraded, and no more than its towers can carry. */
+export function transmitting(planetId, planetState) {
+  const station = STATIONS.get(planetId);
+  const chosen = Object.keys(planetState?.station?.signals ?? {});
+  if (!station || !chosen.length) return [];
+  const done = repairedNodes(planetId, planetState);
+  return chosen
+    .filter((id) => id !== DOCK_ID && station.node(id) && planetState.station.signals[id] === true
+      && nodeLevel(planetId, planetState, id, done) >= MAX_NODE_LEVEL)
+    .slice(0, signalSlots(planetState))
+    .map((id) => station.node(id));
 }
 
-export const hasCapstone = (planetState, nodeId) => planetState?.station?.capstones?.[nodeId] === true;
+export const isTransmitting = (planetId, planetState, nodeId) => transmitting(planetId, planetState).some((n) => n.id === nodeId);
 
-/** Buys a fully upgraded node's capstone. `reason` is 'unknown', 'level', 'owned' or 'credits' on failure. */
-export function buyCapstone(save, planetId, nodeId) {
-  const target = getStation(planetId).node(nodeId);
-  if (!target || nodeId === DOCK_ID) return { ok: false, reason: 'unknown' };
+/**
+ * Starts or stops transmitting a node, for free. `{ok: true, on}`, or `reason`: 'unknown', 'level' (not fully
+ * upgraded) or 'towers' (every signal tower is taken, or none is rebuilt).
+ */
+export function toggleSignal(save, planetId, nodeId) {
+  if (!getStation(planetId).node(nodeId) || nodeId === DOCK_ID) return { ok: false, reason: 'unknown' };
   const state = save.getPlanet(planetId);
-  if (hasCapstone(state, nodeId)) return { ok: false, reason: 'owned' };
-  if (nodeLevel(planetId, state, nodeId) < MAX_NODE_LEVEL) return { ok: false, reason: 'level' };
-  state.station.capstones ??= {};
-  state.station.capstones[nodeId] = true; // spend() commits both together
-  if (!save.spend(capstoneCost(target))) {
-    delete state.station.capstones[nodeId];
-    if (!Object.keys(state.station.capstones).length) delete state.station.capstones;
-    return { ok: false, reason: 'credits' };
-  }
-  return { ok: true };
+  const active = transmitting(planetId, state).map((n) => n.id);
+  const on = !active.includes(nodeId);
+  if (on && nodeLevel(planetId, state, nodeId) < MAX_NODE_LEVEL) return { ok: false, reason: 'level' };
+  if (on && active.length >= signalSlots(state)) return { ok: false, reason: 'towers' };
+  const next = on ? [...active, nodeId] : active.filter((id) => id !== nodeId);
+  if (next.length) state.station.signals = Object.fromEntries(next.map((id) => [id, true]));
+  else delete state.station.signals;
+  save.commit();
+  return { ok: true, on };
 }
 
-/** Every capstone owned, as `[{planetId, node}]`, from `[planetId, planetState]` pairs. Unknown ids are skipped. */
-export function ownedCapstones(planetStates) {
-  const owned = [];
-  for (const [planetId, state] of planetStates) {
-    const station = STATIONS.get(planetId);
-    if (!station) continue;
-    for (const id of Object.keys(state?.station?.capstones ?? {})) {
-      const n = station.node(id);
-      if (n && id !== DOCK_ID && hasCapstone(state, id)) owned.push({ planetId, node: n });
-    }
-  }
-  return owned;
+/** Everything received on `herePlanetId`, as `[{planetId, node}]`, from `[planetId, planetState]` pairs. */
+export function receivedSignals(planetStates, herePlanetId) {
+  return planetStates.filter(([planetId]) => planetId !== herePlanetId)
+    .flatMap(([planetId, state]) => transmitting(planetId, state).map((n) => ({ planetId, node: n })));
 }
 
-/** `{add, mul}` of every capstone owned on any planet: applies wherever you play. */
-export function getCapstoneMods(planetStates) {
+/** `{add, mul}` of every signal other planets send to `herePlanetId`. */
+export function getSignalMods(planetStates, herePlanetId) {
   const result = { add: {}, mul: {} };
-  for (const { node: n } of ownedCapstones(planetStates)) {
+  for (const { node: n } of receivedSignals(planetStates, herePlanetId)) {
     const { add, mul } = capstoneOf(n);
     for (const [key, value] of Object.entries(add)) result.add[key] = Math.round(((result.add[key] ?? 0) + value) * 1000) / 1000;
     for (const [key, value] of Object.entries(mul)) result.mul[key] = (result.mul[key] ?? 1) * value;
   }
   return result;
+}
+
+/** Pays back capstones bought before signal towers carried them. Returns the credits returned. */
+export function refundCapstones(save) {
+  let total = 0;
+  for (const [planetId, state] of save.planetStates()) {
+    for (const id of Object.keys(state.station.capstones ?? {})) {
+      const n = STATIONS.get(planetId)?.node(id);
+      if (n && id !== DOCK_ID) total += Math.round((nextCost(n, MAX_NODE_LEVEL - 1) * OLD_CAPSTONE_COST) / 10) * 10;
+    }
+    delete state.station.capstones;
+  }
+  save.addCredits(total);
+  return total;
 }
 
 /** Credits for reaching the ship at player level `level`: 1 + 2 + ... + level. */

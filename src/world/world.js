@@ -1,17 +1,17 @@
 // Draws the current planet (sky, terrain, pad, sites), loots caches, and keeps the minimap and its fog.
-import { PAD_RADIUS, REVEAL_RADIUS, TOWER_REVEAL_RADIUS, VIEW_RADIUS } from '../core/config.js?v=960f7a5';
-import { createRebuildPrompt } from './rebuildPrompt.js?v=960f7a5';
-import { createTerrain } from './terrain.js?v=960f7a5';
-import { createSky } from './sky.js?v=960f7a5';
-import { createPad, createSiteModel, disposeModel } from './models.js?v=960f7a5';
-import { createPointers } from './pointers.js?v=960f7a5';
-import { createMinimap } from './minimap.js?v=960f7a5';
-import { createFog } from './fog.js?v=960f7a5';
-import { createFeatures } from './features.js?v=960f7a5';
-import { createSolids } from './solids.js?v=960f7a5';
-import { themeFor } from './theme.js?v=960f7a5';
-import { HAZARDS, hazardKind } from '../combat/hazards.js?v=960f7a5';
-import { cacheReward, nearestPerType, LOOT_RADIUS, CACHE_COINS } from './sites.js?v=960f7a5';
+import { PAD_RADIUS, REVEAL_RADIUS, TOWER_REVEAL_RADIUS, VIEW_RADIUS } from '../core/config.js?v=78152c0';
+import { createRebuildPrompt } from './rebuildPrompt.js?v=78152c0';
+import { createTerrain } from './terrain.js?v=78152c0';
+import { createSky } from './sky.js?v=78152c0';
+import { createPad, createSiteModel, disposeModel } from './models.js?v=78152c0';
+import { createPointers } from './pointers.js?v=78152c0';
+import { createMinimap } from './minimap.js?v=78152c0';
+import { createFog } from './fog.js?v=78152c0';
+import { createFeatures } from './features.js?v=78152c0';
+import { createSolids } from './solids.js?v=78152c0';
+import { themeFor } from './theme.js?v=78152c0';
+import { HAZARDS, hazardKind } from '../combat/hazards.js?v=78152c0';
+import { cacheReward, nearestPerType, LOOT_RADIUS, CACHE_COINS } from './sites.js?v=78152c0';
 
 const SIGNAL_RANGE = 180;  // a caged prisoner's distress call carries this far
 const ROAR_RANGE = 220;    // and a boss can be heard this far off
@@ -211,7 +211,7 @@ export function createWorld(game, combat) {
     }
     const fighting = combat.structures().some((s) => s.type === 'boss' && s.engaged && !s.destroyed);
     pointers.update(targets, fighting);
-    minimap.update(dt, player, discovered, sighted(watchers));
+    minimap.update(dt, player, discovered, sighted(watchers), combat.coins());
   }
 
   game.events.on('run:reset', () => {
@@ -223,7 +223,7 @@ export function createWorld(game, combat) {
     if (!current) return;
     reveal(x, z, TOWER_REVEAL_RADIUS);
     syncFog(true);
-    game.events.emit('toast', { text: 'Tower rebuilt: it maps the area and spots enemies' });
+    game.events.emit('toast', { text: 'Signal tower online! Choose a room to transmit at the station' });
   });
 
   addEventListener('pagehide', () => syncFog(true));

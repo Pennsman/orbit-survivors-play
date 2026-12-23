@@ -1,9 +1,9 @@
 // Verdant Deep's looks: jungle creatures, spore blooms, vines and mossy ground.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=960f7a5';
-import { createFlora } from './flora.js?v=960f7a5';
-import { budling, stalker, pod, queen } from './creatures.js?v=960f7a5';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=78152c0';
+import { createFlora } from './flora.js?v=78152c0';
+import { budling, stalker, pod, queen } from './creatures.js?v=78152c0';
 
 const TAU = Math.PI * 2;
 

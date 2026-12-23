@@ -3,28 +3,28 @@
 // (hologram cores, crew, the dock ring, sparks, wreckage) move each frame.
 import * as THREE from 'three';
 import {
-  DOCK_ID, getStation, repairedNodes, nodeLevel, nextCost, freeCrew, nodeStatus, hasCapstone, capstoneCost,
-} from './station.js?v=960f7a5';
+  DOCK_ID, getStation, repairedNodes, nodeLevel, nextCost, freeCrew, nodeStatus, isTransmitting,
+} from './station.js?v=78152c0';
 import {
   SHIP_ID, LOUNGE_ID, CORRIDOR_HALF, interiorLayout, walkableArea, walk, roomAt,
-} from './interior.js?v=960f7a5';
-import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS, strideRate } from '../player/characters.js?v=960f7a5';
-import { createPad } from '../world/models.js?v=960f7a5';
-import { createRng } from '../core/rng.js?v=960f7a5';
-import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=960f7a5';
-import { setSurfaceDetail } from '../fx/surface.js?v=960f7a5';
+} from './interior.js?v=78152c0';
+import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS, strideRate } from '../player/characters.js?v=78152c0';
+import { createPad } from '../world/models.js?v=78152c0';
+import { createRng } from '../core/rng.js?v=78152c0';
+import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=78152c0';
+import { setSurfaceDetail } from '../fx/surface.js?v=78152c0';
 import {
   consoleBank, weaponRack, missileRack, tankTower, medBed, cryoPod, crates, fabricator, reactorColumn, plant,
   pedestal, holoTable, wallScreen, vent, pylon,
-} from './interiorProps.js?v=960f7a5';
+} from './interiorProps.js?v=78152c0';
 import {
   EDGES, edgeOf, leaveBox, spansBetween, wallRun, doorFrame, corridor, cornerPylons, floorRim, floorPlates,
   hullEdges, wreckRoom, dockHub, shipBay,
-} from './interiorRooms.js?v=960f7a5';
-import { crewGeometry } from './interiorCrew.js?v=960f7a5';
-import { createSpace } from './interiorSpace.js?v=960f7a5';
-import { drawTableGame, pickTableGame } from './tableGames.js?v=960f7a5';
-import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=960f7a5';
+} from './interiorRooms.js?v=78152c0';
+import { crewGeometry } from './interiorCrew.js?v=78152c0';
+import { createSpace } from './interiorSpace.js?v=78152c0';
+import { drawTableGame, pickTableGame } from './tableGames.js?v=78152c0';
+import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=78152c0';
 
 const SPEED = 11.55;
 const CAMERA = new THREE.Vector3(0, 25, 17);
@@ -133,6 +133,7 @@ export function createInteriorView(game, labelLayer) {
       rig.dispose();
     }
     rig = buildCharacter(id);
+    rig.addRim();
     scene.add(rig.model);
   }
 
@@ -165,6 +166,7 @@ export function createInteriorView(game, labelLayer) {
     idle.forEach((id, i) => {
       const place = loungeSpots[i % loungeSpots.length];
       const lounger = buildCharacter(id);
+      lounger.addRim();
       const props = [];
       let snore = null;
       lounger.model.scale.setScalar(SCALE);
@@ -312,7 +314,7 @@ export function createInteriorView(game, labelLayer) {
       const gaps = gapsOf.get(r.id);
       const rr = createRng(hashOf(r.id) + planetSeed);
       const level = node ? nodeLevel(planet.id, state, r.id, open) : 0;
-      const capped = node ? hasCapstone(state, r.id) : false;
+      const capped = node ? isTransmitting(game.planet.id, state, r.id) : false;
       const tint = node ? tintOf(node) : accent;
       const half = r.half;
       everyKit.forEach((k) => k.push(r.x, r.z));
@@ -399,7 +401,7 @@ export function createInteriorView(game, labelLayer) {
       if (isShip) note = 'Launch from here';
       else if (isLounge) note = 'Change character';
       else if (!isDock) {
-        if (isOpen && cost === null) note = capped ? 'Lv 3 · ★ Capstone' : `Lv 3 · Capstone ${capstoneCost(node)} cr`;
+        if (isOpen && cost === null) note = capped ? 'Lv 3 · Transmitting' : 'Lv 3 · Max';
         else if (isOpen) note = `Lv ${level} · ${cost} cr`;
         else if (status === 'available') note = free ? 'Assign a prisoner' : 'Needs a prisoner';
         else note = 'Sealed';
@@ -607,7 +609,7 @@ export function createInteriorView(game, labelLayer) {
 
   const key = () => {
     const state = game.save.getPlanet(game.planet.id);
-    return `${game.planet.id}:${JSON.stringify(state.station.repaired)}:${JSON.stringify(state.station.capstones ?? {})}:${freeCrew(game.planet.id, state)}:${game.save.credits}`;
+    return `${game.planet.id}:${JSON.stringify(state.station.repaired)}:${JSON.stringify([state.station.signals, state.rebuilt])}:${freeCrew(game.planet.id, state)}:${game.save.credits}`;
   };
 
   const projected = new THREE.Vector3();

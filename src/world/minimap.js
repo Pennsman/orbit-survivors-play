@@ -1,8 +1,8 @@
 // Bottom-right map with fog of war. Terrain is painted once per newly explored cell into an
 // offscreen canvas; the visible canvas only blits that and draws a few markers. Tap to enlarge.
-import { CELL_SIZE } from '../core/config.js?v=960f7a5';
-import { TILE, BELT_DIRS, tileAtCell } from '../core/map.js?v=960f7a5';
-import { icon } from '../ui/icons.js?v=960f7a5';
+import { CELL_SIZE } from '../core/config.js?v=78152c0';
+import { TILE, BELT_DIRS, tileAtCell } from '../core/map.js?v=78152c0';
+import { icon } from '../ui/icons.js?v=78152c0';
 
 // What the large map's key explains, in the colours the markers use.
 const KEY = [
@@ -218,7 +218,7 @@ export function createMinimap(game) {
     }
   }
 
-  function draw(player, sites, blips) {
+  function draw(player, sites, blips, coins) {
     const css = root.clientWidth || 120;
     const size = Math.round(css * Math.min(globalThis.devicePixelRatio || 1, 2));
     if (canvas.width !== size) canvas.width = canvas.height = size;
@@ -240,6 +240,8 @@ export function createMinimap(game) {
     marker('pad', sx(map.start.x), sy(map.start.z), radius, false);
     ctx.fillStyle = '#ff6a7d';
     for (const e of blips) ctx.fillRect(sx(e.x) - unit, sy(e.z) - unit, 2 * unit, 2 * unit);
+    ctx.fillStyle = '#ffd45e';
+    for (const c of coins) ctx.fillRect(sx(c.x) - unit, sy(c.z) - unit, 2 * unit, 2 * unit);
     for (const site of sites) marker(site.type, sx(site.x), sy(site.z), radius, site.done, site.friendly);
 
     const heading = Math.atan2(player.dirX, -player.dirZ);
@@ -282,16 +284,16 @@ export function createMinimap(game) {
     },
     shrink: () => setLarge(false),
     /** `sites` are the discovered ones: [{type, x, z, done}]. */
-    update(dt, player, sites, blips = []) {
+    update(dt, player, sites, blips = [], coins = []) {
       wait -= dt;
       if (!map || wait > 0) return;
       const key = `${Math.round(player.x)},${Math.round(player.z)},${player.dirX.toFixed(1)},${player.dirZ.toFixed(1)},`
-        + `${root.clientWidth},${sites.map((s) => `${s.id}${s.done ? '!' : ''}${s.friendly ? '+' : ''}`).join()}`;
+        + `${root.clientWidth},${sites.map((s) => `${s.id}${s.done ? '!' : ''}${s.friendly ? '+' : ''}`).join()},${coins.length}`;
       if (!stale && key === lastKey && !blips.length) return;
       lastKey = key;
       stale = false;
       wait = REDRAW_SECONDS;
-      draw(player, sites, blips);
+      draw(player, sites, blips, coins);
     },
   };
 }

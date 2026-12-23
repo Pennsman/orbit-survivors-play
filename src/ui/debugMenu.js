@@ -1,5 +1,5 @@
 // Play-testing shortcuts, behind a small button beside the View toolbar.
-import { PLANETS } from '../core/planets.js?v=960f7a5';
+import { PLANETS } from '../core/planets.js?v=78152c0';
 
 const CREDITS = 250;
 const LEVELS = 5;

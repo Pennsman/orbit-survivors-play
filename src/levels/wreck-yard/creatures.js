@@ -1,6 +1,6 @@
 // The Wreck Yard's salvage-born machines and the Dreadnought Husk. Painted models (combat/painted.js).
 import * as THREE from 'three';
-import { createPainter, sway } from '../../combat/painted.js?v=960f7a5';
+import { createPainter, sway } from '../../combat/painted.js?v=78152c0';
 
 const RUST = 0xb0774a;
 const RUST_DARK = 0x5a2e1c;

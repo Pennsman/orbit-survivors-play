@@ -1,5 +1,5 @@
 // Persistent progress. Pure apart from the injected storage (localStorage by default).
-import { PLANETS } from '../core/planets.js?v=960f7a5';
+import { PLANETS } from '../core/planets.js?v=78152c0';
 
 export const SAVE_KEY = 'orbit.save.v3';
 export const SAVE_VERSION = 3;
@@ -35,19 +35,32 @@ const positions = (raw) => Object.fromEntries(entries(raw)
     x: p.x, z: p.z, ...(Number.isInteger(p.level) && p.level >= 1 && { level: Math.min(5, p.level) }),
   }]));
 
-// Station capstones (node id -> true) are kept only when there are some, so older saves look unchanged.
+// `signals`: node ids whose bonus the planet's signal towers send to the other planets. `capstones` were once
+// bought with credits; station.js pays them back. Both are kept only when there are some.
 const station = (raw) => {
+  const signals = flags(raw?.signals);
   const capstones = flags(raw?.capstones);
-  return { repaired: levels(raw?.repaired), ...(Object.keys(capstones).length && { capstones }) };
+  return {
+    repaired: levels(raw?.repaired),
+    ...(Object.keys(signals).length && { signals }),
+    ...(Object.keys(capstones).length && { capstones }),
+  };
 };
+
+// Coins lying on the ground: [x, z, value].
+const coins = (raw) => (Array.isArray(raw) ? raw : [])
+  .filter((c) => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]) && count(c[2]))
+  .slice(0, 400)
+  .map(([x, z, value]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10, count(value)]);
 
 const cleanPlanet = (raw) => ({
   sites: flags(raw?.sites),
   rebuilt: flags(raw?.rebuilt),
   prisoners: flags(raw?.prisoners), // cage id -> rescued
   cages: positions(raw?.cages),     // cage id -> where a recaptured prisoner is now held
-  station: station(raw?.station), // open node id -> level, and capstones bought
+  station: station(raw?.station), // open node id -> level, and what is transmitted
   explored: text(raw?.explored),
+  ...(coins(raw?.coins).length && { coins: coins(raw.coins) }),
   // Map shape the fog and cage spots belong to.
   ...(count(raw?.layout) && { layout: count(raw.layout) }),
 });
@@ -113,7 +126,7 @@ export function createSaveStore(storage = defaultStorage()) {
       if (!Object.hasOwn(data.planets, id)) data.planets[id] = cleanPlanet();
       return data.planets[id];
     },
-    /** `[planetId, state]` for every planet with saved progress (capstones work on every planet). */
+    /** `[planetId, state]` for every planet with saved progress (signals reach every other planet). */
     planetStates() {
       return Object.entries(data.planets);
     },
@@ -162,6 +175,7 @@ export function createSaveStore(storage = defaultStorage()) {
       planet.layout = layout;
       planet.cages = {};
       planet.explored = '';
+      delete planet.coins;
       store.commit();
     },
     /** Minimap fog of war, as an opaque string owned by the world module ('' if none). */
@@ -173,6 +187,18 @@ export function createSaveStore(storage = defaultStorage()) {
       if (typeof explored !== 'string' || explored === planet.explored) return;
       planet.explored = explored;
       store.commit();
+    },
+    /** Coins left on the ground, as `[x, z, value]`: they wait there until picked up. */
+    getCoins(planetId) {
+      return store.getPlanet(planetId).coins ?? [];
+    },
+    /** `write` false leaves storing it to the next commit. */
+    setCoins(planetId, list, write = true) {
+      const planet = store.getPlanet(planetId);
+      const clean = coins(list);
+      if (clean.length) planet.coins = clean;
+      else delete planet.coins;
+      if (write) store.commit();
     },
     commit() {
       try {

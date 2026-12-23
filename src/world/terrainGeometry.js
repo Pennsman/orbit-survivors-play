@@ -4,10 +4,10 @@
 // Every cell is split 2x2, so edges are at most 2 units long (the horizon bend only moves vertices).
 // Natural barriers get their shared lattice points nudged, which rounds off the grid staircase while
 // staying within about a unit of the collision cells. Walls stay exactly on the grid.
-import { CELL_SIZE } from '../core/config.js?v=960f7a5';
-import { TILE, tileAtCell } from '../core/map.js?v=960f7a5';
-import { hash2, valueNoise } from './noise.js?v=960f7a5';
-import { patchShader } from './patches.js?v=960f7a5';
+import { CELL_SIZE } from '../core/config.js?v=78152c0';
+import { TILE, tileAtCell } from '../core/map.js?v=78152c0';
+import { hash2, valueNoise } from './noise.js?v=78152c0';
+import { patchShader } from './patches.js?v=78152c0';
 
 export const CHUNK_CELLS = 12;
 export const MARGIN_CELLS = 24; // scenery drawn beyond the map edge

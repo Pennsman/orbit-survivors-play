@@ -1,10 +1,10 @@
 // Enemy spawning, pathing and damage. Pure: no three, no DOM.
-import { PLAYER_RADIUS, CELL_SIZE } from '../core/config.js?v=960f7a5';
-import { createFlowField, reachableCells, moveCircle, isClear, cellX, cellZ, cellCenterX, cellCenterZ, beltVector } from '../core/map.js?v=960f7a5';
-import * as B from './balance.js?v=960f7a5';
-import { createPool, walkLine } from './math.js?v=960f7a5';
-import { SPECIAL, specialFor } from './specials.js?v=960f7a5';
-import './rosters/index.js?v=960f7a5';
+import { PLAYER_RADIUS, CELL_SIZE } from '../core/config.js?v=78152c0';
+import { createFlowField, reachableCells, moveCircle, isClear, cellX, cellZ, cellCenterX, cellCenterZ, beltVector } from '../core/map.js?v=78152c0';
+import * as B from './balance.js?v=78152c0';
+import { createPool, walkLine } from './math.js?v=78152c0';
+import { SPECIAL, specialFor } from './specials.js?v=78152c0';
+import './rosters/index.js?v=78152c0';
 
 const FLOW_STEPS = 34;
 const DIRECT_RANGE = 28;
@@ -107,13 +107,12 @@ export function createEnemies(ctx) {
     if (pool.count >= pool.capacity && (tag === null || !evictFarthestAmbient())) return null;
     const e = pool.add();
     const threat = game.planet.threat ?? 1;
-    const calm = ctx.threat();
     e.uid = nextUid++;
     e.type = type;
     e.tag = tag;
     e.radius = def.radius;
-    e.hp = def.hp * B.hpScale(threat, calm);
-    e.damage = def.damage * B.damageScale(threat, calm);
+    e.hp = def.hp * B.hpScale(threat);
+    e.damage = def.damage * B.damageScale(threat);
     e.speed = def.speed * B.speedScale(threat) * (0.9 + rng() * 0.2);
     e.x = x;
     e.z = z;
@@ -146,12 +145,12 @@ export function createEnemies(ctx) {
     if (spawnTimer > 0) return;
     const { player } = game;
     const threat = game.planet.threat ?? 1;
-    const calm = ctx.threat();
+    const anger = ctx.threat();
     const time = ctx.dangerTime;
     let alive = 0;
     for (let i = 0; i < pool.count; i++) if (pool.items[i].tag === null) alive++;
-    const limit = B.maxAmbient(time, threat, calm);
-    const interval = 1 / B.spawnRate(time, threat, calm);
+    const limit = B.maxAmbient(time, threat, anger);
+    const interval = 1 / B.spawnRate(time, threat, anger);
     while (spawnTimer <= 0) {
       spawnTimer += interval;
       if (alive >= limit) continue;

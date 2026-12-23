@@ -1,7 +1,7 @@
 // Geometry for Iron Works' scenery: smokestacks, pipe runs, gears and cranes. Each is one merged,
 // vertex-coloured geometry with its base at y = 0 (steel, rust, brass, hazard yellow).
 import * as THREE from 'three';
-import { merge } from './glassIronKit.js?v=960f7a5';
+import { merge } from './glassIronKit.js?v=78152c0';
 
 const STEEL = 0x8a929a;
 const DARK = 0x34322f;

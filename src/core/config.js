@@ -1,4 +1,4 @@
-import { NEW_IDS } from '../combat/catalog.js?v=960f7a5';
+import { NEW_IDS } from '../combat/catalog.js?v=78152c0';
 
 export const CELL_SIZE = 4;              // world units per terrain cell
 export const MAP_CELLS = 240;            // maps are MAP_CELLS x MAP_CELLS cells (960 x 960 units)
@@ -40,7 +40,7 @@ export const BASE_STATS = Object.freeze({
   pickupRadius: 5,     // gems inside this fly to the player
   might: 1,            // damage multiplier for every weapon
   cooldown: 1,         // weapon cooldown multiplier (lower is faster)
-  abilityCooldown: 1,  // planet ability recharge multiplier (station capstones lower it)
+  abilityCooldown: 1,  // planet ability recharge multiplier (station signals lower it)
   projectiles: 0,      // extra projectiles / beams / orbs / drones
   luck: 0,             // shifts upgrade rolls toward higher rarity (0..~1)
   creditGain: 1,       // multiplier on credits earned

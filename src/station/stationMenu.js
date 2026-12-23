@@ -1,19 +1,19 @@
 // The station: walked about in its own scene. Standing in a room offers to assign a prisoner there or to
 // upgrade it; the ship's bay launches the next run, travels and changes character.
-import { isBeaten } from '../rescue/prisoners.js?v=960f7a5';
-import { PLANETS } from '../core/planets.js?v=960f7a5';
+import { isBeaten } from '../rescue/prisoners.js?v=78152c0';
+import { PLANETS } from '../core/planets.js?v=78152c0';
 import {
   DOCK_ID, MAX_NODE_LEVEL, getStation, repairedNodes, nodeStatus, nodeLevel, nextCost, effectsAt, improveNode,
   stationProgress, describeEffects, weaponName, freeCrew,
-  capstoneOf, capstoneCost, hasCapstone, buyCapstone, ownedCapstones, getCapstoneMods, shipReturnGold,
-} from './station.js?v=960f7a5';
-import { SHIP_ID, LOUNGE_ID } from './interior.js?v=960f7a5';
-import { createInteriorView } from './interiorView.js?v=960f7a5';
-import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=960f7a5';
-import { traitOf } from '../player/traits.js?v=960f7a5';
-import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=960f7a5';
-import { addStyle, el, button, planetDisc, formatCount } from '../ui/dom.js?v=960f7a5';
-import { icon, nodeGlyph } from '../ui/icons.js?v=960f7a5';
+  capstoneOf, signalSlots, transmitting, isTransmitting, toggleSignal, receivedSignals, getSignalMods,
+} from './station.js?v=78152c0';
+import { SHIP_ID, LOUNGE_ID } from './interior.js?v=78152c0';
+import { createInteriorView } from './interiorView.js?v=78152c0';
+import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=78152c0';
+import { traitOf } from '../player/traits.js?v=78152c0';
+import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=78152c0';
+import { addStyle, el, button, planetDisc, formatCount } from '../ui/dom.js?v=78152c0';
+import { icon, nodeGlyph } from '../ui/icons.js?v=78152c0';
 
 // The pause button sits in the top-right corner, so the header and card keep clear of it.
 const CSS = `
@@ -117,16 +117,17 @@ export function createStationMenu(game, { joystick }) {
         el('span', { className: free ? 'stn-crew' : '' }, icon('person'), `${free} ready to assign`))));
   }
 
-  /** What every capstone owned gives, on every planet: shown on the travel sheet. */
-  function capstoneSummary() {
-    const owned = ownedCapstones(game.save.planetStates());
+  /** What the other planets' signal towers send to this one: shown on the travel sheet. */
+  function signalSummary() {
+    const states = game.save.planetStates();
+    const received = receivedSignals(states, game.planet.id);
     const box = el('div', { className: 'stn-capsum' },
-      el('strong', { textContent: `Capstones: ${owned.length}` }),
-      el('small', { textContent: owned.length
-        ? ' · they work on every planet. Together they give:'
-        : ' · fully upgrade a room, then buy its capstone: a small bonus on every planet.' }));
-    if (owned.length) {
-      box.append(el('ul', {}, ...describeEffects(getCapstoneMods(game.save.planetStates()))
+      el('strong', { textContent: `Signals reaching ${game.planet.name}: ${received.length}` }),
+      el('small', { textContent: received.length
+        ? ' · sent by signal towers on other planets. Together they give:'
+        : ' · rebuild a tower on another planet, then have a fully upgraded room there transmit: its bonus reaches every other planet.' }));
+    if (received.length) {
+      box.append(el('ul', {}, ...describeEffects(getSignalMods(states, game.planet.id))
         .map((text) => el('li', { textContent: text }))));
     }
     return box;
@@ -141,12 +142,12 @@ export function createStationMenu(game, { joystick }) {
     const cost = nextCost(n, level);
     const free = freeCrew(game.planet.id, planetState(), done);
     const opening = !level;
-    const capped = hasCapstone(planetState(), n.id);
+    const sending = isTransmitting(game.planet.id, planetState(), n.id);
     const box = el('div', { className: 'stn-detail' },
       el('div', { className: 'stn-title-row' }, icon(nodeGlyph(n)), el('div', {}, el('h3', { textContent: n.name }),
         el('div', { className: 'stn-pips', ariaLabel: `Level ${level} of ${MAX_NODE_LEVEL}` },
           ...Array.from({ length: MAX_NODE_LEVEL }, (_, i) => el('i', { className: i < level ? 'on' : '' })),
-          el('i', { className: capped ? 'cap on' : 'cap' })))));
+          el('i', { className: sending ? 'cap on' : 'cap' })))));
     const list = (lines, className = '') => el('ul', { className }, ...lines.map((text) => el('li', { textContent: text })));
     const now = describeEffects(effectsAt(n, level));
     if (now.length) box.append(list(now));
@@ -155,13 +156,11 @@ export function createStationMenu(game, { joystick }) {
       box.append(el('p', { textContent: level ? `At level ${level + 1}:` : 'With a prisoner aboard:' }));
       box.append(list(describeEffects(effectsAt(n, level + 1)), 'next'));
     }
-    // The capstone: bought after the last level, works on every planet.
-    const capLines = describeEffects(capstoneOf(n)).map((line) => `${line} on every planet`);
-    const capCost = capstoneCost(n);
-    box.append(el('p', { className: 'stn-cap', textContent: capped
-      ? 'Capstone owned:'
-      : `Capstone (${capCost} cr, after level ${MAX_NODE_LEVEL}):` }));
-    box.append(list(capLines, 'stn-cap-list'));
+    // What a signal tower can carry to the other planets, once the room is fully upgraded.
+    box.append(el('p', { className: 'stn-cap', textContent: sending
+      ? 'Transmitting to every other planet:'
+      : `Signal to every other planet (at level ${MAX_NODE_LEVEL}, one per signal tower):` }));
+    box.append(list(describeEffects(capstoneOf(n)), 'stn-cap-list'));
     box.append(el('p', { textContent: n.desc }));
     if (status === 'locked') {
       const names = n.links.map((id) => station.node(id).name).join(' or ');
@@ -170,9 +169,14 @@ export function createStationMenu(game, { joystick }) {
       box.append(el('p', { className: 'stn-danger', textContent: 'No prisoner is free. Rescue one to open another room.' }));
     }
     if (cost === null) {
-      const capShort = capCost - game.save.credits;
-      const capText = capped ? 'Capstone owned' : capShort > 0 ? `Capstone: need ${capShort} more cr` : `Buy capstone for ${capCost} cr`;
-      return [box, button(capText, () => capstone(n.id), { className: 'btn gold', glyph: 'star', disabled: capped || capShort > 0 })];
+      const slots = signalSlots(planetState());
+      const spare = slots - transmitting(game.planet.id, planetState()).length;
+      const text = sending ? 'Stop transmitting'
+        : spare > 0 ? `Transmit (${spare} of ${slots} tower${slots > 1 ? 's' : ''} free)`
+          : slots ? `${slots > 1 ? `All ${slots} signal towers` : 'Signal tower'} in use` : 'Rebuild a tower to transmit';
+      return [box, button(text, () => transmit(n.id), {
+        className: sending ? 'btn' : 'btn gold', glyph: 'tower', disabled: !sending && spare <= 0,
+      })];
     }
     const short = cost - game.save.credits;
     let text = `Upgrade for ${cost} cr`;
@@ -241,13 +245,15 @@ export function createStationMenu(game, { joystick }) {
     render();
   }
 
-  function capstone(nodeId) {
-    const result = buyCapstone(game.save, game.planet.id, nodeId);
+  /** Points a signal tower at a room, or frees the tower again. */
+  function transmit(nodeId) {
+    const result = toggleSignal(game.save, game.planet.id, nodeId);
     if (!result.ok) return render();
-    game.refreshStats();
     const n = getStation(game.planet.id).node(nodeId);
-    game.events.emit('station:improved', { id: nodeId, level: MAX_NODE_LEVEL, capstone: true });
-    game.events.emit('toast', { text: `${n.name} capstone: ${describeEffects(capstoneOf(n))[0]} on every planet` });
+    if (result.on) game.events.emit('station:improved', { id: nodeId, level: MAX_NODE_LEVEL });
+    game.events.emit('toast', { text: result.on
+      ? `${n.name} transmitting: ${describeEffects(capstoneOf(n))[0]} on every other planet`
+      : `${n.name} stopped transmitting` });
     render();
   }
 
@@ -282,7 +288,8 @@ export function createStationMenu(game, { joystick }) {
       info.append(
         el('small', { className: 'facts' },
           fact('threat', `x${planet.threat}`), fact('person', `${rescued}/${planet.prisoners}`),
-          fact('home', `${repaired}/${total}`), fact(beaten ? 'check' : 'skull', planet.boss, beaten ? 'beaten' : '')),
+          fact('home', `${repaired}/${total}`),
+          fact('tower', `${transmitting(planet.id, state).length}/${signalSlots(state)}`), fact(beaten ? 'check' : 'skull', planet.boss, beaten ? 'beaten' : '')),
         el('small', { textContent: `${weaponName(planet.focus)} station · home of the ${WEAPONS[planetWeapon(planet.id)].name}` }),
         el('div', { className: 'stn-bar' }, bar));
     }
@@ -309,8 +316,8 @@ export function createStationMenu(game, { joystick }) {
     const list = el('div', { className: 'stn-list' }, ...(travelling
       ? [el('p', {
         className: 'stn-note',
-        textContent: 'Credits are shared. Each planet has its own station and prisoners, and they only help on that planet. Capstones help everywhere.',
-      }), capstoneSummary(), el('div', { className: 'stn-grid' }, ...PLANETS.map(planetRow))]
+        textContent: 'Credits are shared. Each planet has its own station and prisoners, and they only help on that planet, except for what its signal towers transmit.',
+      }), signalSummary(), el('div', { className: 'stn-grid' }, ...PLANETS.map(planetRow))]
       : characterRows()));
     sheet.replaceChildren(
       el('div', { className: 'sheet-head' },
