@@ -1,21 +1,21 @@
 // The prisoners: a different people on every planet. They look and dress the same locked up in the field and at work in
 // the station: bodies are sculpted in tools/models/folk.js, colours and movement are here. Models face +Z, feet at y = 0.
 import * as THREE from 'three';
-import { createJoints, createPaint, geometries, attach } from '../models/figure.js?v=6c0fac6';
-import { BIND } from '../models/skeleton.js?v=6c0fac6';
-import { FOLK } from '../models/bodies.js?v=6c0fac6';
-import paleReach from '../models/data/pale-reach.js?v=6c0fac6';
-import cinderMaw from '../models/data/cinder-maw.js?v=6c0fac6';
-import glassHollow from '../models/data/glass-hollow.js?v=6c0fac6';
-import ironWorks from '../models/data/iron-works.js?v=6c0fac6';
-import verdantDeep from '../models/data/verdant-deep.js?v=6c0fac6';
-import tidalShelf from '../models/data/tidal-shelf.js?v=6c0fac6';
-import duneSea from '../models/data/dune-sea.js?v=6c0fac6';
-import stormSpire from '../models/data/storm-spire.js?v=6c0fac6';
-import broodHollow from '../models/data/brood-hollow.js?v=6c0fac6';
-import neonCircuit from '../models/data/neon-circuit.js?v=6c0fac6';
-import wreckYard from '../models/data/wreck-yard.js?v=6c0fac6';
-import coronaForge from '../models/data/corona-forge.js?v=6c0fac6';
+import { createJoints, createPaint, geometries, attach } from '../models/figure.js?v=96c8b47';
+import { BIND } from '../models/skeleton.js?v=96c8b47';
+import { FOLK } from '../models/bodies.js?v=96c8b47';
+import paleReach from '../models/data/pale-reach.js?v=96c8b47';
+import cinderMaw from '../models/data/cinder-maw.js?v=96c8b47';
+import glassHollow from '../models/data/glass-hollow.js?v=96c8b47';
+import ironWorks from '../models/data/iron-works.js?v=96c8b47';
+import verdantDeep from '../models/data/verdant-deep.js?v=96c8b47';
+import tidalShelf from '../models/data/tidal-shelf.js?v=96c8b47';
+import duneSea from '../models/data/dune-sea.js?v=96c8b47';
+import stormSpire from '../models/data/storm-spire.js?v=96c8b47';
+import broodHollow from '../models/data/brood-hollow.js?v=96c8b47';
+import neonCircuit from '../models/data/neon-circuit.js?v=96c8b47';
+import wreckYard from '../models/data/wreck-yard.js?v=96c8b47';
+import coronaForge from '../models/data/corona-forge.js?v=96c8b47';
 
 const { PI, sin, cos, abs, max, min } = Math;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -274,15 +274,20 @@ const BASES = {
   },
 };
 
-/** Poses `rig`. `s`: `{mode: 'caged'|'free'|'follow'|'work', time, run, stride}`; `time` is each person's own clock. */
+/**
+ * Poses `rig`. `s`: `{mode: 'caged'|'free'|'follow'|'work', time, run, stride}`; `time` is each person's own clock.
+ * `s.pose(rig, t, s)` replaces the mode with a pose from elsewhere (see station/pastimes.js).
+ */
 export function poseCaptive(rig, s) {
   const { manner } = rig.body, t = s.time * manner.tempo, mode = BASES[s.mode] ? s.mode : 'work';
   rig.hips.rotation.set(0, 0, 0);
+  rig.hips.position.x = rig.hips.position.z = 0;
   for (const { hand, side } of rig.arms) hand.rotation.set(0, 0, 0 * side);
-  BASES[mode](rig, t, manner, s);
+  if (s.pose) s.pose(rig, t, s);
+  else BASES[mode](rig, t, manner, s);
   // A habit of its people: while working, waiting in the cell, or standing about.
   const cycle = t % 13;
-  const own = s.habit ?? (mode === 'free' ? 0 : mode === 'follow' ? window_(cycle, 5, 8.5) * max(0, 1 - (s.run ?? 1) * 3) : window_(cycle, 8.6, 12.4));
+  const own = s.habit ?? (s.pose || mode === 'free' ? 0 : mode === 'follow' ? window_(cycle, 5, 8.5) * max(0, 1 - (s.run ?? 1) * 3) : window_(cycle, 8.6, 12.4));
   if (own > 0) HABITS[rig.id](rig, t, own);
   // Ears, feelers and tails trail behind whatever the body does.
   const beat = mode === 'work' ? 0.35 : 1, pace = mode === 'follow' ? s.stride ?? t * 11 : t * 8.5;

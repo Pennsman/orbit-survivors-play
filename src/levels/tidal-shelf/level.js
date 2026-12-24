@@ -1,6 +1,6 @@
 // Tidal Shelf: the reef flats of a drowned ocean world. Pure: no three, no DOM.
-import { PLAYER_RADIUS } from '../../core/config.js?v=6c0fac6';
-import { ENEMY_TYPES } from '../../combat/balance.js?v=6c0fac6';
+import { PLAYER_RADIUS } from '../../core/config.js?v=96c8b47';
+import { ENEMY_TYPES } from '../../combat/balance.js?v=96c8b47';
 
 export const CRAB = Object.freeze({ open: 2.4, openExtra: 1.6, tuck: 1.2, armor: 0.2, range: 26 });
 export const SKIMMER = Object.freeze({ glide: 0.45, glideExtra: 0.35, glideFactor: 0.3, dart: 0.5, dartFactor: 2.3, range: 30 });

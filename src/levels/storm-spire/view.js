@@ -1,9 +1,9 @@
 // Storm Spire looks: creatures, the roc, lightning, and painted stone.
 import * as THREE from 'three';
-import { globalFields, strikeAt } from '../../combat/hazards.js?v=6c0fac6';
-import { THUNDER, TEMPEST, LIGHTNING } from './level.js?v=6c0fac6';
-import { createRain } from './rain.js?v=6c0fac6';
-import { wisp, hound, thunderhead, roc } from './creatures.js?v=6c0fac6';
+import { globalFields, strikeAt } from '../../combat/hazards.js?v=96c8b47';
+import { THUNDER, TEMPEST, LIGHTNING } from './level.js?v=96c8b47';
+import { createRain } from './rain.js?v=96c8b47';
+import { wisp, hound, thunderhead, roc } from './creatures.js?v=96c8b47';
 
 const BOLT = 0x9fd8ff;
 const CORE = 0xeaf6ff;

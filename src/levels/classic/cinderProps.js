@@ -3,11 +3,11 @@
 // like a slow heartbeat; embers rise and ash falls; the sky is a smothering ash cloud lit from below.
 // Eight draw calls: sky, teeth, columns, trees, vents, seams, embers, ash and smoke.
 import * as THREE from 'three';
-import { hash2 } from '../../world/noise.js?v=6c0fac6';
-import { mesher, solid, ramp, createField, createSkyRoot, skyMaterial } from './propKit.js?v=6c0fac6';
-import { placeCinderMaw, FIELDS } from './placement.js?v=6c0fac6';
-import { rigidBend, standingProp } from '../../horizonBend.js?v=6c0fac6';
-import { solidify } from '../../world/solids.js?v=6c0fac6';
+import { hash2 } from '../../world/noise.js?v=96c8b47';
+import { mesher, solid, ramp, createField, createSkyRoot, skyMaterial } from './propKit.js?v=96c8b47';
+import { placeCinderMaw, FIELDS } from './placement.js?v=96c8b47';
+import { rigidBend, standingProp } from '../../horizonBend.js?v=96c8b47';
+import { solidify } from '../../world/solids.js?v=96c8b47';
 
 const F = FIELDS.cinder;
 

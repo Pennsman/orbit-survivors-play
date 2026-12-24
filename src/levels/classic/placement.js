@@ -1,8 +1,8 @@
 // Where Pale Reach's and Cinder Maw's scenery stands. Pure (no three), deterministic from the map and the
-// planet seed, so it can be tested in node. Positions are MAP coordinates; nothing here is ever collided with.
-import { CELL_SIZE } from '../../core/config.js?v=6c0fac6';
-import { TILE, tileAt, tileAtCell, cellCenterX, cellCenterZ } from '../../core/map.js?v=6c0fac6';
-import { hash2, valueNoise } from '../../world/noise.js?v=6c0fac6';
+// planet seed, so it can be tested in node. Positions are MAP coordinates.
+import { CELL_SIZE } from '../../core/config.js?v=96c8b47';
+import { TILE, tileAt, tileAtCell, cellCenterX, cellCenterZ } from '../../core/map.js?v=96c8b47';
+import { hash2, valueNoise } from '../../world/noise.js?v=96c8b47';
 
 const { GROUND } = TILE;
 
@@ -70,6 +70,35 @@ function perBlock(map, seed, block, chance, make) {
 
 const item = (x, z, yaw, scale, tone, phase = 0, sy = scale) => ({ x, z, yaw, scale, sy, tone, phase });
 
+/** Rocks smaller than this (but big enough to block: see world/solids.js) are easy to overlook underfoot. */
+export const SMALL_ROCK = 1.36;
+const GROWN_GAP = 5.2; // between the middles of grown rocks: room for the hero and a crowd to pass
+
+/**
+ * No rock is left at a size where it blocks but is hard to see. Each small one either grows by half, into an
+ * obvious obstacle, or shrinks by half, into a pebble that is walked over. It grows where there is room to go round it,
+ * nothing tall between it and the camera, and no other obstacle close by; `most` per `group` (a crater) may.
+ * Changes the items; `standing` are the rocks already big enough.
+ */
+export function settleRocks(map, lists, { standing = [], most = 3 } = {}) {
+  const grown = standing.map((it) => ({ x: it.x, z: it.z }));
+  const count = new Map();
+  for (const it of lists.flat().filter((r) => r.scale < SMALL_ROCK).sort((a, b) => b.scale - a.scale)) {
+    const { x, z, group } = it;
+    const crowded = group !== undefined && (count.get(group) ?? 0) >= most;
+    const roomy = openGround(map, x, z, 5.5, 8);
+    const hidden = [4, 8].some((d) => ![GROUND, TILE.RAVINE, TILE.RIVER].includes(tileAt(map, x, z + d)));
+    const grow = !crowded && roomy && !hidden && !grown.some((g) => Math.hypot(g.x - x, g.z - z) < GROWN_GAP);
+    const k = grow ? 1.5 : 0.5;
+    it.scale *= k;
+    it.sy = grow ? Math.max(it.sy * k, it.scale * 0.9) : it.sy * k;
+    if (!grow) continue;
+    it.tone *= 1.12;
+    grown.push(it);
+    if (group !== undefined) count.set(group, (count.get(group) ?? 0) + 1);
+  }
+}
+
 // ---------------------------------------------------------------------------------------------------
 // Pale Reach: a lonely lunar frontier.
 
@@ -96,8 +125,8 @@ export function placePaleReach(map, planet) {
       if (tileAt(map, x, z) !== GROUND) continue;
       const roll = hash2(i, (c.x + c.z) | 0, seed + 22);
       // Rim crystals lean outward from the bowl.
-      if (roll < 0.5) out.shards.push(item(x, z, Math.atan2(Math.cos(a), Math.sin(a)), 0.7 + roll * 1.3, 0.9 + roll * 0.3, roll * TAU));
-      else out.rimRocks.push(item(x, z, a * 3, 0.5 + roll * 0.8, 0.8 + roll * 0.4));
+      if (roll < 0.5) out.shards.push({ ...item(x, z, Math.atan2(Math.cos(a), Math.sin(a)), 0.7 + roll * 1.3, 0.9 + roll * 0.3, roll * TAU), group: c });
+      else out.rimRocks.push({ ...item(x, z, a * 3, 0.5 + roll * 0.8, 0.8 + roll * 0.4), group: c });
     }
   }
 
@@ -108,6 +137,8 @@ export function placePaleReach(map, planet) {
     if (!openGround(map, x, z, 1.4, 4) || crowd(x, z, 3)) return null;
     return item(x, z, h * TAU * 7, 0.7 + h * h * 1.4, 0.8 + hash2(x | 0, z | 0, seed) * 0.4, 0, 0.7 + h * 1.1);
   });
+
+  settleRocks(map, [out.boulders, out.rimRocks, out.shards], { standing: out.boulders.filter((b) => b.scale >= SMALL_ROCK) });
 
   // Crash sites: a lander, a rover and a flag, with the rover's tracks leading away.
   out.camps = [];

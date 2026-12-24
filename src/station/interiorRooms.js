@@ -2,11 +2,11 @@
 // hull edges, wrecked rooms, the dock hub and the ship's bay. Everything draws into kits, in the
 // room's own frame (origin at its centre, +z towards the camera).
 import * as THREE from 'three';
-import { CORRIDOR_HALF } from './interior.js?v=6c0fac6';
-import { mixHex, scaleHex } from './interiorKit.js?v=6c0fac6';
+import { CORRIDOR_HALF } from './interior.js?v=96c8b47';
+import { mixHex, scaleHex } from './interiorKit.js?v=96c8b47';
 import {
   STEEL, STEEL_D, STEEL_L, PLATE, WHITE, DARK, pylon, antenna, dish, solarBoom,
-} from './interiorProps.js?v=6c0fac6';
+} from './interiorProps.js?v=96c8b47';
 
 const { PI } = Math;
 const CH = CORRIDOR_HALF;
@@ -229,7 +229,7 @@ export function hullEdges(k, r, edgeGaps, accent, rng, clear, kind = 'room') {
   }
 }
 
-/** A weathered room: scorched floor, a hull breach, torn walls, girders and loose wreckage. */
+/** A weathered room: scorched floor, a hull breach, torn walls, girders and loose wreckage. Returns where the breach is. */
 export function wreckRoom(k, fx, r, edgeGaps, rng, alive, accent) {
   const half = r.half;
   const dim = alive ? 1 : 0.55;
@@ -309,6 +309,7 @@ export function wreckRoom(k, fx, r, edgeGaps, rng, alive, accent) {
     const d = half + 1.5 + rng() * 3;
     fx.debris[i % 2].rock('solid', mixHex(0x5a4a3c, 0x2a2e42, rng()), 0.3 + rng() * 0.6, Math.cos(a) * d, -1.5 - rng() * 3, Math.sin(a) * d, 1.3, 0.8, 1, rng() * 3, rng() * 3, 0);
   }
+  return { x: cx, z: cz, r: 1.55 };
 }
 
 const RUST = 0x7a4b32;
@@ -336,8 +337,9 @@ export function dockHub(k, spin, half, accent) {
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * PI * 2;
     spin.ring.push(Math.sin(a) * 3.65, Math.cos(a) * 3.65, a);
-    spin.ring.box('solid', STEEL, 0.9, 0.4, 0.5, 0, 0.25, 0);
-    spin.ring.box('glow', light, 0.5, 0.06, 0.1, 0, 0.47, 0);
+    // Flush with the deck: it is walked across.
+    spin.ring.box('solid', STEEL, 0.9, 0.06, 0.5, 0, 0.12, 0);
+    spin.ring.box('glow', light, 0.5, 0.03, 0.1, 0, 0.16, 0);
     spin.ring.pop();
   }
   spin.halo.add('holo', new THREE.TorusGeometry(1.9, 0.05, 3, 28), scaleHex(light, 0.9), 0, 2.7, 0, PI / 2 - 0.35);

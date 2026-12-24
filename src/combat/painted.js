@@ -7,7 +7,7 @@
 // elite: blackened armour, red eyes and seams, and a red rim.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { applyHorizonBend } from '../horizonBend.js?v=6c0fac6';
+import { applyHorizonBend } from '../horizonBend.js?v=96c8b47';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const vec = (p) => new THREE.Vector3(...p);

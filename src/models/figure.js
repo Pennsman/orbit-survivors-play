@@ -2,7 +2,7 @@
 // game's two looks: `comic` (hard light, hatched shade, inked outline) or `neon` (near-black, drawn in its own light).
 // Every colour of a figure sits in one material, so a whole body is one draw (two with its outline).
 import * as THREE from 'three';
-import { BONES } from './skeleton.js?v=6c0fac6';
+import { BONES } from './skeleton.js?v=96c8b47';
 
 export const LOOKS = Object.freeze({ comic: 'Comic', neon: 'Neon' });
 let look = 'comic';

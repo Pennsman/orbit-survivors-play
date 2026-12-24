@@ -1,8 +1,8 @@
 // The player's settings: sound, comfort and battery, and erasing the save. Opened from the title and pause menus.
-import { addStyle, el, button } from './dom.js?v=6c0fac6';
-import { icon } from './icons.js?v=6c0fac6';
-import { saveFx } from '../fx/settings.js?v=6c0fac6';
-import { LOOKS } from '../models/figure.js?v=6c0fac6';
+import { addStyle, el, button } from './dom.js?v=96c8b47';
+import { icon } from './icons.js?v=96c8b47';
+import { saveFx } from '../fx/settings.js?v=96c8b47';
+import { LOOKS } from '../models/figure.js?v=96c8b47';
 
 const CSS = `
 .overlay.settings { z-index: 46; }
@@ -74,7 +74,7 @@ export function createSettings(game, { onReset }) {
       },
     }));
     return el('div', { className: 'setting', role: 'group', ariaLabel: 'Character style' }, icon('person'),
-      el('span', {}, 'Character style', el('small', { textContent: 'Heroes and prisoners' })), el('div', { className: 'choice' }, ...buttons));
+      el('span', {}, 'Character style', el('small', { textContent: 'Heroes, prisoners and refugees' })), el('div', { className: 'choice' }, ...buttons));
   }
 
   function foot() {

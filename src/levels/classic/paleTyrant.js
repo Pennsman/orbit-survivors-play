@@ -1,7 +1,7 @@
 // The Crater Tyrant: a knuckle-walking moon beast in rock armour, its back grown over with cyan crystal.
 // Built at roughly the ordinary boss's size before the boss view scales it up.
 import * as THREE from 'three';
-import { createPainter, sway } from '../../combat/painted.js?v=6c0fac6';
+import { createPainter, sway } from '../../combat/painted.js?v=96c8b47';
 
 const HIDE = 0x9c3358;
 const BELLY = 0x44162c;

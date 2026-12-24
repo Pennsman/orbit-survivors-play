@@ -2,9 +2,9 @@
 // every child and material exists up front so game.addBent can patch them all.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAD_RADIUS, STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=6c0fac6';
-import { createRng } from '../core/rng.js?v=6c0fac6';
-import { buildShip, between } from './ship.js?v=6c0fac6';
+import { PAD_RADIUS, STRUCTURE_RADIUS, TOWER_AURA_RADIUS } from '../core/config.js?v=96c8b47';
+import { createRng } from '../core/rng.js?v=96c8b47';
+import { buildShip, between } from './ship.js?v=96c8b47';
 
 const FRIENDLY = 0x4fe3ff;
 

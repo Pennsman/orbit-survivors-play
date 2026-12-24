@@ -3,11 +3,11 @@
 // 4 a square bunker with a turret on each corner tower and a mortar on the roof; 5 a star fort with five
 // turret towers, the mortar and three glowing blades sweeping around it. Health bars show once it is hit.
 import * as THREE from 'three';
-import { VIEW_RADIUS, MAX_PRISONERS } from '../core/config.js?v=6c0fac6';
-import { bendScene } from '../horizonBend.js?v=6c0fac6';
-import { currentLook } from '../models/figure.js?v=6c0fac6';
-import { buildCaptive, poseCaptive, kindOf } from './captives.js?v=6c0fac6';
-import { PRISON, PICKUP_RADIUS, hasMortar, hasBlades, gunSpots } from './prisons.js?v=6c0fac6';
+import { VIEW_RADIUS, MAX_PRISONERS } from '../core/config.js?v=96c8b47';
+import { bendScene } from '../horizonBend.js?v=96c8b47';
+import { currentLook } from '../models/figure.js?v=96c8b47';
+import { buildCaptive, poseCaptive, kindOf } from './captives.js?v=96c8b47';
+import { PRISON, PICKUP_RADIUS, hasMortar, hasBlades, gunSpots } from './prisons.js?v=96c8b47';
 
 const SUIT = 0x7dffb0;
 const HOSTILE = 0xff4a3a;

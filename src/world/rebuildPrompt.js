@@ -1,6 +1,6 @@
 // The offer to rebuild a ruined tower, shown while the player stands beside one.
-import { REBUILD_RADIUS } from '../core/config.js?v=6c0fac6';
-import { rebuildCost } from '../combat/balance.js?v=6c0fac6';
+import { REBUILD_RADIUS } from '../core/config.js?v=96c8b47';
+import { rebuildCost } from '../combat/balance.js?v=96c8b47';
 
 const CSS = `
 .world-rebuild { position: absolute; left: 50%; transform: translateX(-50%); z-index: 12; pointer-events: auto;

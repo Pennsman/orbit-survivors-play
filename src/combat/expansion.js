@@ -1,12 +1,12 @@
 // The expansion weapons and drones (catalog.js), weapon statuses, evolutions that need their own things in
 // the world, and drone health. Pure: no three, no DOM. Drawn by expansionView.js through `paint`.
-import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=6c0fac6';
-import { lineOfSight, blocksShots } from '../core/map.js?v=6c0fac6';
-import { ATTACK_COOLDOWN } from './balance.js?v=6c0fac6';
-import { WEAPONS } from './weapons.js?v=6c0fac6';
-import { createPool, sweptHit } from './math.js?v=6c0fac6';
-import { RING } from './kinds.js?v=6c0fac6';
-import { DRONE_IDS, DRONE_RESPAWN } from './catalog.js?v=6c0fac6';
+import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=96c8b47';
+import { lineOfSight, blocksShots } from '../core/map.js?v=96c8b47';
+import { ATTACK_COOLDOWN } from './balance.js?v=96c8b47';
+import { WEAPONS } from './weapons.js?v=96c8b47';
+import { createPool, sweptHit } from './math.js?v=96c8b47';
+import { RING } from './kinds.js?v=96c8b47';
+import { DRONE_IDS, DRONE_RESPAWN } from './catalog.js?v=96c8b47';
 
 const TAU = Math.PI * 2;
 const TICK = 0.25;           // ground zones hurt this often

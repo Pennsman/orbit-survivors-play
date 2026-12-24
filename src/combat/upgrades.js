@@ -1,7 +1,7 @@
 // Level-up choices and their rarity. Pure: no three, no DOM.
-import { WEAPON_IDS, MAX_WEAPONS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=6c0fac6';
-import { WEAPONS, MAX_LEVEL, carried, describeLevelUp, unlockOf } from './weapons.js?v=6c0fac6';
-import { EVOS, EVO_LEVEL, TAGS } from './catalog.js?v=6c0fac6';
+import { WEAPON_IDS, MAX_WEAPONS, MAX_SHIELDS, DODGE_CAP } from '../core/config.js?v=96c8b47';
+import { WEAPONS, MAX_LEVEL, carried, describeLevelUp, unlockOf } from './weapons.js?v=96c8b47';
+import { EVOS, EVO_LEVEL, TAGS } from './catalog.js?v=96c8b47';
 
 export const RARITIES = Object.freeze([
   { id: 'common', name: 'Common', color: '#b8c2d8', weight: 81 },

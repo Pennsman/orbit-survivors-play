@@ -4,28 +4,32 @@
 import * as THREE from 'three';
 import {
   DOCK_ID, getStation, repairedNodes, nodeLevel, nextCost, freeCrew, nodeStatus, isTransmitting,
-} from './station.js?v=6c0fac6';
+} from './station.js?v=96c8b47';
 import {
   SHIP_ID, LOUNGE_ID, CORRIDOR_HALF, interiorLayout, walkableArea, walk, roomAt,
-} from './interior.js?v=6c0fac6';
-import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS, strideRate } from '../player/characters.js?v=6c0fac6';
-import { currentLook } from '../models/figure.js?v=6c0fac6';
-import { createPad } from '../world/models.js?v=6c0fac6';
-import { createRng } from '../core/rng.js?v=6c0fac6';
-import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=6c0fac6';
-import { setSurfaceDetail } from '../fx/surface.js?v=6c0fac6';
+} from './interior.js?v=96c8b47';
+import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS, strideRate } from '../player/characters.js?v=96c8b47';
+import { currentLook } from '../models/figure.js?v=96c8b47';
+import { createPad } from '../world/models.js?v=96c8b47';
+import { createRng } from '../core/rng.js?v=96c8b47';
+import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=96c8b47';
+import { setSurfaceDetail } from '../fx/surface.js?v=96c8b47';
 import {
   consoleBank, weaponRack, missileRack, tankTower, medBed, cryoPod, crates, fabricator, reactorColumn, plant,
   pedestal, holoTable, wallScreen, vent, pylon,
-} from './interiorProps.js?v=6c0fac6';
+} from './interiorProps.js?v=96c8b47';
 import {
   EDGES, edgeOf, leaveBox, spansBetween, wallRun, doorFrame, corridor, cornerPylons, floorRim, floorPlates,
   hullEdges, wreckRoom, dockHub, shipBay,
-} from './interiorRooms.js?v=6c0fac6';
-import { buildCaptive, poseCaptive, kindOf as kinOf } from '../rescue/captives.js?v=6c0fac6';
-import { createSpace } from './interiorSpace.js?v=6c0fac6';
-import { drawTableGame, pickTableGame } from './tableGames.js?v=6c0fac6';
-import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=6c0fac6';
+} from './interiorRooms.js?v=96c8b47';
+import { buildCaptive, poseCaptive, kindOf as kinOf } from '../rescue/captives.js?v=96c8b47';
+import { createPaths, keepPassable } from './interiorPaths.js?v=96c8b47';
+import { createLife } from './refugeeLife.js?v=96c8b47';
+import { POSES, takeThings, createBubbles } from './pastimes.js?v=96c8b47';
+import { createGraffiti } from './graffiti.js?v=96c8b47';
+import { createSpace } from './interiorSpace.js?v=96c8b47';
+import { drawTableGame, pickTableGame } from './tableGames.js?v=96c8b47';
+import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=96c8b47';
 
 const SPEED = 11.55;
 const CAMERA = new THREE.Vector3(0, 25, 17);
@@ -33,6 +37,12 @@ const CH = CORRIDOR_HALF;
 const { PI } = Math;
 const TALK_RADIUS = 2.4; // walk this close to someone in the lounge to talk to them
 const LOUNGE_WARM = 0xffb070;
+
+/** A point in an edge's wall frame (u along it, w towards the room) in the room's own frame. */
+const turned = (name, u, w) => {
+  const { ry } = EDGES[name];
+  return [u * Math.cos(ry) + w * Math.sin(ry), -u * Math.sin(ry) + w * Math.cos(ry)];
+};
 
 /** What a node's console looks like, by what it does. */
 function tintOf(node) {
@@ -113,7 +123,10 @@ export function createInteriorView(game, labelLayer) {
   let run = 0;
   // Things that move: all small groups.
   let cores = [];     // hologram cores turning over consoles
-  let crew = [];      // the rescued prisoners at work: {rig, phase, face}
+  let crew = [];      // the refugees: {rig, phase, snore, things, doing}, in step with life.crew
+  let life = null;    // who is where and doing what: refugeeLife.js
+  let murals = new Map(); // what they have painted this visit: wall -> {seed, k}
+  let paintings = [];     // {art, wall}
   let markers = [];   // pulsing "open this room" holograms
   let flicker = [];   // [meshA, meshB] sparks
   let drifting = [];  // [groupA, groupB] wreckage
@@ -124,6 +137,9 @@ export function createInteriorView(game, labelLayer) {
   let loungers = [];
   let loungeSpots = [];
   let nearby = null;
+  let freed = [];
+  let wallSpots = [];
+  const bubbles = createBubbles(scene);
   let tableGame = 'chess'; // a different board game on the lounge table each visit
 
   function dress(id = loadCharacter()) {
@@ -215,10 +231,18 @@ export function createInteriorView(game, labelLayer) {
 
   function clear() {
     // Their bodies are shared with the ones in the field, so only what is theirs is freed.
-    for (const { rig: person } of crew) {
-      station.remove(person.model);
-      person.dispose();
+    for (const person of crew) {
+      station.remove(person.rig.model);
+      person.things?.dispose();
+      person.snore?.dispose();
+      person.rig.dispose();
     }
+    for (const { art } of paintings) {
+      station.remove(art.mesh);
+      art.dispose();
+    }
+    paintings = [];
+    life = null;
     station.traverse((o) => o.geometry?.dispose());
     station.clear();
     labelLayer.replaceChildren();
@@ -245,14 +269,35 @@ export function createInteriorView(game, labelLayer) {
     return group;
   }
 
-  function build() {
+  function build(stay = false) {
+    const before = stay && life ? life.crew.map(({ x, z }) => ({ x, z })) : [];
     clear();
     const { planet, save } = game;
     const state = save.getPlanet(planet.id);
     const open = repairedNodes(planet.id, state);
     const free = freeCrew(planet.id, state, open);
     layout = interiorLayout(planet.id);
-    area = walkableArea(layout, open);
+    // What blocks the way, and where people have to be able to get to.
+    const solids = [];
+    const posts = [{ x: layout.rooms.get(SHIP_ID).x, z: layout.rooms.get(SHIP_ID).z - 1 }];
+    const homes = [];
+    const wallsOf = new Map();
+    const block = (r, name, u, width, near, deep) => {
+      const [x, z] = turned(name, u, -r.half + 0.4 + (near + deep) / 2);
+      const along = name === 'far' || name === 'near';
+      solids.push({ x: r.x + x, z: r.z + z, hw: (along ? width : deep - near) / 2, hd: (along ? deep - near : width) / 2 });
+    };
+    const blockRound = (r, name, u, out, radius) => {
+      const [x, z] = turned(name, u, -r.half + 0.4 + out);
+      solids.push({ x: r.x + x, z: r.z + z, r: radius });
+    };
+    /** The bare stretches of wall left in a room, for painting on and leaning against. */
+    const bareWalls = (r, slots) => {
+      wallsOf.set(r.id, slots.left().map(({ name, u, width }) => {
+        const [x, z] = turned(name, u, -r.half + 0.42);
+        return { x: r.x + x, z: r.z + z, face: EDGES[name].ry, width, tall: name === 'far', key: `${r.id}:${name}:${Math.round(u * 4)}` };
+      }));
+    };
     const data = getStation(planet.id);
     const accent = planet.colors.accent;
     const planetSeed = hashOf(planet.id);
@@ -359,13 +404,16 @@ export function createInteriorView(game, labelLayer) {
         floorRim(kit, half, gaps, accent, 0.5);
         walls({ far: 2.6, left: 2.6, right: 2.6 });
         dockHub(kit, spin, half, accent);
+        solids.push({ x: r.x, z: r.z, r: 0.7 });
+        for (const s of [-1, 1]) solids.push({ x: r.x + s * (half - 1.2), z: r.z + half - 1.3, hw: 0.45, hd: 0.35 });
         for (const name of ['far', 'left', 'right']) {
           kit.push(0, 0, EDGES[name].ry);
           for (const [a, b] of spansBetween(gaps[name], -half + 0.45, half - 0.45)) {
-            if (b - a > 3.2) wallScreen(kit, accent, (a + b) / 2, 1.9, Math.min(2.6, b - a - 1), 0.7, 5);
+            if (b - a > 3.2 && name !== 'far') wallScreen(kit, accent, (a + b) / 2, 1.9, Math.min(2.6, b - a - 1), 0.7, 5);
           }
           kit.pop();
         }
+        bareWalls(r, allocate(gaps, half));
         cornerPylons(kit, half, accent, 2.3);
         hullEdges(kit, r, gaps, accent, rr, clear2);
         ring = held(spin.ring, r.x, 0, r.z);
@@ -382,7 +430,8 @@ export function createInteriorView(game, labelLayer) {
         const readyColor = free ? 0x7dffb0 : 0xc88a3a;
         floorPlates(kit, half, alive ? 0x6c5d6a : 0x2c3350, rr, 0.3);
         floorRim(kit, half, gaps, alive ? readyColor : 0x2d3556);
-        wreckRoom(kit, fx, r, gaps, rr, alive, accent);
+        const breach = wreckRoom(kit, fx, r, gaps, rr, alive, accent);
+        solids.push({ ...breach, x: r.x + breach.x, z: r.z + breach.z, loose: true });
         if (alive) {
           const slot = allocate(gaps, half).take(4.4, ['far', 'left', 'right', 'near']);
           if (slot) {
@@ -391,6 +440,7 @@ export function createInteriorView(game, labelLayer) {
             consoleBank(kit, 0x2f3652, 0);
             kit.pop();
             kit.pop();
+            block(r, slot.name, slot.u, 4.1, 0, 1.36);
           }
           const group = held(markerKit(readyColor), r.x, 0, r.z);
           markers.push(group);
@@ -415,7 +465,7 @@ export function createInteriorView(game, labelLayer) {
       else if (!isDock) {
         if (isOpen && cost === null) note = capped ? 'Lv 3 · Transmitting' : 'Lv 3 · Max';
         else if (isOpen) note = `Lv ${level} · ${cost} cr`;
-        else if (status === 'available') note = free ? 'Assign a prisoner' : 'Needs a prisoner';
+        else if (status === 'available') note = free ? 'Assign a refugee' : 'Needs a refugee';
         else note = 'Sealed';
       }
       const title = document.createElement('b');
@@ -428,9 +478,33 @@ export function createInteriorView(game, labelLayer) {
     }
 
     kit.build(station, materials);
+    for (const l of links) if (l.usable) posts.push({ x: (l.a.x + l.b.x) / 2, z: (l.a.z + l.b.z) / 2 });
+    const kept = keepPassable((list) => walkableArea(layout, open, list), solids, posts, homes);
+    freed = solids.filter((s) => !kept.includes(s));
+    area = walkableArea(layout, open, kept);
+    settle();
     flicker = fx.sparks.map((k) => held(k, 0, 0, 0));
     drifting = fx.debris.map((k) => held(k, 0, 0, 0));
     seatLoungers();
+
+    /** Gives the refugees their day: the open rooms, the dock and the lounge are theirs to wander. */
+    function settle() {
+      const theirs = {
+        rooms: [...layout.rooms.values()].filter((r) => r.id !== SHIP_ID && powered(r.id)),
+        corridors: links.filter((l) => l.both && l.a.id !== SHIP_ID && l.b.id !== SHIP_ID).map((l) => [l.a, l.b]),
+        solids: kept,
+      };
+      if (!crew.length) return;
+      const rooms = theirs.rooms.map((r) => ({ id: r.id, x: r.x, z: r.z, half: r.half, walls: wallsOf.get(r.id) ?? [] }));
+      wallSpots = rooms.flatMap((r) => r.walls);
+      for (const wall of wallSpots) {
+        const old = murals.get(wall.key);
+        if (!old) continue;
+        wall.painted = true;
+        hang(wall, old.seed).reveal(1);
+      }
+      life = createLife({ people: crew.map((c, i) => ({ home: c.home, room: c.room, from: before[i] })), rooms, paths: createPaths(theirs), lively: !before.length });
+    }
 
     /**
      * The crew lounge: warm light, sofas along the walls, a bar, a low holo table, plants and a rug.
@@ -458,6 +532,7 @@ export function createInteriorView(game, labelLayer) {
       held(board, r0.x, 0, r0.z, gameMaterials);
       k.pool(LOUNGE_WARM, 0.55, 5.5, 0, 0);
       const slots = allocate(gaps0, half0);
+      solids.push({ x: r0.x, z: r0.z, r: 0.85 });
       const at0 = (slot, fn) => {
         k.push(0, 0, EDGES[slot.name].ry);
         k.push(slot.u, -half0 + 0.4);
@@ -485,7 +560,7 @@ export function createInteriorView(game, labelLayer) {
         kk.quad('glow', scaleHex(LOUNGE_WARM, 0.35), 3.2, 0.06, 0, 2.3, 0.09, 0);
       };
       const far = slots.take(3.6, ['far', 'left', 'right', 'near']);
-      if (far) at0(far, (kk) => sofa(kk, 3.4, 0x8a4a5a));
+      if (far) { at0(far, (kk) => sofa(kk, 3.4, 0x8a4a5a)); block(r0, far.name, far.u, 3.4, 0, 1); }
       // Where someone can lie on the long sofa: its seat centre, length and facing, in station coordinates.
       let couch = null;
       if (far) {
@@ -495,14 +570,17 @@ export function createInteriorView(game, labelLayer) {
         couch = { x: r0.x + cx, z: r0.z + cz, along: turn(1, 0), out: turn(0, 1) };
       }
       const side = slots.take(3.4, ['left', 'right', 'far', 'near']);
-      if (side) at0(side, bar);
+      if (side) { at0(side, bar); block(r0, side.name, side.u, 3.4, 0, 0.88); }
       const other = slots.take(2.4, ['right', 'left', 'far', 'near']);
-      if (other) at0(other, (kk) => sofa(kk, 2.2, 0x4a5a8a));
+      if (other) { at0(other, (kk) => sofa(kk, 2.2, 0x4a5a8a)); block(r0, other.name, other.u, 2.2, 0, 1); }
       for (let i = 0; i < 2; i++) {
         const spot = slots.take(1.0, ['far', 'left', 'right', 'near']);
-        if (spot) at0(spot, (kk) => plant(kk, rr0));
+        if (spot) { at0(spot, (kk) => plant(kk, rr0)); blockRound(r0, spot.name, spot.u, 0, 0.45); }
       }
-      return loungePlaces(r0, couch);
+      bareWalls(r0, slots);
+      const places = loungePlaces(r0, couch);
+      for (const p of places) if (p.activity !== 'sleep') solids.push({ x: p.x, z: p.z, r: 0.42, loose: true });
+      return places;
     }
 
     /** An open room: floor, walls, console, hologram, worker and the fittings for what it does. */
@@ -548,6 +626,7 @@ export function createInteriorView(game, labelLayer) {
           if (level0 >= 3) kk.box('glow', 0xffe27a, 4.0, 0.03, 0.05, -0.2, 0.03, 2.9);
           kk.pop();
         });
+        block(r0, main.name, main.u + 0.2 * squeeze, 4.1 * squeeze, 0, 1.36 * squeeze);
         const wide = kind === 'tower' || kind === 'ability';
         const hot = holoCore(kind, tint0);
         let hover;
@@ -555,11 +634,12 @@ export function createInteriorView(game, labelLayer) {
         else if (kind === 'ability') hover = place(main, 0, 3.2, (kk) => pedestal(kk, tint0, 3.2));
         else hover = place(main, 0, 1.0, () => {});
         const hy = kind === 'tower' ? 1.7 : kind === 'ability' ? 1.95 : 2.4;
+        if (wide) solids.push({ x: hover.x, z: hover.z, r: kind === 'tower' ? 1.15 : 1.5 });
         const group = held(hot, hover.x, hy, hover.z);
         group.userData.y = hy;
         cores.push(group);
         // A worker at the console.
-        const spot = place(main, wide ? -1.7 : -0.7, 1.95, () => {});
+        const spot = place(main, wide ? -1.7 : -0.7, 1.98, () => {});
         const index = crew.length;
         const aboard = Object.keys(state.prisoners).filter((id) => state.prisoners[id] === true);
         const person = buildCaptive(planet.id, kinOf(aboard[index % aboard.length] ?? r0.id));
@@ -567,21 +647,38 @@ export function createInteriorView(game, labelLayer) {
         person.model.position.set(spot.x, 0, spot.z);
         person.model.rotation.y = spot.ry + PI;
         station.add(person.model);
-        crew.push({ rig: person, phase: index * 4.3, face: person.model.rotation.y });
+        const home = { x: spot.x, z: spot.z, face: person.model.rotation.y };
+        homes.push(home);
+        crew.push({ rig: person, phase: index * 4.3, home, room: r0.id, snore: null, things: null, doing: 'work' });
       }
       const items = {
-        weapons: [[2.1, (kk) => weaponRack(kk, tint0)], [2.0, (kk) => missileRack(kk, tint0)], [1.2, (kk) => reactorColumn(kk, tint0)]],
-        air: [[1.5, (kk) => tankTower(kk, tint0, 3.4)], [1.5, (kk) => tankTower(kk, tint0, 2.7)], [1.5, (kk) => tankTower(kk, tint0, 3.0)]],
-        health: [[2.3, (kk) => { medBed(kk, tint0, -0.55); medBed(kk, tint0, 0.55); }], [1.9, (kk) => { cryoPod(kk, tint0, -0.5); cryoPod(kk, tint0, 0.5); }], [1.0, (kk) => plant(kk, rr0)]],
-        tower: [[2.6, (kk) => wallScreen(kk, tint0, 0, 1.6, 2.2, 1.1, 7)], [2.4, (kk) => crates(kk, tint0, rr0)], [1.0, (kk) => vent(kk, 0, 1.4)]],
-        ability: [[1.0, (kk) => pylon(kk, tint0, 2.6)], [1.0, (kk) => pylon(kk, tint0, 2.6)], [1.0, (kk) => plant(kk, rr0)]],
-        utility: [[2.4, (kk) => fabricator(kk, tint0)], [2.6, (kk) => crates(kk, tint0, rr0)], [1.0, (kk) => vent(kk, 0, 1.4)]],
+        weapons: [[2.1, (kk) => weaponRack(kk, tint0), 0.5], [2.0, (kk) => missileRack(kk, tint0), 1.2], [1.2, (kk) => reactorColumn(kk, tint0), 0.75]],
+        air: [[1.5, (kk) => tankTower(kk, tint0, 3.4), 1.65], [1.5, (kk) => tankTower(kk, tint0, 2.7), 1.65], [1.5, (kk) => tankTower(kk, tint0, 3.0), 1.65]],
+        health: [[2.3, (kk) => { medBed(kk, tint0, -0.55); medBed(kk, tint0, 0.55); }, 2.45], [1.9, (kk) => { cryoPod(kk, tint0, -0.5); cryoPod(kk, tint0, 0.5); }, 1.6], [1.0, (kk) => plant(kk, rr0), 0.4]],
+        tower: [[2.6, (kk) => wallScreen(kk, tint0, 0, 1.6, 2.2, 1.1, 7)], [2.4, (kk) => crates(kk, tint0, rr0), 1.1], [1.0, (kk) => vent(kk, 0, 1.4)]],
+        ability: [[1.0, (kk) => pylon(kk, tint0, 2.6), 0.35], [1.0, (kk) => pylon(kk, tint0, 2.6), 0.35], [1.0, (kk) => plant(kk, rr0), 0.4]],
+        utility: [[2.4, (kk) => fabricator(kk, tint0), 1.3], [2.6, (kk) => crates(kk, tint0, rr0), 1.1], [1.0, (kk) => vent(kk, 0, 1.4)]],
       }[kind];
-      for (const [width, fn] of items) {
-        const slot = slots.take(width, ['far', 'left', 'right', 'near']);
-        if (slot) place(slot, 0, 0, fn);
+      // Each with the width it needs and how far it stands out from the wall (nothing: it hangs on it).
+      for (const [width, fn, deep] of items) {
+        // The far wall last, as it is the one for painting on; but tall posts at the side would lean out of the room.
+        const slot = slots.take(width, kind === 'ability' ? ['far', 'left', 'right', 'near'] : ['left', 'right', 'far', 'near']);
+        if (!slot) continue;
+        place(slot, 0, 0, fn);
+        if (deep) block(r0, slot.name, slot.u, width - 0.1, 0, deep);
       }
+      bareWalls(r0, slots);
     }
+  }
+
+  /** Hangs a painting on a wall, blank until it is revealed. */
+  function hang(wall, seed) {
+    const art = createGraffiti(game.planet.id, seed, Math.min(wall.tall ? 2.9 : 1.8, wall.width + 0.1));
+    art.mesh.position.set(wall.x + Math.sin(wall.face) * 0.05, wall.tall ? 1.02 : 0.66, wall.z + Math.cos(wall.face) * 0.05);
+    art.mesh.rotation.y = wall.face;
+    station.add(art.mesh);
+    paintings.push({ art, wall });
+    return art;
   }
 
   /** Free stretches along each edge between doorways, handed out as furniture is placed. */
@@ -604,7 +701,66 @@ export function createInteriorView(game, labelLayer) {
         }
         return null;
       },
+      /** The bare stretches left on the walls (there is none on the near side). */
+      left() {
+        return ['far', 'left', 'right'].flatMap((name) => free[name].filter(([a, b]) => b - a >= 1.3).map(([a, b]) => ({ name, u: (a + b) / 2, width: b - a })));
+      },
     };
+  }
+
+  /** The refugees go about their day. */
+  function refugees(dt) {
+    bubbles.start();
+    if (life) {
+      life.update(dt, at);
+      life.crew.forEach((p, i) => {
+        const c = crew[i];
+        const t = time + c.phase;
+        if (c.doing !== p.mode) {
+          c.doing = p.mode;
+          c.things?.dispose();
+          c.things = null;
+          if (c.snore) { station.remove(c.snore.group); c.snore.dispose(); c.snore = null; }
+          c.art = null;
+          const pose = POSES[p.mode];
+          if (pose) c.things = takeThings(p.mode, c.rig, gameMaterials);
+          if (p.mode === 'nap') { c.snore = createSnore(); station.add(c.snore.group); }
+          if (p.mode === 'paint') {
+            const { wall } = p.spot;
+            const seed = hashOf(wall.key) + Math.floor(Math.random() * 997);
+            murals.set(wall.key, { seed });
+            c.art = hang(wall, seed);
+          }
+        }
+        const k = Math.min(1, p.clock / (p.until || 1));
+        const { manner } = c.rig.body;
+        c.rig.model.position.set(p.x, 0, p.z);
+        c.rig.model.rotation.y = p.face;
+        poseCaptive(c.rig, {
+          mode: p.mode === 'walk' ? 'follow' : 'work', time: t, run: p.run, stride: p.stride,
+          pose: POSES[p.mode], clock: p.clock, until: p.until, speaking: p.speaking,
+        });
+        c.things?.update(t * manner.tempo, k);
+        if (c.art) {
+          c.art.reveal(p.clock / (p.until - 1.5));
+          // Done: whatever it was painted over can go.
+          if (p.clock > p.until - 1.5) {
+            for (const old of paintings.filter((o) => o.wall === p.spot?.wall && o.art !== c.art)) {
+              station.remove(old.art.mesh);
+              old.art.dispose();
+              paintings.splice(paintings.indexOf(old), 1);
+            }
+            c.art = null;
+          }
+        }
+        if (c.snore) {
+          c.snore.group.position.set(p.x + 0.1, 1.15, p.z + 0.1);
+          c.snore.update(time);
+        }
+        if (p.speaking) bubbles.at(i, p.x, 2.55, p.z, p.clock);
+      });
+    }
+    bubbles.end();
   }
 
   /** The pulsing hologram over a room that can be opened. */
@@ -634,12 +790,14 @@ export function createInteriorView(game, labelLayer) {
     refresh() {
       const next = key();
       if (next === signature) return;
+      const stay = signature !== '';
       signature = next;
-      build();
+      build(stay);
     },
     /** Puts the astronaut back in the ship's bay. */
     arrive() {
       signature = '';
+      murals = new Map();
       tableGame = pickTableGame(Math.random, tableGame);
       dress();
       this.refresh();
@@ -676,6 +834,12 @@ export function createInteriorView(game, labelLayer) {
     },
     /** For tests and the debug console. */
     position: at,
+    get life() { return life; },
+    get walls() { return area ? wallSpots : []; },
+    get area() { return area; },
+    get layout() { return layout; },
+    /** Pieces of furniture that had to stop blocking for every room to stay in reach. */
+    get freed() { return freed; },
     goTo(id) {
       const target = layout.rooms.get(id);
       at.x = target.x;
@@ -754,9 +918,7 @@ export function createInteriorView(game, labelLayer) {
         core.rotation.y += dt * 1.2;
         core.position.y = core.userData.y + Math.sin(time * 2 + core.userData.y * 3) * 0.1;
       }
-      for (const person of crew) {
-        poseCaptive(person.rig, { mode: 'work', time: time + person.phase });
-      }
+      refugees(dt);
       const pulse = 1 + Math.sin(time * 4) * 0.1;
       for (const marker of markers) {
         marker.scale.set(pulse, 1, pulse);

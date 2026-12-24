@@ -3,15 +3,15 @@
 // rising from the crevasses, cracked ice with light beneath. Everything is instanced, placed from the map and the
 // planet seed, drawn near the player and bent by the horizon like the rest. 8 draw calls, about 12k triangles.
 import * as THREE from 'three';
-import { TILE, tileAt } from '../../core/map.js?v=6c0fac6';
-import { themeFor } from '../../world/theme.js?v=6c0fac6';
-import { createTerrainBuilder } from '../../world/terrainGeometry.js?v=6c0fac6';
-import { createScatter, openward, standHeight, heightRules, smooth, behindCamera } from './scatter.js?v=6c0fac6';
-import { rigidBend, standingProp } from '../../horizonBend.js?v=6c0fac6';
-import { solidify } from '../../world/solids.js?v=6c0fac6';
-import { bentWithWorld, skyRing, softDisc, writeYaw, writeColor, flagUpdate } from './glassIronKit.js?v=6c0fac6';
-import { spireGeometry, geodeGeometry, iceBlockGeometry, relicGeometry } from './glassProps.js?v=6c0fac6';
-import { glassColossus } from './bosses.js?v=6c0fac6';
+import { TILE, tileAt } from '../../core/map.js?v=96c8b47';
+import { themeFor } from '../../world/theme.js?v=96c8b47';
+import { createTerrainBuilder } from '../../world/terrainGeometry.js?v=96c8b47';
+import { createScatter, openward, standHeight, heightRules, smooth, behindCamera } from './scatter.js?v=96c8b47';
+import { rigidBend, standingProp } from '../../horizonBend.js?v=96c8b47';
+import { solidify } from '../../world/solids.js?v=96c8b47';
+import { bentWithWorld, skyRing, softDisc, writeYaw, writeColor, flagUpdate } from './glassIronKit.js?v=96c8b47';
+import { spireGeometry, geodeGeometry, iceBlockGeometry, relicGeometry } from './glassProps.js?v=96c8b47';
+import { glassColossus } from './bosses.js?v=96c8b47';
 
 const { GROUND, MOUNTAIN, RAVINE, RIVER, WALL } = TILE;
 const SPIRES = 110;

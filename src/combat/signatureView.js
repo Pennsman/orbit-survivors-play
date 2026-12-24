@@ -1,7 +1,7 @@
 // Draws what the planets' weapons leave in the world: mines, blades, flying globs, pools and sunbeams.
 import * as THREE from 'three';
-import { CAPS } from './balance.js?v=6c0fac6';
-import { GADGET } from './signature.js?v=6c0fac6';
+import { CAPS } from './balance.js?v=96c8b47';
+import { GADGET } from './signature.js?v=96c8b47';
 
 export function createSignatureView(game, kit) {
   const { instanced, place, commit, lambert, glow, additive } = kit;

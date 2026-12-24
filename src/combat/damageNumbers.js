@@ -2,7 +2,7 @@
 // face the camera. Hits on the same enemy in quick succession add up into one number, so a stream of small
 // hits stays readable (and cheap).
 import * as THREE from 'three';
-import { bendPoint } from '../world/pointers.js?v=6c0fac6';
+import { bendPoint } from '../world/pointers.js?v=96c8b47';
 
 const GLYPHS = '0123456789.k';
 const CAP = 70;          // numbers at once

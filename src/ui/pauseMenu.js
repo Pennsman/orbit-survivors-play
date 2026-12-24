@@ -1,9 +1,9 @@
 // The pause button (top-right, on the planet and the station) and the menu behind it. The game also pauses
 // itself when the player switches away.
-import { WEAPONS, MAX_LEVEL, carried, isDrone } from '../combat/weapons.js?v=6c0fac6';
-import { EVOS } from '../combat/catalog.js?v=6c0fac6';
-import { addStyle, el, button } from './dom.js?v=6c0fac6';
-import { icon, iconSvg, weaponGlyph } from './icons.js?v=6c0fac6';
+import { WEAPONS, MAX_LEVEL, carried, isDrone } from '../combat/weapons.js?v=96c8b47';
+import { EVOS } from '../combat/catalog.js?v=96c8b47';
+import { addStyle, el, button } from './dom.js?v=96c8b47';
+import { icon, iconSvg, weaponGlyph } from './icons.js?v=96c8b47';
 
 const CSS = `
 .menu-open { position: absolute; z-index: 18; right: var(--safe-r); top: var(--safe-t); font-size: 20px;
@@ -83,7 +83,7 @@ export function createPauseMenu(game, { atStation, onSettings, onEndRun, onTitle
       }, { glyph: 'home' }));
     }
     const left = station
-      ? el('div', { className: 'menu-build' }, el('p', { textContent: 'Rescued prisoners open rooms, and credits upgrade them. Everything you open here helps on every run on this planet.' }))
+      ? el('div', { className: 'menu-build' }, el('p', { textContent: 'Refugees you rescue open rooms, and credits upgrade them. Everything you open here helps on every run on this planet.' }))
       : build();
     overlay.replaceChildren(el('div', { className: 'panel' },
       el('h2', { className: 'display', textContent: 'Paused' }), left, actions));

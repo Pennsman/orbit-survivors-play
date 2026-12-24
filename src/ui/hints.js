@@ -1,6 +1,6 @@
 // A new player's first minute: one short tip at a time, each shown until it has been acted on, then never again.
-import { addStyle, el } from './dom.js?v=6c0fac6';
-import { icon } from './icons.js?v=6c0fac6';
+import { addStyle, el } from './dom.js?v=96c8b47';
+import { icon } from './icons.js?v=96c8b47';
 
 const KEY = 'orbit.hints.v1';
 const CSS = `

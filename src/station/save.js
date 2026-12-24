@@ -1,5 +1,5 @@
 // Persistent progress. Pure apart from the injected storage (localStorage by default).
-import { PLANETS } from '../core/planets.js?v=6c0fac6';
+import { PLANETS } from '../core/planets.js?v=96c8b47';
 
 export const SAVE_KEY = 'orbit.save.v3';
 export const SAVE_VERSION = 3;

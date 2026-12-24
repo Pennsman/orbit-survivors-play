@@ -1,8 +1,8 @@
 // What looks solid is solid. Scenery meshes are marked with `solidify`, and the collector turns the copies
 // standing near the player into round obstacles on the map (see setSolids in core/map.js), so collision
 // always matches what is drawn. Pure: it only reads the meshes' arrays.
-import { STRUCTURE_RADIUS } from '../core/config.js?v=6c0fac6';
-import { TILE, tileAt, setSolids } from '../core/map.js?v=6c0fac6';
+import { STRUCTURE_RADIUS } from '../core/config.js?v=96c8b47';
+import { TILE, tileAt, setSolids } from '../core/map.js?v=96c8b47';
 
 const marked = new Set();
 

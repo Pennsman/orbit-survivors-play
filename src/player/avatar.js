@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=6c0fac6';
-import { ABILITIES } from '../combat/abilities.js?v=6c0fac6';
-import { bendScene } from '../horizonBend.js?v=6c0fac6';
-import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=6c0fac6';
-import { currentLook } from '../models/figure.js?v=6c0fac6';
-import { createWetSteps } from './wetSteps.js?v=6c0fac6';
-import { levelView } from '../levels/views.js?v=6c0fac6';
+import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=96c8b47';
+import { ABILITIES } from '../combat/abilities.js?v=96c8b47';
+import { bendScene } from '../horizonBend.js?v=96c8b47';
+import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=96c8b47';
+import { currentLook } from '../models/figure.js?v=96c8b47';
+import { createWetSteps } from './wetSteps.js?v=96c8b47';
+import { createMotes } from './motes.js?v=96c8b47';
+import { levelView } from '../levels/views.js?v=96c8b47';
 
 const GLOW = 0x5ee6ff;
 const HURT = new THREE.Color(0xff1030);
@@ -102,6 +103,9 @@ export function createAvatar(game, combat) {
   root.add(wet.group, ...wards);
   root.add(shadow, markers, pickupRing, beacon, ...puffs.map((p) => p.mesh));
   game.addBent(root);
+  // Shadok's wounds circle him as blobs of shadow. Added after the bend: they have a shader of their own.
+  const motes = createMotes();
+  root.add(motes.mesh);
 
   /** Swaps in the chosen character's model. */
   function dress(id) {
@@ -147,6 +151,7 @@ export function createAvatar(game, combat) {
     stride = step = run = bank = aim = aimAngle = recoil = hurt = fallen = cheer = 0;
     health = null;
     wet.clear();
+    motes.clear();
     for (const puff of puffs) {
       puff.life = 0;
       puff.mesh.visible = false;
@@ -290,6 +295,7 @@ export function createAvatar(game, combat) {
       ward.position.set(Math.cos(a) * 1.7, 1.5 + Math.sin(time * 3 + i) * 0.15, Math.sin(a) * 1.7);
       ward.rotation.y = Math.PI / 2 - a;
     });
+    motes.update(dt, rig.id === 'shadok' ? stats.maxHp - player.hp : 0, (1 - veil * 0.8) * (1 - fallen));
     markers.rotation.y = heading;
     beacon.visible = player.alive;
     beacon.position.y = 4.15 + Math.sin(time * 4) * 0.15 + bob * 0.4;
@@ -312,7 +318,7 @@ export function createAvatar(game, combat) {
 
       // Frozen while paused, except that a fall always plays out.
       animate(portrait || !game.isPaused() || !player.alive ? dt : 0);
-      if (portrait) markers.visible = pickupRing.visible = beacon.visible = false;
+      if (portrait) markers.visible = pickupRing.visible = beacon.visible = motes.mesh.visible = false;
       rig.flash.updateWorldMatrix(true, false);
       rig.flash.getWorldPosition(muzzleSpot);
       Object.assign(game.muzzle, { x: muzzleSpot.x, y: muzzleSpot.y, z: muzzleSpot.z, ready: player.alive && rig.gun.visible });

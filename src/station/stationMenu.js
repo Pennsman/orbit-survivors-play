@@ -1,19 +1,19 @@
 // The station: walked about in its own scene. Standing in a room offers to assign a prisoner there or to
 // upgrade it; the ship's bay launches the next run, travels and changes character.
-import { isBeaten } from '../rescue/prisoners.js?v=6c0fac6';
-import { PLANETS } from '../core/planets.js?v=6c0fac6';
+import { isBeaten } from '../rescue/prisoners.js?v=96c8b47';
+import { PLANETS } from '../core/planets.js?v=96c8b47';
 import {
   DOCK_ID, MAX_NODE_LEVEL, getStation, repairedNodes, nodeStatus, nodeLevel, nextCost, effectsAt, improveNode,
   stationProgress, describeEffects, weaponName, freeCrew,
   capstoneOf, signalSlots, transmitting, isTransmitting, toggleSignal, receivedSignals, getSignalMods,
-} from './station.js?v=6c0fac6';
-import { SHIP_ID, LOUNGE_ID } from './interior.js?v=6c0fac6';
-import { createInteriorView } from './interiorView.js?v=6c0fac6';
-import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=6c0fac6';
-import { traitOf } from '../player/traits.js?v=6c0fac6';
-import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=6c0fac6';
-import { addStyle, el, button, planetDisc, formatCount } from '../ui/dom.js?v=6c0fac6';
-import { icon, nodeGlyph } from '../ui/icons.js?v=6c0fac6';
+} from './station.js?v=96c8b47';
+import { SHIP_ID, LOUNGE_ID } from './interior.js?v=96c8b47';
+import { createInteriorView } from './interiorView.js?v=96c8b47';
+import { CHARACTERS, loadCharacter, saveCharacter } from '../player/characters.js?v=96c8b47';
+import { traitOf } from '../player/traits.js?v=96c8b47';
+import { WEAPONS, planetWeapon } from '../combat/weapons.js?v=96c8b47';
+import { addStyle, el, button, planetDisc, formatCount } from '../ui/dom.js?v=96c8b47';
+import { icon, nodeGlyph } from '../ui/icons.js?v=96c8b47';
 
 // The pause button sits in the top-right corner, so the header and card keep clear of it.
 const CSS = `
@@ -153,7 +153,7 @@ export function createStationMenu(game, { joystick }) {
     if (now.length) box.append(list(now));
     if (cost !== null) {
       // Show the totals the next level would give.
-      box.append(el('p', { textContent: level ? `At level ${level + 1}:` : 'With a prisoner aboard:' }));
+      box.append(el('p', { textContent: level ? `At level ${level + 1}:` : 'With a refugee aboard:' }));
       box.append(list(describeEffects(effectsAt(n, level + 1)), 'next'));
     }
     // What a signal tower can carry to the other planets, once the room is fully upgraded.
@@ -166,7 +166,7 @@ export function createStationMenu(game, { joystick }) {
       const names = n.links.map((id) => station.node(id).name).join(' or ');
       box.append(el('p', { textContent: `Sealed: open ${names} first.` }));
     } else if (opening && !free) {
-      box.append(el('p', { className: 'stn-danger', textContent: 'No prisoner is free. Rescue one to open another room.' }));
+      box.append(el('p', { className: 'stn-danger', textContent: 'No refugee is free. Rescue a prisoner to open another room.' }));
     }
     if (cost === null) {
       const slots = signalSlots(planetState());
@@ -181,7 +181,7 @@ export function createStationMenu(game, { joystick }) {
     const short = cost - game.save.credits;
     let text = `Upgrade for ${cost} cr`;
     if (status === 'locked') text = 'Sealed';
-    else if (opening) text = free ? 'Assign a prisoner' : 'Needs a prisoner';
+    else if (opening) text = free ? 'Assign a refugee' : 'Needs a refugee';
     else if (short > 0) text = `Need ${short} more cr`;
     const action = button(text, () => improve(n.id), {
       className: opening ? 'btn green' : 'btn gold',
@@ -194,7 +194,7 @@ export function createStationMenu(game, { joystick }) {
   function shipCard() {
     return [
       el('div', { className: 'stn-detail' }, el('div', { className: 'stn-title-row' }, icon('ship'), el('h3', { textContent: 'Your ship' })),
-        el('p', { textContent: 'Walk into a room to assign prisoners and upgrade it. Change character in the crew lounge.' })),
+        el('p', { textContent: 'Walk into a room to assign refugees and upgrade it. Change character in the crew lounge.' })),
       button('Launch', newRun, { className: 'btn primary', glyph: 'play' }),
       el('div', { className: 'stn-row' }, button('Travel', () => show('travel'), { glyph: 'globe' })),
     ];
@@ -316,7 +316,7 @@ export function createStationMenu(game, { joystick }) {
     const list = el('div', { className: 'stn-list' }, ...(travelling
       ? [el('p', {
         className: 'stn-note',
-        textContent: 'Credits are shared. Each planet has its own station and prisoners, and they only help on that planet, except for what its signal towers transmit.',
+        textContent: 'Credits are shared. Each planet has its own station and refugees, and they only help on that planet, except for what its signal towers transmit.',
       }), signalSummary(), el('div', { className: 'stn-grid' }, ...PLANETS.map(planetRow))]
       : characterRows()));
     sheet.replaceChildren(
