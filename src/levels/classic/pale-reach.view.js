@@ -1,7 +1,7 @@
 // Looks for Pale Reach: a lonely lunar frontier (see src/levels/GUIDE.md, view.js). The scenery is in
 // paleProps.js; this file adds the moon's own ground painting.
-import { createPaleScenery } from './paleProps.js?v=96c8b47';
-import { craterTyrant } from './paleTyrant.js?v=96c8b47';
+import { createPaleScenery } from './paleProps.js?v=65cfb4c';
+import { craterTyrant } from './paleTyrant.js?v=65cfb4c';
 
 export default {
   boss: { geometry: craterTyrant, size: 2.7, crown: false, eyes: false },

@@ -1,21 +1,21 @@
 // The prisoners: a different people on every planet. They look and dress the same locked up in the field and at work in
 // the station: bodies are sculpted in tools/models/folk.js, colours and movement are here. Models face +Z, feet at y = 0.
 import * as THREE from 'three';
-import { createJoints, createPaint, geometries, attach } from '../models/figure.js?v=96c8b47';
-import { BIND } from '../models/skeleton.js?v=96c8b47';
-import { FOLK } from '../models/bodies.js?v=96c8b47';
-import paleReach from '../models/data/pale-reach.js?v=96c8b47';
-import cinderMaw from '../models/data/cinder-maw.js?v=96c8b47';
-import glassHollow from '../models/data/glass-hollow.js?v=96c8b47';
-import ironWorks from '../models/data/iron-works.js?v=96c8b47';
-import verdantDeep from '../models/data/verdant-deep.js?v=96c8b47';
-import tidalShelf from '../models/data/tidal-shelf.js?v=96c8b47';
-import duneSea from '../models/data/dune-sea.js?v=96c8b47';
-import stormSpire from '../models/data/storm-spire.js?v=96c8b47';
-import broodHollow from '../models/data/brood-hollow.js?v=96c8b47';
-import neonCircuit from '../models/data/neon-circuit.js?v=96c8b47';
-import wreckYard from '../models/data/wreck-yard.js?v=96c8b47';
-import coronaForge from '../models/data/corona-forge.js?v=96c8b47';
+import { createJoints, createPaint, geometries, attach } from '../models/figure.js?v=65cfb4c';
+import { BIND } from '../models/skeleton.js?v=65cfb4c';
+import { FOLK } from '../models/bodies.js?v=65cfb4c';
+import paleReach from '../models/data/pale-reach.js?v=65cfb4c';
+import cinderMaw from '../models/data/cinder-maw.js?v=65cfb4c';
+import glassHollow from '../models/data/glass-hollow.js?v=65cfb4c';
+import ironWorks from '../models/data/iron-works.js?v=65cfb4c';
+import verdantDeep from '../models/data/verdant-deep.js?v=65cfb4c';
+import tidalShelf from '../models/data/tidal-shelf.js?v=65cfb4c';
+import duneSea from '../models/data/dune-sea.js?v=65cfb4c';
+import stormSpire from '../models/data/storm-spire.js?v=65cfb4c';
+import broodHollow from '../models/data/brood-hollow.js?v=65cfb4c';
+import neonCircuit from '../models/data/neon-circuit.js?v=65cfb4c';
+import wreckYard from '../models/data/wreck-yard.js?v=65cfb4c';
+import coronaForge from '../models/data/corona-forge.js?v=65cfb4c';
 
 const { PI, sin, cos, abs, max, min } = Math;
 const mix = (a, b, t) => a + (b - a) * t;

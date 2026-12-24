@@ -1,7 +1,7 @@
 // Looks for Cinder Maw: the throat of a volcano (see src/levels/GUIDE.md, view.js). The scenery is in
 // cinderProps.js; this file paints the ash-choked ground and the crusted lava.
-import { createCinderScenery } from './cinderProps.js?v=96c8b47';
-import { magmaMatriarch } from './bosses.js?v=96c8b47';
+import { createCinderScenery } from './cinderProps.js?v=65cfb4c';
+import { magmaMatriarch } from './bosses.js?v=65cfb4c';
 
 export default {
   boss: { geometry: magmaMatriarch, size: 2.7, crown: false, eyes: false },

@@ -1,6 +1,6 @@
 // Neon Circuit's creatures and the Rogue Core. Painted models (combat/painted.js).
 import * as THREE from 'three';
-import { createPainter, sway } from '../../combat/painted.js?v=96c8b47';
+import { createPainter, sway } from '../../combat/painted.js?v=65cfb4c';
 
 const CYAN = 0x28f0ff;
 const MAGENTA = 0xff2fd0;

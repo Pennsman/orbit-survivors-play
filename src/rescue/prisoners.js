@@ -2,11 +2,11 @@
 // Pure: no three, no DOM.
 // Each prison is also a structure (type 'prison') that weapons can hit; combat/structures.js runs its guns,
 // guardian and blades. A prison may hold several prisoners: everyone lost together is locked up together.
-import { PAD_RADIUS, MAX_PRISONERS } from '../core/config.js?v=96c8b47';
-import { PLANETS } from '../core/planets.js?v=96c8b47';
-import { isClear, isWalkable } from '../core/map.js?v=96c8b47';
-import { canRescue } from '../player/traits.js?v=96c8b47';
-import { MIN_START_GAP, PICKUP_RADIUS, prisonHp, startingLevel, MAX_PRISON_LEVEL, gunSpots } from './prisons.js?v=96c8b47';
+import { PAD_RADIUS, MAX_PRISONERS } from '../core/config.js?v=65cfb4c';
+import { PLANETS } from '../core/planets.js?v=65cfb4c';
+import { isClear, isWalkable } from '../core/map.js?v=65cfb4c';
+import { canRescue } from '../player/traits.js?v=65cfb4c';
+import { MIN_START_GAP, PICKUP_RADIUS, prisonHp, startingLevel, MAX_PRISON_LEVEL, gunSpots } from './prisons.js?v=65cfb4c';
 
 export const FOLLOW_GAP = 2.4;   // spacing of the line behind you
 const DELIVER_MARGIN = 1.5;      // delivery happens just before the station screen opens

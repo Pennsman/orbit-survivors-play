@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=96c8b47';
-import { ABILITIES } from '../combat/abilities.js?v=96c8b47';
-import { bendScene } from '../horizonBend.js?v=96c8b47';
-import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=96c8b47';
-import { currentLook } from '../models/figure.js?v=96c8b47';
-import { createWetSteps } from './wetSteps.js?v=96c8b47';
-import { createMotes } from './motes.js?v=96c8b47';
-import { levelView } from '../levels/views.js?v=96c8b47';
+import { PLAYER_RADIUS, MAX_SHIELDS } from '../core/config.js?v=65cfb4c';
+import { ABILITIES } from '../combat/abilities.js?v=65cfb4c';
+import { bendScene } from '../horizonBend.js?v=65cfb4c';
+import { buildCharacter, poseCharacter, loadCharacter, strideRate } from './characters.js?v=65cfb4c';
+import { currentLook } from '../models/figure.js?v=65cfb4c';
+import { createWetSteps } from './wetSteps.js?v=65cfb4c';
+import { createMotes } from './motes.js?v=65cfb4c';
+import { levelView } from '../levels/views.js?v=65cfb4c';
 
 const GLOW = 0x5ee6ff;
 const HURT = new THREE.Color(0xff1030);

@@ -1,6 +1,6 @@
 // Big soft patches of colour across the ground, painted into the terrain's vertex colours (so they cost
 // nothing to draw). Pure.
-import { valueNoise } from './noise.js?v=96c8b47';
+import { valueNoise } from './noise.js?v=65cfb4c';
 
 /** Two colours each kind of ground drifts into. */
 const PATCHES = {

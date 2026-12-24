@@ -4,32 +4,32 @@
 import * as THREE from 'three';
 import {
   DOCK_ID, getStation, repairedNodes, nodeLevel, nextCost, freeCrew, nodeStatus, isTransmitting,
-} from './station.js?v=96c8b47';
+} from './station.js?v=65cfb4c';
 import {
   SHIP_ID, LOUNGE_ID, CORRIDOR_HALF, interiorLayout, walkableArea, walk, roomAt,
-} from './interior.js?v=96c8b47';
-import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS, strideRate } from '../player/characters.js?v=96c8b47';
-import { currentLook } from '../models/figure.js?v=96c8b47';
-import { createPad } from '../world/models.js?v=96c8b47';
-import { createRng } from '../core/rng.js?v=96c8b47';
-import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=96c8b47';
-import { setSurfaceDetail } from '../fx/surface.js?v=96c8b47';
+} from './interior.js?v=65cfb4c';
+import { buildCharacter, poseCharacter, loadCharacter, SCALE, CHARACTERS, strideRate } from '../player/characters.js?v=65cfb4c';
+import { currentLook } from '../models/figure.js?v=65cfb4c';
+import { createPad } from '../world/models.js?v=65cfb4c';
+import { createRng } from '../core/rng.js?v=65cfb4c';
+import { createKit, createMaterials, mixHex, scaleHex } from './interiorKit.js?v=65cfb4c';
+import { setSurfaceDetail } from '../fx/surface.js?v=65cfb4c';
 import {
   consoleBank, weaponRack, missileRack, tankTower, medBed, cryoPod, crates, fabricator, reactorColumn, plant,
   pedestal, holoTable, wallScreen, vent, pylon,
-} from './interiorProps.js?v=96c8b47';
+} from './interiorProps.js?v=65cfb4c';
 import {
   EDGES, edgeOf, leaveBox, spansBetween, wallRun, doorFrame, corridor, cornerPylons, floorRim, floorPlates,
   hullEdges, wreckRoom, dockHub, shipBay,
-} from './interiorRooms.js?v=96c8b47';
-import { buildCaptive, poseCaptive, kindOf as kinOf } from '../rescue/captives.js?v=96c8b47';
-import { createPaths, keepPassable } from './interiorPaths.js?v=96c8b47';
-import { createLife } from './refugeeLife.js?v=96c8b47';
-import { POSES, takeThings, createBubbles } from './pastimes.js?v=96c8b47';
-import { createGraffiti } from './graffiti.js?v=96c8b47';
-import { createSpace } from './interiorSpace.js?v=96c8b47';
-import { drawTableGame, pickTableGame } from './tableGames.js?v=96c8b47';
-import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=96c8b47';
+} from './interiorRooms.js?v=65cfb4c';
+import { buildCaptive, poseCaptive, kindOf as kinOf } from '../rescue/captives.js?v=65cfb4c';
+import { createPaths, keepPassable } from './interiorPaths.js?v=65cfb4c';
+import { createLife } from './refugeeLife.js?v=65cfb4c';
+import { POSES, takeThings, createBubbles } from './pastimes.js?v=65cfb4c';
+import { createGraffiti } from './graffiti.js?v=65cfb4c';
+import { createSpace } from './interiorSpace.js?v=65cfb4c';
+import { drawTableGame, pickTableGame } from './tableGames.js?v=65cfb4c';
+import { loungePlaces, poseActivity, stoolFor, layDown, createSnore, TABLE_HEIGHT } from './interiorLounge.js?v=65cfb4c';
 
 const SPEED = 11.55;
 const CAMERA = new THREE.Vector3(0, 25, 17);

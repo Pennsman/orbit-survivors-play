@@ -1,7 +1,7 @@
 // The prison guardian's body: a squat, heavy robot plodding behind a tall tower shield it holds in front.
 // A painted model (combat/painted.js).
 import * as THREE from 'three';
-import { createPainter } from '../combat/painted.js?v=96c8b47';
+import { createPainter } from '../combat/painted.js?v=65cfb4c';
 
 export function guardianBody() {
   const k = createPainter();

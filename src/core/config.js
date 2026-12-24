@@ -1,4 +1,4 @@
-import { NEW_IDS } from '../combat/catalog.js?v=96c8b47';
+import { NEW_IDS } from '../combat/catalog.js?v=65cfb4c';
 
 export const CELL_SIZE = 4;              // world units per terrain cell
 export const MAP_CELLS = 240;            // maps are MAP_CELLS x MAP_CELLS cells (960 x 960 units)

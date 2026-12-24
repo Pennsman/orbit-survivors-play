@@ -2,7 +2,7 @@
 // Everything but the scene itself is drawn at reduced resolution, to stay cheap on phones.
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { samples } from './pace.js?v=96c8b47';
+import { samples } from './pace.js?v=65cfb4c';
 
 const vertexShader = /* glsl */ `
 varying vec2 vUv;

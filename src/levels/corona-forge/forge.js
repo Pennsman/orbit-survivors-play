@@ -7,10 +7,10 @@
 // coordinates (the meshes are moved by -player), so matrices are rare writes and nothing is allocated
 // per frame. The material dithers away whatever stands between the camera and the player, like the terrain.
 import * as THREE from 'three';
-import { applyHorizonBend, bendUniforms, rigidBend } from '../../horizonBend.js?v=96c8b47';
-import { createRng } from '../../core/rng.js?v=96c8b47';
-import * as M from './models.js?v=96c8b47';
-import { planLandmarks, WEAPON } from './layout.js?v=96c8b47';
+import { applyHorizonBend, bendUniforms, rigidBend } from '../../horizonBend.js?v=65cfb4c';
+import { createRng } from '../../core/rng.js?v=65cfb4c';
+import * as M from './models.js?v=65cfb4c';
+import { planLandmarks, WEAPON } from './layout.js?v=65cfb4c';
 
 const TAU = Math.PI * 2;
 const REFRESH = 3;           // units of travel between instance refreshes

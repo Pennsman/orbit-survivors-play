@@ -1,6 +1,6 @@
 // The refugees' pastimes, drawn: how each one is posed and the things it is done with. refugeeLife.js decides who does what.
 import * as THREE from 'three';
-import { createKit, scaleHex } from './interiorKit.js?v=96c8b47';
+import { createKit, scaleHex } from './interiorKit.js?v=65cfb4c';
 
 const { PI, sin, cos, abs, max, min } = Math;
 const mix = (a, b, t) => a + (b - a) * t;

@@ -1,12 +1,12 @@
 // The expansion weapons and drones (catalog.js), weapon statuses, evolutions that need their own things in
 // the world, and drone health. Pure: no three, no DOM. Drawn by expansionView.js through `paint`.
-import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=96c8b47';
-import { lineOfSight, blocksShots } from '../core/map.js?v=96c8b47';
-import { ATTACK_COOLDOWN } from './balance.js?v=96c8b47';
-import { WEAPONS } from './weapons.js?v=96c8b47';
-import { createPool, sweptHit } from './math.js?v=96c8b47';
-import { RING } from './kinds.js?v=96c8b47';
-import { DRONE_IDS, DRONE_RESPAWN } from './catalog.js?v=96c8b47';
+import { STRUCTURE_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=65cfb4c';
+import { lineOfSight, blocksShots } from '../core/map.js?v=65cfb4c';
+import { ATTACK_COOLDOWN } from './balance.js?v=65cfb4c';
+import { WEAPONS } from './weapons.js?v=65cfb4c';
+import { createPool, sweptHit } from './math.js?v=65cfb4c';
+import { RING } from './kinds.js?v=65cfb4c';
+import { DRONE_IDS, DRONE_RESPAWN } from './catalog.js?v=65cfb4c';
 
 const TAU = Math.PI * 2;
 const TICK = 0.25;           // ground zones hurt this often
@@ -913,6 +913,9 @@ export function createExpansion(ctx, kit) {
   }
 
   // ---------------------------------------------------------------- drones
+  /** A drone's shot, for the ears: heard from where it stands. */
+  const droneFired = (id, b) => ctx.queue('weapon:fired', { id, x: b.x, z: b.z, tick: true, recoil: false });
+
   function barrage(b, attacker) {
     if (!attacker || b.dead > 0 || (b.energy ?? 0) < 0.15) return;
     const s = statsOf('hellion');
@@ -922,6 +925,7 @@ export function createExpansion(ctx, kit) {
       shot(b.x, b.z, a + (rng() - 0.5) * 0.5, 30, dmgOf('hellion', s), { radius: 0.35, push: 7, life: 1, hex: 0x8a5cff, size: 0.8, look: 'darkmatter' });
     }
     b.energy = 0;
+    droneFired('hellion', b);
     if (evo('hellion') === 1) { b.vendetta = attacker.uid; b.vendettaWait = 0.5; }
   }
 
@@ -1177,6 +1181,7 @@ export function createExpansion(ctx, kit) {
         if (!spot) { b.t = 0.5; continue; }
         b.t = s.interval * cooldown('lineholder');
         shell(spot.x, spot.z);
+        droneFired('lineholder', b);
       }
     },
 
@@ -1279,6 +1284,7 @@ export function createExpansion(ctx, kit) {
       if (!found) { b.t = 0.2; return; }
       b.t = s.interval * cooldown('poltergeist');
       b.seen = 0.6;
+      droneFired('poltergeist', b);
       b.hidden = false;
       for (let i = 0; i < s.count; i++) {
         const t = picks[i % found];
@@ -1320,6 +1326,7 @@ export function createExpansion(ctx, kit) {
         b.tick = (b.tick ?? 0) - dt;
         if (b.tick > 0) continue;
         b.tick = s.interval * cooldown('welder');
+        droneFired('welder', b);
         const amount = dmgOf('welder', s) * 1.5 * b.tick; // damage is per second
         if (target) {
           if (evo('welder') === 2) target.shred = Math.min(0.6, target.shred + 0.02);

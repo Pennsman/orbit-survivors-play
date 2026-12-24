@@ -1,8 +1,8 @@
 // Each planet's special ability. Pure: no three, no DOM.
-import { PLAYER_RADIUS } from '../core/config.js?v=96c8b47';
-import { moveCircle } from '../core/map.js?v=96c8b47';
-import * as B from './balance.js?v=96c8b47';
-import { RING, SHOT } from './arsenal.js?v=96c8b47';
+import { PLAYER_RADIUS } from '../core/config.js?v=65cfb4c';
+import { moveCircle } from '../core/map.js?v=65cfb4c';
+import * as B from './balance.js?v=65cfb4c';
+import { RING, SHOT } from './arsenal.js?v=65cfb4c';
 
 // A planet can add its own with registerAbility: see src/levels/GUIDE.md.
 export const ABILITIES = {

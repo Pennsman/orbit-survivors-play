@@ -2,7 +2,7 @@
 // z = 0, the room is towards +z, x runs along the wall and y is up. Callers push a transform first.
 // Thin lit details are flat quads rather than boxes, to keep the triangle count down.
 import * as THREE from 'three';
-import { mixHex, scaleHex } from './interiorKit.js?v=96c8b47';
+import { mixHex, scaleHex } from './interiorKit.js?v=65cfb4c';
 
 const { PI } = Math;
 

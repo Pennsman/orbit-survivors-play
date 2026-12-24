@@ -2,8 +2,8 @@
 // player, and the sky, mist and light that darken with the downpour and flash with the lightning.
 // No lights are added: the scene's own sky dome, haze and hemisphere light are borrowed and put back.
 import * as THREE from 'three';
-import { bendUniforms } from '../../horizonBend.js?v=96c8b47';
-import { stormAt, gustAt } from './level.js?v=96c8b47';
+import { bendUniforms } from '../../horizonBend.js?v=65cfb4c';
+import { stormAt, gustAt } from './level.js?v=65cfb4c';
 
 const DROPS = 1300;
 const SPLASHES = 44;

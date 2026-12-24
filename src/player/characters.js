@@ -2,15 +2,15 @@
 // running, aiming and falling poses below. Models face +Z with their feet near y = 0 (before SCALE); the blaster is in the
 // hand on the -X side. Each has a palette for both looks (see models/figure.js).
 import * as THREE from 'three';
-import { ribbonGeometry } from './modelKit.js?v=96c8b47';
-import { createJoints, createPaint, geometries, attach, addHull, lookClock } from '../models/figure.js?v=96c8b47';
-import { BIND } from '../models/skeleton.js?v=96c8b47';
-import { BODIES } from '../models/bodies.js?v=96c8b47';
-import astronautData from '../models/data/astronaut.js?v=96c8b47';
-import rabbitData from '../models/data/rabbit.js?v=96c8b47';
-import robotData from '../models/data/robot.js?v=96c8b47';
-import alienData from '../models/data/alien.js?v=96c8b47';
-import shadokData from '../models/data/shadok.js?v=96c8b47';
+import { ribbonGeometry } from './modelKit.js?v=65cfb4c';
+import { createJoints, createPaint, geometries, attach, addHull, lookClock } from '../models/figure.js?v=65cfb4c';
+import { BIND } from '../models/skeleton.js?v=65cfb4c';
+import { BODIES } from '../models/bodies.js?v=65cfb4c';
+import astronautData from '../models/data/astronaut.js?v=65cfb4c';
+import rabbitData from '../models/data/rabbit.js?v=65cfb4c';
+import robotData from '../models/data/robot.js?v=65cfb4c';
+import alienData from '../models/data/alien.js?v=65cfb4c';
+import shadokData from '../models/data/shadok.js?v=65cfb4c';
 
 export const CHARACTERS = Object.freeze({
   astronaut: { name: 'Nova', desc: 'A lone star warden in sealed power armour: winged helm, energy visor and a rail lance.' },

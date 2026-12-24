@@ -1,155 +1,155 @@
 // Ties the sounds and music to the game. Browsers only allow sound after a tap or key press, so
 // everything waits for the first one.
-import { createSynth } from './synth.js?v=96c8b47';
-import { createMusic, MOODS } from './music.js?v=96c8b47';
-import { SOUNDS, WEAPON_SOUNDS, soundForFx } from './sounds.js?v=96c8b47';
+//
+// Mixer: effects + music -> compressor -> soft ceiling. Loud blasts push the music down for a moment.
+import { createBank } from './bank.js?v=65cfb4c';
+import { createMusic } from './music.js?v=65cfb4c';
+import { degree } from './score.js?v=65cfb4c';
+import { SOUNDS, WEAPON_SOUNDS, soundForFx } from './sounds.js?v=65cfb4c';
 
-const MAX_VOICES = 64;   // further effects are dropped while this many voices (music's too) are playing
-const HEARING = 55;      // effects fade to a murmur at this distance
-const CROWD = 14;        // enemies near enough to count as a fight
-const CALM_AFTER = 4;    // seconds a fight's music lingers
+const MAX_VOICES = 34;    // sounds at once; past BUSY only the loud ones still start
+const BUSY = 22;
+const HEARING = 55;       // effects fade to a murmur at this distance
+const FIGHT = 24;         // enemies nearer than this make the music rise
+const CROWD = 26;         // how many of them it takes: 5 are a hunt, 15 a battle
+const CLIMB = 12;         // steps a streak of gems climbs
 
-/** A soft-clipping curve: louder parts round off and thicken instead of cracking. */
-function saturation(amount) {
-  const curve = new Float32Array(1024);
+/** Rounds peaks off instead of letting a phone's speaker clip them. Its input is halved, so it covers -2..2. */
+function ceiling(context) {
+  const curve = new Float32Array(2049);
   for (let i = 0; i < curve.length; i++) {
-    const x = (i / (curve.length - 1)) * 2 - 1;
-    curve[i] = Math.tanh(x * amount) / Math.tanh(amount);
+    const x = (i / 1024 - 1) * 2;
+    const u = Math.abs(x);
+    curve[i] = Math.sign(x) * (u < 0.7 ? u : 0.7 + 0.28 * Math.tanh((u - 0.7) / 0.28));
   }
-  return curve;
-}
-
-/** A dark, decaying room: noise that dies away over `seconds`, its highs fading faster than its lows. */
-function darkRoom(context, seconds) {
-  const rate = context.sampleRate;
-  const length = Math.floor(rate * seconds);
-  const buffer = context.createBuffer(2, length, rate);
-  for (let channel = 0; channel < 2; channel++) {
-    const data = buffer.getChannelData(channel);
-    let low = 0;
-    let seed = 9871 + channel * 31;
-    for (let i = 0; i < length; i++) {
-      seed = (seed * 16807) % 2147483647;
-      const white = (seed / 2147483647) * 2 - 1;
-      const t = i / length;
-      // Darker as it goes: more of the smoothed noise, less of the raw.
-      const smooth = 0.6 + t * 0.38;
-      low = low * smooth + white * (1 - smooth);
-      data[i] = (low * 2.2) * (1 - t) ** 2.6 * (i < rate * 0.012 ? i / (rate * 0.012) : 1);
-    }
-  }
-  return buffer;
+  const shaper = context.createWaveShaper();
+  shaper.curve = curve;
+  return shaper;
 }
 
 export function createAudio(game, { combat, stationMenu }) {
+  const bank = createBank();
   let context = null;
-  let synth = null;
   let music = null;
   let effects = null;   // gain for sound effects
   let tunes = null;     // gain for music
-  let fightLeft = 0;
+  let ducking = null;   // gain the loud blasts press down
+  let voices = 0;
   let airMark = 99;
   let abilitySerial = 0;
   let streak = 0;
   let lastGem = 0;
+  let side = 1;
   const orbSides = [];  // which side of the player each orbital was on last frame, for its hum as it passes
   const lastPlayed = new Map();
+  const lastVariant = new Map();
   const played = new Map(); // how often each sound has played, for the debug console
 
   function start() {
     if (context) {
-      if (context.state === 'suspended' && !document.hidden) context.resume();
+      if (context.state !== 'running' && !document.hidden) context.resume();
       return;
     }
     const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
     if (!Context) return;
     context = new Context();
-    // Keeps a busy fight from clipping.
-    const limiter = context.createDynamicsCompressor();
-    limiter.threshold.value = -14;
-    limiter.ratio.value = 8;
-    limiter.connect(context.destination);
+    const glue = context.createDynamicsCompressor();
+    glue.threshold.value = -9;
+    glue.knee.value = 9;
+    glue.ratio.value = 7;
+    glue.attack.value = 0.006; // slow enough to let the crack of a shot through
+    glue.release.value = 0.14;
+    const half = context.createGain();
+    half.gain.value = 0.5;
     effects = context.createGain();
     tunes = context.createGain();
-    // The effects bus gives the little synth voices weight: warmth below, less glassy top, a touch of
-    // saturation, a dark room around everything, and compression that glues hits together.
-    const voices = context.createGain();
-    const body = context.createBiquadFilter();
-    body.type = 'lowshelf';
-    body.frequency.value = 140;
-    body.gain.value = 6;
-    const tame = context.createBiquadFilter();
-    tame.type = 'highshelf';
-    tame.frequency.value = 5200;
-    tame.gain.value = -4;
-    const grit = context.createWaveShaper();
-    grit.curve = saturation(1.8);
-    grit.oversample = '2x';
-    const glue = context.createDynamicsCompressor();
-    glue.threshold.value = -20;
-    glue.knee.value = 8;
-    glue.ratio.value = 4;
-    glue.attack.value = 0.004;
-    glue.release.value = 0.22;
-    const room = context.createConvolver();
-    room.buffer = darkRoom(context, 1.5);
-    const send = context.createGain();
-    send.gain.value = 0.26;
-    voices.connect(body).connect(tame).connect(grit).connect(glue).connect(effects);
-    voices.connect(send).connect(room).connect(effects);
-    effects.connect(limiter);
-    tunes.connect(limiter);
-    synth = createSynth(context, voices);
-    music = createMusic(synth, tunes);
+    ducking = context.createGain();
+    ducking.connect(tunes).connect(glue);
+    effects.connect(glue);
+    glue.connect(half).connect(ceiling(context)).connect(context.destination);
+    music = createMusic(context, ducking, bank);
     levels(true);
     // Notes are queued from a timer, so a slow frame never makes the music stutter.
-    setInterval(tick, 100);
+    setInterval(tick, 70);
   }
-  for (const event of ['pointerdown', 'pointerup', 'keydown']) addEventListener(event, start, true);
+  for (const event of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(event, start, true);
   document.addEventListener('visibilitychange', () => {
     if (!context) return;
     if (document.hidden) context.suspend();
     else context.resume();
   });
 
+  const atTitle = () => game.uiRoot.classList.contains('at-title');
+  const held = () => game.isPaused() && !stationMenu.isOpen() && !atTitle();
+
   /** Applies the volume settings; music drops back while a menu holds the game. */
   function levels(now = false) {
     if (!context) return;
     const { fx } = game;
-    const held = game.isPaused() && !stationMenu.isOpen();
     const set = (gain, value) => {
       if (now) gain.gain.value = value;
       else gain.gain.setTargetAtTime(value, context.currentTime, 0.15);
     };
-    set(effects, fx.muted ? 0 : fx.sound);
-    set(tunes, fx.muted ? 0 : fx.music * (held ? 0.35 : 1) * (game.player.alive ? 1 : 0.2));
+    set(effects, fx.muted ? 0 : fx.sound * 1.25);
+    set(tunes, fx.muted ? 0 : fx.music * 0.95 * (held() ? 0.6 : 1) * (game.player.alive ? 1 : 0.3));
   }
 
-  function mood() {
-    if (stationMenu.isOpen()) return MOODS.station;
-    if (combat.structures().some((s) => s.type === 'boss' && s.engaged && !s.destroyed)) return MOODS.boss;
-    return fightLeft > 0 ? MOODS.combat : MOODS.calm;
+  /** How hard the fight is, 0..1: the enemies close by, counted by size and nearness. */
+  function heat() {
+    const { player } = game;
+    const pool = combat.enemies();
+    let sum = 0;
+    for (let i = 0; i < pool.count; i++) {
+      const e = pool.items[i];
+      const d = Math.hypot(e.x - player.x, e.z - player.z);
+      if (d < FIGHT) sum += (0.6 + e.radius * 0.5) * (d < FIGHT * 0.6 ? 1 : 0.5);
+    }
+    return 1 - Math.exp(-sum / CROWD);
   }
 
   function tick() {
     if (!context || context.state !== 'running') return;
     levels();
-    const { player } = game;
-    const pool = combat.enemies();
-    let near = 0;
-    for (let i = 0; i < pool.count && near < CROWD; i++) {
-      const e = pool.items[i];
-      if ((e.x - player.x) ** 2 + (e.z - player.z) ** 2 < 24 * 24) near++;
+    const { player, stats } = game;
+    const inside = stationMenu.isOpen();
+    const paused = game.isPaused();
+    // Shadok lives at the edge of death on purpose; for everyone else the world goes dull and the heart is heard.
+    const dying = !inside && player.alive && stats && player.hp < stats.maxHp * 0.22 && game.character !== 'shadok';
+    if (!game.fx.muted && game.fx.music > 0) {
+      music.update({
+        place: inside ? 'station' : game.planet.id,
+        heat: player.alive ? (paused ? music.heat : heat()) : 0,
+        boss: player.alive && combat.structures().some((s) => s.type === 'boss' && s.engaged && !s.destroyed),
+        resting: inside || atTitle(),
+        muffled: held() ? 0.9 : dying ? 0.5 : 0,
+      });
     }
-    fightLeft = near >= CROWD ? CALM_AFTER : Math.max(0, fightLeft - 0.1);
-    if (!game.fx.muted && game.fx.music > 0) music.update(stationMenu.isOpen() ? 'station' : game.planet.id, mood());
+    if (dying && !paused) play('heartbeat');
 
     // A beep for each of the last seconds of air, slower at first.
-    if (!game.isPaused() && player.alive && game.stats) {
-      const left = Math.ceil(game.stats.oxygen - (game.run.airUsed ?? 0));
+    if (!paused && player.alive && stats) {
+      const left = Math.ceil(stats.oxygen - (game.run.airUsed ?? 0));
       if (left < airMark && left > 0 && (left <= 5 || (left <= 20 && left % 5 === 0))) play('lowAir');
       airMark = left;
     }
+  }
+
+  /** Presses the music down to `to`, and lets it back up. */
+  function duck(to) {
+    const t = context.currentTime;
+    const { gain } = ducking;
+    if (gain.value < to) return;
+    gain.cancelScheduledValues(t);
+    gain.setTargetAtTime(to, t, 0.015);
+    gain.setTargetAtTime(1, t + 0.16, 0.32);
+  }
+
+  /** Playback speed for a sound's `pitch` rule (see sounds.js). */
+  function speed(pitch) {
+    if (pitch === 'free') return 0.955 + Math.random() * 0.09;
+    if (pitch === 'fixed') return 1;
+    const { style } = music;
+    return 2 ** ((style.key + (pitch === 'climb' ? degree(style, streak) : 0)) / 12);
   }
 
   /** Plays a named sound, optionally from a spot on the map. */
@@ -157,26 +157,53 @@ export function createAudio(game, { combat, stationMenu }) {
     const sound = SOUNDS[name];
     if (!sound || !context || context.state !== 'running' || game.fx.muted || !(game.fx.sound > 0)) return false;
     const at = context.currentTime;
-    if (at - (lastPlayed.get(name) ?? -1) < sound.gap || synth.live >= MAX_VOICES) return false;
-    lastPlayed.set(name, at);
-    let v = 1;
+    if (at - (lastPlayed.get(name) ?? -1) < sound.gap || voices >= MAX_VOICES) return false;
+    let volume = 1;
     let pan = 0;
     if (x !== undefined) {
       const dx = x - game.player.x;
-      v = Math.max(0.12, 1 - Math.hypot(dx, z - game.player.z) / HEARING);
-      pan = Math.max(-0.8, Math.min(0.8, dx / 22));
-    }
+      volume = Math.max(0.1, 1 - Math.hypot(dx, z - game.player.z) / HEARING);
+      pan = Math.max(-0.75, Math.min(0.75, dx / 24));
+    } else if (sound.pitch === 'free') pan = (side = -side) * 0.12; // the hero's own guns alternate a touch left and right
+    if (voices > BUSY && volume < 0.4) return false;
+    // Never the same take twice in a row.
+    const takes = bank.takes(name);
+    let take = Math.floor(Math.random() * takes);
+    if (takes > 1 && take === lastVariant.get(name)) take = (take + 1) % takes;
+    const buffer = bank.buffer(context, name, take) ?? bank.buffer(context, name);
+    if (!buffer) return false;
+    lastPlayed.set(name, at);
+    lastVariant.set(name, take);
     if (name === 'gem') {
-      streak = at - lastGem < 0.5 ? streak + 1 : 0;
+      streak = at - lastGem < 0.6 ? Math.min(CLIMB, streak + 1) : 0;
       lastGem = at;
     }
-    sound.play(synth, { at, v, pan, p: 0.94 + Math.random() * 0.12, n: streak });
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = speed(sound.pitch);
+    gain.gain.value = volume * (sound.pitch === 'free' ? 0.9 + Math.random() * 0.2 : 1);
+    source.connect(gain);
+    let end = gain;
+    if (pan && context.createStereoPanner) {
+      end = context.createStereoPanner();
+      end.pan.value = pan;
+      gain.connect(end);
+    }
+    end.connect(effects);
+    voices++;
+    source.onended = () => {
+      voices--;
+      end.disconnect();
+    };
+    source.start();
+    if (sound.duck < 1 && volume > 0.5) duck(sound.duck);
     played.set(name, (played.get(name) ?? 0) + 1);
     return true;
   }
 
   // ---- The game's moments. ----
-  game.events.on('weapon:fired', ({ id }) => play(WEAPON_SOUNDS[id]));
+  game.events.on('weapon:fired', ({ id, x, z }) => play(WEAPON_SOUNDS[id], x, z));
   game.events.on('level:up', () => play('levelUp'));
   game.events.on('level:pick', () => play('pick'));
   game.events.on('station:improved', () => play('powerUp'));
@@ -188,7 +215,6 @@ export function createAudio(game, { combat, stationMenu }) {
   game.events.on('player:died', () => play('die'));
   game.events.on('run:reset', () => {
     airMark = 99;
-    fightLeft = 0;
     abilitySerial = 0;
     play('shipOut');
   });
@@ -235,6 +261,6 @@ export function createAudio(game, { combat, stationMenu }) {
       }
     },
     /** For the debug console and tests. */
-    state: () => ({ context: context?.state ?? 'none', live: synth?.live ?? 0, bar: music?.bar ?? 0, mood: context ? mood() : null, played: Object.fromEntries(played) }),
+    state: () => ({ context: context?.state ?? 'none', voices, drawn: bank.ready, of: bank.total, bar: music?.bar ?? 0, level: music?.level ?? 0, heat: music?.heat ?? 0, played: Object.fromEntries(played) }),
   };
 }

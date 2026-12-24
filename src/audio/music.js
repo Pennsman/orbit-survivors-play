@@ -1,56 +1,114 @@
-// Plays tracks.js through the synthesizer, a bar at a time, a little ahead of the clock.
-import { barNotes, tempoFor, trackFor, MOODS } from './tracks.js?v=96c8b47';
-import { midiHz } from './synth.js?v=96c8b47';
+// Plays score.js: keeps a gain for every layer, follows the fight, and queues notes a little ahead of the clock.
+import { createScore, nextLevel, LEVELS, MIX, TRIM } from './score.js?v=65cfb4c';
 
-const AHEAD = 0.35; // seconds of music scheduled in advance
+const AHEAD = 0.25;   // seconds of music queued in advance
+const OPEN = 14000;   // the filter when nothing muffles the music
 
-export function createMusic(synth, output) {
-  let next = 0;   // when the next bar starts
-  let bar = 0;
-  let playing = null;
+export function createMusic(context, output, bank) {
+  const score = createScore();
+  const filter = context.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = OPEN;
+  filter.Q.value = 0.4;
+  filter.connect(output);
+  const layers = {};
+  for (const name of Object.keys(MIX)) {
+    layers[name] = context.createGain();
+    layers[name].gain.value = 0;
+    layers[name].connect(filter);
+  }
+  let level = LEVELS.rest;
+  let heat = 0;
+  let hold = 0;   // seconds the fight's music lingers before it starts to settle
+  let last = 0;
+  let next = 0;
+  let cut = OPEN;
+  let loops = null;
+  let mixed = false;
 
-  function note(n, at, step) {
-    const duration = n.length * step;
-    if (n.voice === 'pad') {
-      for (const detune of [-8, 8]) {
-        synth.tone({ at, freq: midiHz(n.midi), type: 'sawtooth', detune, duration: duration * 1.1, volume: 0.022, attack: duration * 0.35, hold: duration * 0.35, filter: { type: 'lowpass', freq: 900 }, to: output });
-      }
-    } else if (n.voice === 'bass') {
-      synth.tone({ at, freq: midiHz(n.midi), type: n.wave, duration, volume: n.wave === 'sine' || n.wave === 'triangle' ? 0.16 : 0.08, attack: 0.01, hold: duration * 0.4, filter: { type: 'lowpass', freq: 520 }, to: output });
-    } else if (n.voice === 'lead') {
-      synth.tone({ at, freq: midiHz(n.midi), type: n.wave, duration: duration * 1.4, volume: n.wave === 'sine' || n.wave === 'triangle' ? 0.07 : 0.032, attack: 0.012, filter: { type: 'lowpass', freq: 2600, to: 700 }, to: output });
-    } else if (n.voice === 'kick') {
-      synth.tone({ at, freq: 140, slide: 42, type: 'sine', duration: 0.16, volume: 0.28, to: output });
-    } else if (n.voice === 'snare') {
-      synth.noise({ at, duration: 0.14, volume: 0.1, filter: { type: 'bandpass', freq: 1800, q: 0.9 }, to: output });
-    } else {
-      synth.noise({ at, duration: 0.04, volume: 0.04, filter: { type: 'highpass', freq: 7000 }, to: output });
+  function mix(at) {
+    for (const [name, gains] of Object.entries(MIX)) {
+      const { gain } = layers[name];
+      const to = gains[level] * TRIM[level];
+      gain.cancelScheduledValues(at);
+      gain.setTargetAtTime(to, at, to > gain.value ? 0.12 : level < LEVELS.hunted ? 1.6 : 0.8);
     }
   }
 
+  function tune(slide = 0.8) {
+    for (const loop of loops) loop.playbackRate.setTargetAtTime(2 ** (score.style.key / 12), context.currentTime, slide);
+  }
+
+  /** The drone and choir run without end underneath; the rest waits until they are drawn. */
+  function startLoops() {
+    if (loops) return true;
+    const buffers = [['m_drone', 'drone'], ['m_choir', 'choir']].map(([name, layer]) => [bank.buffer(context, name), layer]);
+    if (buffers.some(([buffer]) => !buffer)) return false;
+    loops = buffers.map(([buffer, layer]) => {
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(layers[layer]);
+      source.start();
+      return source;
+    });
+    tune(0.01);
+    return true;
+  }
+
+  function play({ name, variant, semi, gain, layer, late }, at) {
+    const buffer = bank.buffer(context, name, variant) ?? bank.buffer(context, name);
+    if (!buffer) return;
+    const source = context.createBufferSource();
+    const volume = context.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = 2 ** (semi / 12);
+    volume.gain.value = gain;
+    source.connect(volume).connect(layers[layer]);
+    source.start(at + late);
+    source.onended = () => volume.disconnect();
+  }
+
   return {
-    get bar() { return bar; },
-    /** Schedules whatever is due. `id` is a planet or 'station'; `mood` as in tracks.js. */
-    update(id, mood) {
-      const now = synth.context.currentTime;
-      // A new place starts at once from the top; after a pause the clock is caught up, not replayed.
-      if (id !== playing) {
-        playing = id;
-        bar = 0;
-        next = Math.max(next, now + 0.05);
+    get level() { return level; },
+    get heat() { return heat; },
+    get bar() { return score.bar; },
+    get style() { return score.style; },
+    /**
+     * Call often. `place` is a planet or 'station'; `heat` 0..1 how hard the fight is; `muffled` 0..1 closes the
+     * filter (a menu, or a hero close to death).
+     */
+    update({ place, heat: want, boss, resting, muffled }) {
+      if (!startLoops()) return;
+      const t = context.currentTime;
+      const dt = Math.min(0.5, Math.max(0, t - last));
+      last = t;
+      const before = score.style;
+      score.travel(place);
+      if (score.style !== before) tune();
+      const goal = resting ? 0 : want;
+      if (goal >= heat) {
+        heat += (goal - heat) * Math.min(1, dt * 4);
+        hold = 2.5;
+      } else if ((hold -= dt) <= 0) heat += (goal - heat) * Math.min(1, dt * 0.3);
+      const fits = nextLevel(level, { heat, boss, resting });
+      if (fits !== level || !mixed) {
+        if (fits >= LEVELS.battle && fits > level) score.strike();
+        level = fits;
+        mixed = true;
+        mix(t);
       }
-      if (next < now) next = now + 0.05;
-      while (next < now + AHEAD) {
-        const step = 60 / tempoFor(trackFor(id), mood) / 4;
-        for (const n of barNotes(id, bar, mood)) note(n, next + n.at * step, step);
-        next += step * 16;
-        bar++;
+      const to = OPEN * (520 / OPEN) ** muffled;
+      if (Math.abs(to - cut) > 1) {
+        cut = to;
+        filter.frequency.setTargetAtTime(cut, t, 0.15);
       }
-    },
-    stop() {
-      playing = null;
+      if (next < t) next = t + 0.06; // after a pause the clock is caught up, not replayed
+      while (next < t + AHEAD) {
+        const { notes, seconds } = score.next(level);
+        for (const note of notes) play(note, next);
+        next += seconds;
+      }
     },
   };
 }
-
-export { MOODS };

@@ -1,8 +1,8 @@
 // The player's settings: sound, comfort and battery, and erasing the save. Opened from the title and pause menus.
-import { addStyle, el, button } from './dom.js?v=96c8b47';
-import { icon } from './icons.js?v=96c8b47';
-import { saveFx } from '../fx/settings.js?v=96c8b47';
-import { LOOKS } from '../models/figure.js?v=96c8b47';
+import { addStyle, el, button } from './dom.js?v=65cfb4c';
+import { icon } from './icons.js?v=65cfb4c';
+import { saveFx } from '../fx/settings.js?v=65cfb4c';
+import { LOOKS } from '../models/figure.js?v=65cfb4c';
 
 const CSS = `
 .overlay.settings { z-index: 46; }

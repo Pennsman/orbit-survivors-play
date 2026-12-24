@@ -1,6 +1,6 @@
 // Dune Sea's creatures and the Dune Wyrm. Painted models (combat/painted.js).
 import * as THREE from 'three';
-import { createPainter, sway, split } from '../../combat/painted.js?v=96c8b47';
+import { createPainter, sway, split } from '../../combat/painted.js?v=65cfb4c';
 
 const IVORY = 0xf6e7c4;
 const BONE = 0xc8a474;

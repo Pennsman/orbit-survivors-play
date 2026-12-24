@@ -1,6 +1,6 @@
 // Draws the expansion weapons and drones. The sim describes shapes through `paint`; this turns them into instances.
 import * as THREE from 'three';
-import { MODELS } from './weaponModels.js?v=96c8b47';
+import { MODELS } from './weaponModels.js?v=65cfb4c';
 
 /** The painted lens flare: a soft round glow, a long thin horizontal streak, four fine spikes and a faint ring. */
 function flareTexture() {

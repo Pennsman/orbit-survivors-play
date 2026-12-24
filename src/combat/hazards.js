@@ -1,6 +1,6 @@
 // Hazard fields: each planet has one kind of timed danger. A field is a `hazard` site on the map; its
 // strikes are worked out from the clock, so the picture and the damage always agree. Pure.
-import { HAZARD_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=96c8b47';
+import { HAZARD_RADIUS, PLAYER_RADIUS } from '../core/config.js?v=65cfb4c';
 
 /**
  * `period` is one cycle of a strike: a warning, then `active` seconds of danger, then quiet.

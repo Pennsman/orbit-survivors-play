@@ -1,6 +1,6 @@
 // Finding the way about the station on foot: a fine grid over the floor, for the refugees' errands and to be sure that
 // furniture never cuts a room off. Pure.
-import { WALKER_RADIUS, canStand, isFree } from './interior.js?v=96c8b47';
+import { WALKER_RADIUS, canStand, isFree } from './interior.js?v=65cfb4c';
 
 const CELL = 0.5;
 

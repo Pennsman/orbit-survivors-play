@@ -1,8 +1,8 @@
 // Where Pale Reach's and Cinder Maw's scenery stands. Pure (no three), deterministic from the map and the
 // planet seed, so it can be tested in node. Positions are MAP coordinates.
-import { CELL_SIZE } from '../../core/config.js?v=96c8b47';
-import { TILE, tileAt, tileAtCell, cellCenterX, cellCenterZ } from '../../core/map.js?v=96c8b47';
-import { hash2, valueNoise } from '../../world/noise.js?v=96c8b47';
+import { CELL_SIZE } from '../../core/config.js?v=65cfb4c';
+import { TILE, tileAt, tileAtCell, cellCenterX, cellCenterZ } from '../../core/map.js?v=65cfb4c';
+import { hash2, valueNoise } from '../../world/noise.js?v=65cfb4c';
 
 const { GROUND } = TILE;
 

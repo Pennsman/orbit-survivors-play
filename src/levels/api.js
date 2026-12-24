@@ -1,11 +1,11 @@
 // Adds a planet from its description (see GUIDE.md). Pure.
-import { PLANETS } from '../core/planets.js?v=96c8b47';
-import { registerEnemy, WALKER, RUNNER, BRUTE } from '../combat/balance.js?v=96c8b47';
-import { registerAbility } from '../combat/abilities.js?v=96c8b47';
-import { registerHazard } from '../combat/hazards.js?v=96c8b47';
-import { registerStyle } from '../world/mapgen.js?v=96c8b47';
-import { registerTheme } from '../world/theme.js?v=96c8b47';
-import { registerStation } from '../station/station.js?v=96c8b47';
+import { PLANETS } from '../core/planets.js?v=65cfb4c';
+import { registerEnemy, WALKER, RUNNER, BRUTE } from '../combat/balance.js?v=65cfb4c';
+import { registerAbility } from '../combat/abilities.js?v=65cfb4c';
+import { registerHazard } from '../combat/hazards.js?v=65cfb4c';
+import { registerStyle } from '../world/mapgen.js?v=65cfb4c';
+import { registerTheme } from '../world/theme.js?v=65cfb4c';
+import { registerStation } from '../station/station.js?v=65cfb4c';
 
 export function registerLevel(level) {
   const existing = PLANETS.find((p) => p.id === level.id);

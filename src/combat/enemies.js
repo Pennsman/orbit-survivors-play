@@ -1,10 +1,10 @@
 // Enemy spawning, pathing and damage. Pure: no three, no DOM.
-import { PLAYER_RADIUS, CELL_SIZE } from '../core/config.js?v=96c8b47';
-import { createFlowField, reachableCells, moveCircle, isClear, cellX, cellZ, cellCenterX, cellCenterZ, beltVector } from '../core/map.js?v=96c8b47';
-import * as B from './balance.js?v=96c8b47';
-import { createPool, walkLine } from './math.js?v=96c8b47';
-import { SPECIAL, specialFor } from './specials.js?v=96c8b47';
-import './rosters/index.js?v=96c8b47';
+import { PLAYER_RADIUS, CELL_SIZE } from '../core/config.js?v=65cfb4c';
+import { createFlowField, reachableCells, moveCircle, isClear, cellX, cellZ, cellCenterX, cellCenterZ, beltVector } from '../core/map.js?v=65cfb4c';
+import * as B from './balance.js?v=65cfb4c';
+import { createPool, walkLine } from './math.js?v=65cfb4c';
+import { SPECIAL, specialFor } from './specials.js?v=65cfb4c';
+import './rosters/index.js?v=65cfb4c';
 
 const FLOW_STEPS = 34;
 const DIRECT_RANGE = 28;
